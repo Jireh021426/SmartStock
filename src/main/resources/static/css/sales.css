@@ -275,44 +275,47 @@
 
 /* ================= NEW SALE POS ================= */
 
-body > main.sale-entry-page {
-    max-width: 1120px;
-}
-
 .sale-entry-page [hidden] {
     display: none !important;
 }
 
 .sale-entry-page .topbar {
-    margin-bottom: 14px;
+    gap: 8px 16px;
+    margin-bottom: 20px;
+}
+
+.sale-entry-page .page-title {
+    letter-spacing: -.02em;
 }
 
 .sale-entry-page .back-link {
-    margin-bottom: 5px;
+    margin: 0;
+    padding-block: 8px;
+    font-size: 14px;
 }
 
 .sale-entry-page .sale-layout {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: start;
-    gap: 16px;
+    gap: 20px;
 }
 
 .sale-entry-page .sale-layout > .panel {
     display: grid;
-    gap: 13px;
+    gap: 16px;
     min-width: 0;
-    padding: 18px;
+    padding: 24px;
 }
 
 .sale-entry-page .sale-layout h2 {
     margin: 0;
-    font-size: 17px;
+    font-size: 19px;
 }
 
 .sale-entry-page .sale-stall,
 .sale-entry-page .sale-total {
-    padding: 10px 13px;
+    padding: 12px 16px;
     border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--teal-soft);
@@ -323,7 +326,7 @@ body > main.sale-entry-page {
     align-items: center;
     gap: 10px;
     overflow-wrap: anywhere;
-    font-size: 13px;
+    font-size: 15px;
 }
 
 .sale-entry-page .sale-stall svg {
@@ -345,27 +348,28 @@ body > main.sale-entry-page {
 .sale-entry-page legend {
     margin: 0;
     color: var(--ink);
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 650;
 }
 
 .sale-entry-page .sale-field,
 .sale-entry-page .sale-admin-fields label {
     display: grid;
-    gap: 4px;
+    gap: 6px;
     min-width: 0;
 }
 
 .sale-entry-page :is(select, #weightKg) {
     min-width: 0;
-    height: 38px;
+    height: 46px;
     margin: 0;
-    padding: 0 10px;
+    padding: 0 12px;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--card);
     color: var(--ink);
     font: inherit;
+    font-size: 16px;
 }
 
 .sale-entry-page .sale-weight {
@@ -373,9 +377,9 @@ body > main.sale-entry-page {
 }
 
 .sale-entry-page #weightKg {
-    height: 49px;
+    height: 58px;
     padding-right: 62px;
-    font-size: 23px;
+    font-size: 29px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
@@ -383,7 +387,7 @@ body > main.sale-entry-page {
 .sale-entry-page #weightUnit {
     position: absolute;
     top: 50%;
-    right: 13px;
+    right: 15px;
     transform: translateY(-50%);
     color: var(--muted);
     pointer-events: none;
@@ -393,7 +397,7 @@ body > main.sale-entry-page {
 .sale-entry-page .sale-payment-options,
 .sale-entry-page .form-actions {
     display: grid;
-    gap: 7px;
+    gap: 8px;
 }
 
 .sale-entry-page .sale-quick-weights {
@@ -409,7 +413,7 @@ body > main.sale-entry-page {
 
 .sale-entry-page .sale-payment legend {
     padding: 0;
-    margin-bottom: 5px;
+    margin-bottom: 6px;
 }
 
 .sale-entry-page .sale-payment-options {
@@ -439,18 +443,18 @@ body > main.sale-entry-page {
     background: var(--card);
     color: var(--ink);
     font: inherit;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 650;
     cursor: pointer;
 }
 
 .sale-entry-page .sale-quick-weights button {
-    min-height: 32px;
+    min-height: 44px;
     padding: 3px;
 }
 
 .sale-entry-page .sale-payment-options span {
-    min-height: 38px;
+    min-height: 44px;
 }
 
 .sale-entry-page .sale-payment-options input:checked + span {
@@ -479,7 +483,7 @@ body > main.sale-entry-page {
     background: none;
     color: var(--teal-dark);
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     text-decoration: underline;
     cursor: pointer;
 }
@@ -489,7 +493,7 @@ body > main.sale-entry-page {
     display: block;
     margin: 0;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 400;
 }
 
@@ -515,9 +519,9 @@ body > main.sale-entry-page {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 12px;
-    padding: 9px 0;
+    padding: 11px 0;
     border-bottom: 1px solid var(--line);
-    font-size: 13px;
+    font-size: 15px;
 }
 
 .sale-entry-page .sale-summary-lines dt {
@@ -533,14 +537,14 @@ body > main.sale-entry-page {
 
 .sale-entry-page .sale-total {
     display: grid;
-    gap: 2px;
+    gap: 4px;
     color: var(--ink);
-    font-size: 13px;
+    font-size: 15px;
 }
 
 .sale-entry-page #summaryTotal {
     color: var(--teal-dark);
-    font-size: clamp(26px, 3vw, 42px);
+    font-size: clamp(32px, 3.6vw, 52px);
     font-variant-numeric: tabular-nums;
     line-height: 1.15;
     overflow-wrap: anywhere;
@@ -557,13 +561,15 @@ body > main.sale-entry-page {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.sale-entry-page .btn.btn-ghost {
+.sale-entry-page .form-actions .btn {
+    min-height: 48px;
     padding: 10px;
-    text-decoration: none;
+    font-size: 15px;
+    font-weight: 750;
 }
 
-.sale-entry-page .btn.btn-primary {
-    padding-inline: 10px;
+.sale-entry-page .btn.btn-ghost {
+    text-decoration: none;
 }
 
 .sale-entry-page .btn.btn-primary:disabled {
@@ -572,16 +578,14 @@ body > main.sale-entry-page {
     transform: none;
 }
 
-@media (min-width: 1100px) {
-    body > main.sale-entry-page {
-        padding-top: 82px;
-    }
-}
-
 @media (max-width: 720px) {
     .sale-entry-page .sale-layout,
     .sale-entry-page .sale-admin-fields {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sale-entry-page .sale-layout > .panel {
+        padding: 18px;
     }
 }
 
