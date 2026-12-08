@@ -277,27 +277,40 @@
 
 .sale-entry-page {
     width: 100%;
-    max-width: 760px;
+    max-width: 1040px;
     margin: 0 auto;
 }
 
+.sale-entry-page .topbar {
+    margin-bottom: 12px;
+}
+
+.sale-entry-page .back-link {
+    margin-bottom: 4px;
+}
+
+.sale-entry-page .panel {
+    padding: 0;
+}
+
 .sale-entry-page .nova-form {
-    padding: 24px;
+    padding: 16px 20px;
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: 12px;
 }
 
 .sale-entry-page .form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    gap: 10px 20px;
 }
 
 .sale-entry-page .form-grid label {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 4px;
+    margin: 0;
     color: var(--ink);
     font-size: 13px;
     font-weight: 650;
@@ -311,7 +324,8 @@
 .sale-entry-page select {
     width: 100%;
     min-width: 0;
-    height: 44px;
+    height: 40px;
+    margin: 0;
     border-radius: 10px;
     padding: 0 14px;
     border: 1px solid var(--line);
@@ -335,8 +349,8 @@
     font-size: 12px;
     color: var(--muted);
     font-weight: 400;
-    line-height: 1.5;
-    margin-top: 4px;
+    line-height: 1.4;
+    margin: 0;
 }
 
 .sale-entry-page .form-hint a,
@@ -373,7 +387,11 @@
 /* ================= FORM INFORMATION ================= */
 
 .sale-entry-page .form-note {
-    padding: 18px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 16px;
+    margin: 0;
+    padding: 10px 12px;
     border: 1px solid var(--line);
     border-radius: 10px;
     color: var(--muted);
@@ -383,20 +401,37 @@
 }
 
 .sale-entry-page .form-note p {
-    margin: 0 0 8px;
-}
-
-.sale-entry-page .form-note p:last-child {
-    margin-bottom: 0;
+    margin: 0;
 }
 
 .sale-entry-page .form-note strong {
+    display: block;
     color: var(--ink);
 }
 
 .sale-entry-page .form-actions {
     display: flex;
     justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sale-entry-page .btn.btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 18px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.sale-entry-page .btn.btn-ghost:hover {
+    border-color: var(--teal);
 }
 
 /* ================= CUSTOMER SECTION ================= */
@@ -500,7 +535,8 @@
 }
 
 @media (max-width: 650px) {
-    .sale-entry-page .form-grid {
+    .sale-entry-page .form-grid,
+    .sale-entry-page .form-note {
         grid-template-columns: 1fr;
     }
 
@@ -517,6 +553,6 @@
     }
 
     .sale-entry-page .form-actions .btn {
-        width: 100%;
+        flex: 1 1 auto;
     }
 }

@@ -29,44 +29,29 @@
         <p class="error-msg" th:if="${error}" th:text="${error}"></p>
 
         <form class="nova-form" th:action="@{/sales/save}" th:object="${saleForm}" method="post">
-            
-            <div class="form-grid">
-                <!-- ADMIN-ONLY: sale is attributed to this cashier for remittances -->
-                <label class="full-width" th:if="${adminSale}">
-                    Responsible Cashier (for remittance)
-                    <select id="cashierId" th:field="*{cashierId}" required>
-                        <option value="">Select active cashier</option>
-                        <option th:each="e : ${cashiers}" th:value="${e.id}"
-                                th:text="${e.fullName + ' — ' + e.assignedLocation.name}"></option>
-                    </select>
-                    <span class="form-hint">Admin enters this sale; the selected cashier's stall and remittance will be used. Choose the matching selling location below.</span>
-                    <span class="error-text" th:if="${#fields.hasErrors('cashierId')}" th:errors="*{cashierId}"></span>
-                </label>
-                <p class="form-hint full-width" th:if="${adminSale and #lists.isEmpty(cashiers)}">
-                    No active cashier is assigned to a stall. Create and assign one under Employees before recording sales.
-                </p>
 
+            <div class="form-grid">
                 <!-- SELLING LOCATION -->
-                <label class="full-width">
+                <label>
                     Selling Location / Chicken Stall
                     <select id="locationId" th:field="*{locationId}" required>
                         <option value="" th:text="${adminSale} ? 'Choose the cashier assigned stall' : 'Assigned selling location'">Assigned selling location</option>
                         <option th:each="loc : ${locations}" th:value="${loc.id}" th:text="${loc.name + ' (' + loc.code + ')'}"></option>
                     </select>
                     <small class="error-text" th:if="${#fields.hasErrors('locationId')}" th:errors="*{locationId}"></small>
-                    <span class="form-hint" th:unless="${adminSale}" style="border: none; padding: 4px 0 0 0; background: transparent;">Only your assigned stall is available. Changing the request cannot bypass this restriction.</span>
-                    <span class="form-hint" th:if="${adminSale}" style="border: none; padding: 4px 0 0 0; background: transparent;">Choose the location assigned to the responsible cashier; server validation enforces the match.</span>
+                    <span class="form-hint" th:unless="${adminSale}">Only your assigned stall is available. Changing the request cannot bypass this restriction.</span>
+                    <span class="form-hint" th:if="${adminSale}">Choose the location assigned to the responsible cashier; server validation enforces the match.</span>
                 </label>
 
                 <!-- PRODUCT -->
-                <label class="full-width">
+                <label>
                     Chicken Product
                     <select id="productId" th:field="*{productId}" required>
                         <option value="">Select chicken product</option>
                         <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name + ' | ₱' + p.price + '/kg | Company total: ' + p.stockKg + ' kg'}"></option>
                     </select>
                     <small class="error-text" th:if="${#fields.hasErrors('productId')}" th:errors="*{productId}"></small>
-                    <span class="form-hint" style="border: none; padding: 4px 0 0 0; background: transparent;">The displayed quantity is the company-wide stock total, not necessarily the quantity available at the selected stall.</span>
+                    <span class="form-hint">The displayed quantity is the company-wide stock total, not necessarily the quantity available at the selected stall.</span>
                 </label>
 
                 <!-- WEIGHT -->
@@ -87,8 +72,20 @@
                     <small class="error-text" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"></small>
                 </label>
 
+                <!-- ADMIN-ONLY: sale is attributed to this cashier for remittances -->
+                <label th:if="${adminSale}">
+                    Responsible Cashier (for remittance)
+                    <select id="cashierId" th:field="*{cashierId}" required>
+                        <option value="">Select active cashier</option>
+                        <option th:each="e : ${cashiers}" th:value="${e.id}"
+                                th:text="${e.fullName + ' — ' + e.assignedLocation.name}"></option>
+                    </select>
+                    <span class="form-hint">Admin enters this sale; the selected cashier's stall and remittance will be used. Choose the matching selling location.</span>
+                    <span class="error-text" th:if="${#fields.hasErrors('cashierId')}" th:errors="*{cashierId}"></span>
+                </label>
+
                 <!-- CUSTOMER (Hidden by default, shown via JS) -->
-                <div id="customerSection" class="full-width" style="display: none;">
+                <div id="customerSection" style="display: none;">
                     <label>
                         Customer (Required for Utang)
                         <select id="customerId" th:field="*{customerId}">
@@ -96,11 +93,14 @@
                             <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.name + ' (' + c.phone + ')'}"></option>
                         </select>
                         <small class="error-text" th:if="${#fields.hasErrors('customerId')}" th:errors="*{customerId}"></small>
-                        <span class="form-hint" style="border: none; padding: 4px 0 0 0; background: transparent;">
-                            Customer not registered? <a th:href="@{/customers/new}" style="color: var(--accent); text-decoration: none;">Register the customer first.</a>
+                        <span class="form-hint">
+                            Customer not registered? <a th:href="@{/customers/new}">Register the customer first.</a>
                         </span>
                     </label>
                 </div>
+                <p class="form-hint full-width" th:if="${adminSale and #lists.isEmpty(cashiers)}">
+                    No active cashier is assigned to a stall. Create and assign one under Employees before recording sales.
+                </p>
             </div>
 
             <!-- INFO NOTES -->
@@ -111,7 +111,8 @@
             </div>
 
             <div class="form-actions">
-                <button class="btn btn-primary" type="submit">Record Sale</button>
+                <a class="btn btn-ghost" th:href="@{/sales}">Cancel</a>
+                <button class="btn btn-primary" type="submit">Save Sale</button>
             </div>
         </form>
     </div>
