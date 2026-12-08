@@ -9,12 +9,22 @@ import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {
     "spring.datasource.url=jdbc:h2:mem:smartstock_supplier_test;DB_CLOSE_DELAY=-1",
@@ -23,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
     "smartstock.migration.enabled=false"
 })
 @ActiveProfiles("test")
+@AutoConfigureMockMvc
 @Transactional
 class SupplierStockInIntegrationTest {
 
@@ -31,6 +42,8 @@ class SupplierStockInIntegrationTest {
     @Autowired private ProductRepository products;
     @Autowired private StockLocationRepository locations;
     @Autowired private StockMovementRepository movements;
+    @Autowired private LocationInventoryRepository balances;
+    @Autowired private MockMvc mvc;
 
     @MockBean private LegacyInventoryMigration legacyInventoryMigration;
     @MockBean(name = "temporaryAdminService")
@@ -80,6 +93,76 @@ class SupplierStockInIntegrationTest {
         assertEquals(0, entry.getTotalPurchaseCost().compareTo(new BigDecimal("360.00")));
         assertEquals(0, products.findById(form.getProductId()).orElseThrow()
                 .getStockKg().compareTo(new BigDecimal("2.000")));
+    }
+
+    @Test
+    void adminCanSaveBatchAndEachLineUsesExistingStockInAccounting() throws Exception {
+        Supplier supplier = suppliers.save(new Supplier(unique(), "Batch Test Supplier", null, null));
+        MovementForm first = sampleMovement(supplier.getId());
+        MovementForm second = sampleMovement(supplier.getId());
+        inventory.record(first);
+
+        mvc.perform(get("/inventory/new").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"lines[0].productId\"")));
+        mvc.perform(get("/inventory/new").param("type", "STOCK_OUT").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andExpect(view().name("movement-form"));
+
+        mvc.perform(batchRequest(first, second.getProductId()).with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(redirectedUrl("/inventory"));
+
+        Product updated = products.findById(first.getProductId()).orElseThrow();
+        assertEquals(new BigDecimal("4.000"), updated.getStockKg());
+        assertEquals(new BigDecimal("190.00"), updated.getCostPerKg());
+        assertEquals(new BigDecimal("3.000"), balances.findByLocationIdAndProductId(
+                first.getLocationId(), second.getProductId()).orElseThrow().getStockKg());
+        var saved = movements.findAllByOrderByRecordedAtDescIdDesc().stream()
+                .filter(entry -> "BATCH-RECEIPT".equals(entry.getDeliveryReceiptNumber())).toList();
+        assertEquals(2, saved.size());
+        assertTrue(saved.stream().allMatch(entry -> supplier.getId().equals(entry.getSupplier().getId())));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void invalidLaterBatchLineRollsBackEarlierStockAndAuditChanges() throws Exception {
+        Supplier supplier = suppliers.save(new Supplier(unique(), "Rollback Batch Supplier", null, null));
+        MovementForm first = sampleMovement(supplier.getId());
+        long movementCount = movements.count();
+
+        mvc.perform(batchRequest(first, Long.MAX_VALUE).with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Product not found")));
+
+        assertEquals(new BigDecimal("0.000"), products.findById(first.getProductId()).orElseThrow().getStockKg());
+        assertTrue(balances.findByLocationIdAndProductId(first.getLocationId(), first.getProductId()).isEmpty());
+        assertEquals(movementCount, movements.count());
+    }
+
+    @Test
+    void batchRequiresAdminAndCsrfAndDisplaysFieldErrors() throws Exception {
+        var admin = user("admin").roles("ADMIN");
+        mvc.perform(post("/inventory/batch-delivery").with(admin)).andExpect(status().isForbidden());
+        mvc.perform(post("/inventory/batch-delivery").with(user("manager").roles("MANAGER")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/inventory/batch-delivery").with(admin).with(csrf())
+                        .param("lines[0].weightKg", "-1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Enter a positive weight")))
+                .andExpect(content().string(containsString("Enter a delivery receipt or invoice number")));
+    }
+
+    private MockHttpServletRequestBuilder batchRequest(MovementForm first, Long secondProduct) {
+        return post("/inventory/batch-delivery")
+                .param("supplierId", first.getSupplierId().toString())
+                .param("locationId", first.getLocationId().toString())
+                .param("businessDate", first.getBusinessDate().toString())
+                .param("deliveryReceiptNumber", "BATCH-RECEIPT")
+                .param("lines[0].productId", first.getProductId().toString())
+                .param("lines[0].weightKg", "2.000")
+                .param("lines[0].purchaseCostPerKg", "200.00")
+                .param("lines[1].productId", secondProduct.toString())
+                .param("lines[1].weightKg", "3.000")
+                .param("lines[1].purchaseCostPerKg", "160.00");
     }
 
     @Test

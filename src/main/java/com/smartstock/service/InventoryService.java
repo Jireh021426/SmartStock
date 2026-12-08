@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -60,6 +61,28 @@ public class InventoryService {
     @Transactional(readOnly = true)
     public long countByType(MovementType type) {
         return movements.countByType(type);
+    }
+
+    @Transactional
+    public void recordBatchDelivery(BatchDeliveryForm batch) {
+        if (batch.getLines().isEmpty()) {
+            throw new IllegalArgumentException("Enter at least one product line");
+        }
+        // Acquire product locks in the same order for concurrent deliveries.
+        for (var line : batch.getLines().stream()
+                .sorted(Comparator.comparing(BatchDeliveryForm.Line::getProductId)).toList()) {
+            MovementForm movement = new MovementForm();
+            movement.setType(MovementType.STOCK_IN);
+            movement.setProductId(line.getProductId());
+            movement.setWeightKg(line.getWeightKg());
+            movement.setPurchaseCostPerKg(line.getPurchaseCostPerKg());
+            movement.setBusinessDate(batch.getBusinessDate());
+            movement.setLocationId(batch.getLocationId());
+            movement.setSupplierId(batch.getSupplierId());
+            movement.setDeliveryReceiptNumber(batch.getDeliveryReceiptNumber());
+            movement.setReason("Supplier delivery " + batch.getDeliveryReceiptNumber());
+            record(movement);
+        }
     }
 
     @Transactional

@@ -185,7 +185,8 @@ public class SecurityConfig {
 
                 .requestMatchers(
                         HttpMethod.POST,
-                        "/inventory/save"
+                        "/inventory/save",
+                        "/inventory/batch-delivery"
                 ).hasRole("ADMIN")
 
                 .requestMatchers("/inventory/**").denyAll()

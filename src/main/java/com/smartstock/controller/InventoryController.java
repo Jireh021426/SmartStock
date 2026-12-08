@@ -1,6 +1,7 @@
 
 package com.smartstock.controller;
 
+import com.smartstock.model.BatchDeliveryForm;
 import com.smartstock.model.InventoryMovementView;
 import com.smartstock.model.MovementForm;
 import com.smartstock.model.MovementType;
@@ -206,18 +207,45 @@ public class InventoryController {
     @GetMapping("/new")
     public String form(
             @RequestParam(required = false) Long productId,
+            @RequestParam(required = false) MovementType type,
             Model model) {
+
+        loadFormOptions(model);
+        if (productId == null && type == null) {
+            BatchDeliveryForm batch = new BatchDeliveryForm();
+            batch.getLines().add(new BatchDeliveryForm.Line());
+            model.addAttribute("batchDelivery", batch);
+            return "batch-delivery-form";
+        }
 
         MovementForm form = new MovementForm();
 
         form.setProductId(productId);
-        form.setType(MovementType.STOCK_IN);
+        form.setType(type == null ? MovementType.STOCK_IN : type);
 
         model.addAttribute("movementForm", form);
 
-        loadFormOptions(model);
-
         return "movement-form";
+    }
+
+    @PostMapping("/batch-delivery")
+    public String saveBatchDelivery(
+            @Valid @ModelAttribute("batchDelivery") BatchDeliveryForm form,
+            BindingResult result,
+            Model model) {
+        if (!result.hasErrors()) {
+            try {
+                inventory.recordBatchDelivery(form);
+                return "redirect:/inventory";
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                model.addAttribute("error", ex.getMessage());
+            }
+        }
+        if (form.getLines().isEmpty()) {
+            form.getLines().add(new BatchDeliveryForm.Line());
+        }
+        loadFormOptions(model);
+        return "batch-delivery-form";
     }
 
     @PostMapping("/save")
