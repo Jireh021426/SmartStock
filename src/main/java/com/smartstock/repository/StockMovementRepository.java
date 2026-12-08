@@ -6,9 +6,11 @@ import com.smartstock.model.MovementType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 public interface StockMovementRepository
         extends JpaRepository<StockMovement, Long> {
@@ -26,4 +28,15 @@ public interface StockMovementRepository
             Long productId, Long locationId, LocalDateTime recordedAt);
 
     boolean existsByProductId(Long productId);
+
+    @Query("""
+            select m from StockMovement m left join fetch m.supplier
+            where m.product.id = :productId and m.type = com.smartstock.model.MovementType.STOCK_IN
+              and m.purchaseCostPerKg > 0
+              and coalesce(m.businessDate, cast(m.recordedAt as LocalDate)) <= :businessDate
+            order by case when m.supplier.id = :supplierId then 0 else 1 end,
+                     coalesce(m.businessDate, cast(m.recordedAt as LocalDate)) desc,
+                     m.recordedAt desc, m.id desc
+            """)
+    List<StockMovement> purchaseHistory(Long productId, Long supplierId, LocalDate businessDate, Pageable page);
 }

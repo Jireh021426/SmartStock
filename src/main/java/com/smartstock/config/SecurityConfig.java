@@ -180,7 +180,9 @@ public class SecurityConfig {
                 // Manual inventory adjustments
                 .requestMatchers(
                         HttpMethod.GET,
-                        "/inventory/new"
+                        "/inventory/new",
+                        "/inventory/purchase-suggestion",
+                        "/inventory/location-stock"
                 ).hasRole("ADMIN")
 
                 .requestMatchers(

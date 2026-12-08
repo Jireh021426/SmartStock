@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import com.smartstock.service.InventoryHistoryService;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -45,6 +46,7 @@ class SupplierStockInIntegrationTest {
     @Autowired private StockMovementRepository movements;
     @Autowired private LocationInventoryRepository balances;
     @Autowired private MockMvc mvc;
+    @Autowired private InventoryHistoryService history;
 
     @MockBean private LegacyInventoryMigration legacyInventoryMigration;
     @MockBean(name = "temporaryAdminService")
@@ -185,6 +187,101 @@ class SupplierStockInIntegrationTest {
         assertTrue(losses.stream().anyMatch(entry -> "Loss line 2".equals(entry.getReason())
                 && entry.getCategory() == MovementCategory.DAMAGE
                 && new BigDecimal("90.00").equals(entry.getInventoryLossValue())));
+
+        var filter = new InventoryHistoryService.Filters(first.getBusinessDate(), first.getBusinessDate(),
+                MovementType.STOCK_OUT, null, first.getLocationId(), null, null);
+        var grouped = history.search(filter, true, true, 0, 10);
+        assertEquals(1, grouped.records());
+        assertEquals(2, grouped.transactions().getFirst().lines().size());
+        assertEquals(new BigDecimal("270.00"), grouped.transactions().getFirst().lossValue());
+        assertEquals(2, history.search(filter, false, true, 0, 10).records());
+    }
+
+    @Test
+    void purchaseSuggestionPrefersSupplierAsOfBusinessDateAndUsesActualPurchaseCost() throws Exception {
+        Supplier preferred = suppliers.save(new Supplier(unique(), "Preferred Supplier", null, null));
+        Supplier other = suppliers.save(new Supplier(unique(), "Other Supplier", null, null));
+        MovementForm form = sampleMovement(preferred.getId());
+        LocalDate today = form.getBusinessDate();
+        form.setBusinessDate(today.minusDays(3));
+        form.setPurchaseCostPerKg(new BigDecimal("150.00"));
+        inventory.record(form);
+        form.setSupplierId(other.getId());
+        form.setBusinessDate(today.minusDays(2));
+        form.setPurchaseCostPerKg(new BigDecimal("170.00"));
+        inventory.record(form);
+        form.setSupplierId(preferred.getId());
+        form.setBusinessDate(today);
+        form.setPurchaseCostPerKg(new BigDecimal("190.00"));
+        inventory.record(form);
+
+        var prior = inventory.suggestPurchaseCost(form.getProductId(), preferred.getId(), today.minusDays(1));
+        assertEquals("150.00", prior.costPerKg());
+        assertEquals(today.minusDays(3), prior.businessDate());
+        assertFalse(prior.fallback());
+        assertEquals("190.00", inventory.suggestPurchaseCost(form.getProductId(), preferred.getId(), today).costPerKg());
+        var fallback = inventory.suggestPurchaseCost(form.getProductId(), Long.MAX_VALUE, today.minusDays(1));
+        assertEquals("170.00", fallback.costPerKg());
+        assertEquals(other.getName(), fallback.supplier());
+        assertTrue(fallback.fallback());
+        assertNull(inventory.suggestPurchaseCost(form.getProductId(), preferred.getId(), today.minusDays(4)));
+
+        var lookup = get("/inventory/purchase-suggestion")
+                .param("productId", form.getProductId().toString())
+                .param("supplierId", preferred.getId().toString())
+                .param("businessDate", today.minusDays(1).toString());
+        mvc.perform(lookup.with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.costPerKg").value("150.00"));
+        mvc.perform(get("/inventory/location-stock").param("locationId", form.getLocationId().toString())
+                        .with(user("manager").roles("MANAGER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void historyUsesPersistedBatchIdsKeepsLegacyStandaloneAndRejectsRepeatSubmission() throws Exception {
+        Supplier supplier = suppliers.save(new Supplier(unique(), "Grouped Supplier", null, null));
+        MovementForm first = sampleMovement(supplier.getId());
+        MovementForm second = sampleMovement(supplier.getId());
+        first.setDeliveryReceiptNumber("BATCH-RECEIPT");
+        inventory.record(first);
+        long initialCount = movements.count();
+        String requestId = UUID.randomUUID().toString();
+
+        mvc.perform(batchRequest(first, second.getProductId()).param("requestId", requestId)
+                        .with(user("recorder").roles("ADMIN")).with(csrf()))
+                .andExpect(redirectedUrl("/inventory"));
+        mvc.perform(batchRequest(first, second.getProductId()).param("requestId", requestId)
+                        .with(user("recorder").roles("ADMIN")).with(csrf()))
+                .andExpect(content().string(containsString("already recorded")));
+        assertEquals(initialCount + 2, movements.count());
+        mvc.perform(batchRequest(first, second.getProductId()).param("requestId", UUID.randomUUID().toString())
+                        .with(user("recorder").roles("ADMIN")).with(csrf()))
+                .andExpect(redirectedUrl("/inventory"));
+
+        var filter = new InventoryHistoryService.Filters(first.getBusinessDate(), first.getBusinessDate(),
+                MovementType.STOCK_IN, supplier.getId(), first.getLocationId(), null, "batch-receipt");
+        var historyPage = history.search(filter, true, true, 0, 10);
+        assertEquals(3, historyPage.records());
+        assertEquals(3, historyPage.summary().supplierDeliveries());
+        assertEquals(5, historyPage.summary().movements());
+        assertEquals(0, new BigDecimal("12.000").compareTo(historyPage.summary().receivedKg()));
+        assertEquals(2, historyPage.transactions().getFirst().productCount());
+        assertEquals(new BigDecimal("880.00"), historyPage.transactions().getFirst().purchaseCost());
+        assertEquals("recorder", historyPage.transactions().getFirst().header().recordedBy());
+        assertNull(historyPage.transactions().getLast().header().recordedBy());
+
+        Product searched = products.findById(second.getProductId()).orElseThrow();
+        for (String term : new String[]{searched.getSku(), searched.getName()}) {
+            mvc.perform(get("/inventory").param("product", term).with(user("admin").roles("ADMIN")))
+                    .andExpect(status().isOk()).andExpect(content().string(containsString(searched.getName())))
+                    .andExpect(content().string(containsString("View details")));
+            var search = new InventoryHistoryService.Filters(null, null, null, supplier.getId(), null, term, null);
+            var matching = history.search(search, true, true, 0, 10);
+            assertEquals(2, matching.records());
+            assertTrue(matching.transactions().stream().allMatch(batch -> batch.lines().size() == 2));
+        }
+        assertEquals(new BigDecimal("6.000"), products.findById(first.getProductId()).orElseThrow().getStockKg());
+        assertEquals(new BigDecimal("6.000"), products.findById(second.getProductId()).orElseThrow().getStockKg());
     }
 
     @Test

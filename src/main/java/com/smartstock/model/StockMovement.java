@@ -57,6 +57,16 @@ public class StockMovement {
     @JoinColumn(name = "location_id")
     private StockLocation location;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "batch_id")
+    private InventoryBatch batch;
+
+    public InventoryBatch getBatch() { return batch; }
+
+    public void assignBatch(InventoryBatch batch) {
+        this.batch = batch;
+    }
+
     @Enumerated(EnumType.STRING)
     @Column(name = "movement_category", length = 40)
     private MovementCategory category;

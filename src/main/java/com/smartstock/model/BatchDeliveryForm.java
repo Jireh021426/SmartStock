@@ -12,8 +12,15 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public class BatchDeliveryForm {
+    @NotNull(message = "A submission ID is required")
+    private UUID requestId = UUID.randomUUID();
+
+    public UUID getRequestId() { return requestId; }
+    public void setRequestId(UUID requestId) { this.requestId = requestId; }
+
     @NotNull(message = "Select a movement type")
     private MovementType type = MovementType.STOCK_IN;
 

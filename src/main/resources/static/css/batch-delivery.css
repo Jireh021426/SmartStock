@@ -384,3 +384,37 @@ body > main.batch-delivery-page {
         padding-inline: 12px;
     }
 }
+
+.batch-delivery-page select[hidden] { display: none; }
+.batch-delivery-page .batch-cost-source {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+.batch-delivery-page .batch-cost-source:empty { display: none; }
+
+.batch-product-options {
+    position: fixed;
+    z-index: 150;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+}
+.batch-product-option {
+    display: grid;
+    gap: 2px;
+    padding: 8px 12px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.batch-product-option small {
+    color: var(--muted);
+    font-size: 12px;
+}
+.batch-product-option:hover,
+.batch-product-option[aria-selected="true"] { background: var(--teal-soft); }

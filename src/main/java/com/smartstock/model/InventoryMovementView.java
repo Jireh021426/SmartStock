@@ -18,6 +18,10 @@ public record InventoryMovementView(
         BigDecimal inventoryLossValue,
         LocalDate businessDate,
         String supplierName,
-        String deliveryReceiptNumber
+        String deliveryReceiptNumber,
+        String sku,
+        String locationName,
+        MovementCategory category,
+        String recordedBy
 ) {
 }

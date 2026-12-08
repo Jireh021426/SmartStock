@@ -3,159 +3,179 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SmartStock | Inventory History</title>
+    <title>SmartStock | Stock History</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="stylesheet" th:href="@{/css/inventory.css}">
     <link rel="stylesheet" th:href="@{/css/theme.css}">
     <script th:src="@{/js/theme.js}"></script>
     <link rel="stylesheet" th:href="@{/css/gentelella-dark.css(v=2)}">
+    <link rel="stylesheet" th:href="@{/css/inventory.css}">
 </head>
 <body>
-
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
-<main>
-    <!-- PAGE HEADING -->
-    <div class="topbar">
-        <div>
-            <h2 class="page-title">Stock Movement History</h2>
-            <p class="page-sub">Track supplier deliveries, sales deductions, spoilage, and inventory adjustments.</p>
-        </div>
-        <!-- ADMIN ONLY -->
-        <a class="btn btn-primary" th:if="${canRecordMovement}" th:href="@{/inventory/new}">
-            + Record Movement
-        </a>
+<main class="inventory-history">
+    <div class="history-heading">
+        <h1>Stock History</h1>
+        <a class="btn btn-primary" th:if="${canRecordMovement}" th:href="@{/inventory/new}">+ Record Movement</a>
     </div>
 
-    <!-- SUMMARY CARDS -->
-    <div class="inventory-summary">
-        <div class="stat" style="--c:#4cc9f0;--cb:rgba(76,201,240,.14)">
-            <div class="stat-top">
-                <span class="stat-label">Total Movements</span>
+    <dl class="inventory-summary">
+        <div class="panel">
+            <dt th:text="${canSeeInventoryFinancials ? 'Supplier deliveries' : 'Stock-in transactions'}">Supplier deliveries</dt>
+            <dd th:text="${canSeeInventoryFinancials ? summary.supplierDeliveries : summary.stockIn}">0</dd>
+        </div>
+        <div class="panel"><dt>Stock-out transactions</dt><dd th:text="${summary.stockOut}">0</dd></div>
+        <div class="panel"><dt>Individual stock movements</dt><dd th:text="${summary.movements}">0</dd></div>
+        <div class="panel"><dt>Total received weight</dt><dd th:text="${#numbers.formatDecimal(summary.receivedKg, 1, 3) + ' kg'}">0 kg</dd></div>
+    </dl>
+
+    <form class="panel history-filters" method="get" th:action="@{/inventory}" aria-label="Stock history filters">
+        <label>View
+            <select name="view">
+                <option value="grouped" th:selected="${grouped}">Grouped Transactions</option>
+                <option value="individual" th:selected="${!grouped}">Individual Movements</option>
+            </select>
+        </label>
+        <label>Business date from <input type="date" name="from" th:value="${filters.from}"></label>
+        <label>Business date to <input type="date" name="to" th:value="${filters.to}"></label>
+        <label>Movement type
+            <select name="type">
+                <option value="">All types</option>
+                <option value="STOCK_IN" th:selected="${filters.type?.name() == 'STOCK_IN'}">Stock In</option>
+                <option value="STOCK_OUT" th:selected="${filters.type?.name() == 'STOCK_OUT'}">Stock Out</option>
+            </select>
+        </label>
+        <label th:if="${canSeeInventoryFinancials}">Supplier
+            <select name="supplierId">
+                <option value="">All suppliers</option>
+                <option th:each="supplier : ${historySuppliers}" th:value="${supplier.id}"
+                        th:text="${supplier.name}" th:selected="${supplier.id == filters.supplierId}"></option>
+            </select>
+        </label>
+        <label>Stock location
+            <select name="locationId">
+                <option value="">All locations</option>
+                <option th:each="location : ${historyLocations}" th:value="${location.id}"
+                        th:text="${location.name}" th:selected="${location.id == filters.locationId}"></option>
+            </select>
+        </label>
+        <label>Product <input type="search" name="product" th:value="${filters.product}" placeholder="Name or SKU"></label>
+        <label th:if="${canSeeInventoryFinancials}">Delivery receipt / invoice
+            <input type="search" name="receipt" th:value="${filters.receipt}">
+        </label>
+        <label>Rows per page
+            <select name="size"><option th:each="option : ${pageSizes}" th:value="${option}" th:text="${option}" th:selected="${option == pageSize}"></option></select>
+        </label>
+        <div class="history-filter-actions">
+            <button type="submit" class="btn btn-primary">Apply filters</button>
+            <a class="btn btn-ghost" th:href="@{/inventory}">Reset</a>
+        </div>
+    </form>
+
+    <section class="panel history-results" aria-label="Stock history results">
+        <p class="history-empty" th:if="${#lists.isEmpty(transactions)}">No stock movements match the selected filters.</p>
+        <div class="history-scroll" tabindex="0" aria-label="Grouped stock transactions"
+             th:if="${grouped and !#lists.isEmpty(transactions)}"
+             th:classappend="${canSeeInventoryFinancials ? 'history-financials' : ''}">
+            <div class="history-grid history-grid-head" aria-hidden="true">
+                <span>Business date</span><span>Entered at</span><span>Movement</span>
+                <span th:if="${canSeeInventoryFinancials}">Supplier</span>
+                <span th:if="${canSeeInventoryFinancials}">Receipt / Invoice</span>
+                <span>Location</span><span>Products</span><span>Weight (kg)</span>
+                <span th:if="${canSeeInventoryFinancials}">Total purchase cost</span>
+                <span>Recorded by</span><span></span>
             </div>
-            <div class="stat-value" th:text="${totalMovements}">0</div>
-            <div class="stat-foot">All time records</div>
+            <details class="history-transaction" th:each="tx : ${transactions}" th:with="m=${tx.header()}">
+                <summary class="history-grid">
+                    <span data-label="Business date" th:text="${m.businessDate}"></span>
+                    <span data-label="Entered at" th:text="${#temporals.format(m.recordedAt, 'yyyy-MM-dd HH:mm')}"></span>
+                    <span data-label="Movement" th:insert="~{:: movementBadge(${m})}"></span>
+                    <span data-label="Supplier" th:if="${canSeeInventoryFinancials}" th:text="${m.supplierName ?: '—'}"></span>
+                    <span data-label="Receipt / Invoice" th:if="${canSeeInventoryFinancials}" th:text="${m.deliveryReceiptNumber ?: '—'}"></span>
+                    <span data-label="Location" th:text="${m.locationName ?: '—'}"></span>
+                    <span data-label="Products" th:text="${tx.productCount}"></span>
+                    <span data-label="Weight (kg)" th:text="${#numbers.formatDecimal(tx.totalWeight, 1, 3)}"></span>
+                    <span data-label="Purchase cost" th:if="${canSeeInventoryFinancials}"
+                          th:text="${tx.purchaseCost == null ? '—' : '₱' + #numbers.formatDecimal(tx.purchaseCost, 1, 2)}"></span>
+                    <span data-label="Recorded by" th:text="${m.recordedBy ?: '—'}"></span>
+                    <span class="history-expand" aria-hidden="true"><span>View details</span><span>Hide details</span></span>
+                </summary>
+                <div class="history-lines" th:insert="~{:: lineTable(${tx.lines}, false)}"></div>
+            </details>
         </div>
 
-        <div class="stat" style="--c:#34d399;--cb:rgba(52,211,153,.14)">
-            <div class="stat-top">
-                <span class="stat-label">Stock-In Records</span>
-            </div>
-            <div class="stat-value" th:text="${stockInRecords}">0</div>
-            <div class="stat-foot"><b>Deliveries & Additions</b></div>
-        </div>
+        <div class="history-scroll" tabindex="0" aria-label="Individual stock movements"
+             th:if="${!grouped and !#lists.isEmpty(movements)}"
+             th:insert="~{:: lineTable(${movements}, true)}"></div>
 
-        <div class="stat" style="--c:#fb7185;--cb:rgba(251,113,133,.14)">
-            <div class="stat-top">
-                <span class="stat-label">Stock-Out Records</span>
-            </div>
-            <div class="stat-value" th:text="${stockOutRecords}">0</div>
-            <div class="stat-foot"><b class="down">Sales & Deductions</b></div>
-        </div>
-    </div>
-
-    <!-- MOVEMENT HISTORY PANEL -->
-    <div class="panel">
-        <div class="inventory-table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Business Date</th>
-                        <th>Entered At</th>
-                        <th>Product</th>
-                        <th>Movement</th>
-                        <th style="text-align: right;">Weight (kg)</th>
-                        <th th:if="${canSeeInventoryFinancials}" style="text-align: right;">Purchase Cost / kg</th>
-                        <th th:if="${canSeeInventoryFinancials}" style="text-align: right;">Total Purchase Cost</th>
-                        <th th:if="${canSeeInventoryFinancials}" style="text-align: right;">Average Cost After</th>
-                        <th th:if="${canSeeInventoryFinancials}" style="text-align: right;">Inventory Loss</th>
-                        <th th:if="${canSeeInventoryFinancials}">Supplier</th>
-                        <th th:if="${canSeeInventoryFinancials}">Delivery receipt</th>
-                        <th>Reason / Reference</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="m : ${movements}">
-                        <td th:text="${m.businessDate}"></td>
-                        <td th:text="${#temporals.format(m.recordedAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
-                        <td class="product-name" th:text="${m.productName}"></td>
-                        <td>
-                            <span class="movement-badge"
-                                  th:classappend="${m.type == T(com.smartstock.model.MovementType).STOCK_IN ? 'movement-in' : (m.reason != null and #strings.startsWith(m.reason, 'SALE #') ? 'movement-sale' : 'movement-out')}"
-                                  th:text="${m.type == T(com.smartstock.model.MovementType).STOCK_IN ? 'STOCK IN' : (m.reason != null and #strings.startsWith(m.reason, 'SALE #') ? 'SALE' : 'STOCK OUT')}">
-                            </span>
-                        </td>
-                        <td class="money" th:text="${#numbers.formatDecimal(m.weightKg, 1, 3)}"></td>
-                        
-                        <td class="money" th:if="${canSeeInventoryFinancials}">
-                            <span th:if="${m.purchaseCostPerKg != null}" th:text="${'₱' + #numbers.formatDecimal(m.purchaseCostPerKg, 1, 2)}"></span>
-                            <span th:unless="${m.purchaseCostPerKg != null}" style="color: #5c6b88;">—</span>
-                        </td>
-                        <td class="money" th:if="${canSeeInventoryFinancials}">
-                            <span th:if="${m.totalPurchaseCost != null}" th:text="${'₱' + #numbers.formatDecimal(m.totalPurchaseCost, 1, 2)}"></span>
-                            <span th:unless="${m.totalPurchaseCost != null}" style="color: #5c6b88;">—</span>
-                        </td>
-                        <td class="money" th:if="${canSeeInventoryFinancials}">
-                            <span th:if="${m.averageCostAfter != null}" th:text="${'₱' + #numbers.formatDecimal(m.averageCostAfter, 1, 2)}"></span>
-                            <span th:unless="${m.averageCostAfter != null}" style="color: #5c6b88;">—</span>
-                        </td>
-                        <td class="money" th:if="${canSeeInventoryFinancials}">
-                            <span class="loss-value" th:if="${m.inventoryLossValue != null}" th:text="${'₱' + #numbers.formatDecimal(m.inventoryLossValue, 1, 2)}"></span>
-                            <span th:unless="${m.inventoryLossValue != null}" style="color: #5c6b88;">—</span>
-                        </td>
-                        <td th:if="${canSeeInventoryFinancials}"
-                            th:text="${m.supplierName != null ? m.supplierName : '—'}"></td>
-                        <td th:if="${canSeeInventoryFinancials}"
-                            th:text="${m.deliveryReceiptNumber != null ? m.deliveryReceiptNumber : '—'}"></td>
-                        <td th:text="${m.reason}"></td>
-                    </tr>
-                    <!-- EMPTY HISTORY -->
-                    <tr th:if="${#lists.isEmpty(movements)}">
-                        <td th:colspan="${canSeeInventoryFinancials ? 12 : 6}" class="empty-state">
-                            No stock movements recorded yet.
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- PAGINATION -->
-        <div class="inventory-pagination" th:if="${totalPages > 0}">
-            <div class="pagination-info">
-                Showing <strong th:text="${showingStart}"></strong> to <strong th:text="${showingEnd}"></strong> of <strong th:text="${totalMovements}"></strong> movements
-            </div>
+        <nav class="inventory-pagination" aria-label="Stock history pages" th:if="${totalPages > 0}">
+            <span>Showing <strong th:text="${showingStart}"></strong> to <strong th:text="${showingEnd}"></strong>
+                of <strong th:text="${totalMovements}"></strong></span>
             <div class="pagination-controls">
-                <form method="get" th:action="@{/inventory}" class="pagination-size-form">
-                    <label for="page-size">Rows per page</label>
-                    <select id="page-size" name="size" onchange="this.form.submit()" class="select">
-                        <option th:each="option : ${pageSizes}" th:value="${option}" th:text="${option}" th:selected="${option == pageSize}"></option>
-                    </select>
-                </form>
-
-                <a th:if="${currentPage > 0}" th:href="@{/inventory(page=0,size=${pageSize})}" class="page-button">First</a>
-                <a th:if="${currentPage > 0}" th:href="@{/inventory(page=${currentPage - 1},size=${pageSize})}" class="page-button">Previous</a>
-                <span th:unless="${currentPage > 0}" class="page-button disabled">Previous</span>
-
-                <a th:each="pageNumber : ${pageNumbers}" th:href="@{/inventory(page=${pageNumber},size=${pageSize})}" th:text="${pageNumber + 1}" th:classappend="${pageNumber == currentPage} ? ' active' : ''" class="page-button"></a>
-
-                <a th:if="${currentPage < totalPages - 1}" th:href="@{/inventory(page=${currentPage + 1},size=${pageSize})}" class="page-button">Next</a>
-                <a th:if="${currentPage < totalPages - 1}" th:href="@{/inventory(page=${totalPages - 1},size=${pageSize})}" class="page-button">Last</a>
-                <span th:unless="${currentPage < totalPages - 1}" class="page-button disabled">Next</span>
+                <th:block th:if="${currentPage > 0}">
+                    <th:block th:insert="~{:: pageLink(${currentPage - 1}, 'Previous')}"></th:block>
+                </th:block>
+                <th:block th:each="number : ${pageNumbers}">
+                    <th:block th:insert="~{:: pageLink(${number}, ${number + 1})}"></th:block>
+                </th:block>
+                <th:block th:if="${currentPage < totalPages - 1}">
+                    <th:block th:insert="~{:: pageLink(${currentPage + 1}, 'Next')}"></th:block>
+                </th:block>
             </div>
-        </div>
-
-        <!-- ACCOUNTING INFORMATION -->
-        <details class="inventory-note" th:if="${canSeeInventoryFinancials}">
-            <summary>Inventory Accounting</summary>
-            <div class="note-content">
-                <p><strong>Stock In:</strong> Supplier deliveries increase inventory. SmartStock records the purchase price, total purchase value, and updated weighted-average cost.</p>
-                <p><strong>Sales:</strong> Customer sales reduce inventory. Their purchase costs and gross profits are recorded separately in the Sales module.</p>
-                <p><strong>Stock Out:</strong> Manual stock deductions record the inventory cost of the removed items. These should be classified separately if they represent transfers or corrections rather than actual losses.</p>
-                <p><strong>Historical Records:</strong> Older movements without financial information remain unchanged. Missing values are displayed as a dash.</p>
-            </div>
-        </details>
-    </div>
+        </nav>
+    </section>
+    <details class="panel inventory-note" th:if="${canSeeInventoryFinancials}">
+        <summary>Inventory Accounting</summary>
+        <p>Stock In records the purchase cost and updated weighted-average cost. Stock Out records the inventory value of the loss when available.</p>
+        <p>Historical movements without a batch ID appear as standalone transactions. Totals and summary counts reflect matching movements. Expanding a matched batch shows every line.</p>
+    </details>
 </main>
 
+<th:block th:remove="all">
+    <a th:fragment="pageLink(number, label)" class="page-button"
+       th:aria-current="${number == currentPage ? 'page' : null}" th:text="${label}"
+       th:href="@{/inventory(page=${number},size=${pageSize},view=${historyView},from=${filters.from},to=${filters.to},type=${filters.type},supplierId=${filters.supplierId},locationId=${filters.locationId},product=${filters.product},receipt=${filters.receipt})}"></a>
+
+    <span th:fragment="movementBadge(m)" class="movement-badge"
+          th:classappend="${m.type.name() == 'STOCK_IN' ? 'movement-in' : 'movement-out'}"
+          th:text="${m.type.name() == 'STOCK_IN' ? 'Stock In' : (m.reason != null and #strings.startsWith(m.reason, 'SALE #') ? 'Sale' : 'Stock Out')}"></span>
+
+    <table th:fragment="lineTable(lines, individual)">
+        <thead>
+            <tr>
+                <th scope="col" th:if="${individual}">Business date</th><th scope="col" th:if="${individual}">Entered at</th>
+                <th scope="col">Product</th><th scope="col" th:if="${individual}">Movement</th>
+                <th scope="col" th:if="${individual}">Location</th><th scope="col">Weight (kg)</th>
+                <th scope="col" th:if="${canSeeInventoryFinancials}">Purchase Cost / kg</th>
+                <th scope="col" th:if="${canSeeInventoryFinancials}" th:text="${individual ? 'Total Purchase Cost' : 'Subtotal / Total Purchase Cost'}"></th>
+                <th scope="col" th:if="${canSeeInventoryFinancials}">Average Cost After</th>
+                <th scope="col" th:if="${canSeeInventoryFinancials}">Inventory Loss</th>
+                <th scope="col" th:if="${individual and canSeeInventoryFinancials}">Supplier</th>
+                <th scope="col" th:if="${individual and canSeeInventoryFinancials}">Receipt / Invoice</th>
+                <th scope="col">Category</th><th scope="col">Reason / Reference</th>
+                <th scope="col" th:if="${individual}">Recorded by</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="m : ${lines}">
+                <td th:if="${individual}" th:text="${m.businessDate}"></td>
+                <td th:if="${individual}" th:text="${#temporals.format(m.recordedAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                <td><strong th:text="${m.productName}"></strong><small th:text="${m.sku}"></small></td>
+                <td th:if="${individual}" th:insert="~{:: movementBadge(${m})}"></td>
+                <td th:if="${individual}" th:text="${m.locationName ?: '—'}"></td>
+                <td class="history-number" th:text="${#numbers.formatDecimal(m.weightKg, 1, 3)}"></td>
+                <td th:if="${canSeeInventoryFinancials}" class="history-number" th:text="${m.purchaseCostPerKg == null ? '—' : '₱' + #numbers.formatDecimal(m.purchaseCostPerKg, 1, 2)}"></td>
+                <td th:if="${canSeeInventoryFinancials}" class="history-number" th:text="${m.totalPurchaseCost == null ? '—' : '₱' + #numbers.formatDecimal(m.totalPurchaseCost, 1, 2)}"></td>
+                <td th:if="${canSeeInventoryFinancials}" class="history-number" th:text="${m.averageCostAfter == null ? '—' : '₱' + #numbers.formatDecimal(m.averageCostAfter, 1, 2)}"></td>
+                <td th:if="${canSeeInventoryFinancials}" class="history-number" th:text="${m.inventoryLossValue == null ? '—' : '₱' + #numbers.formatDecimal(m.inventoryLossValue, 1, 2)}"></td>
+                <td th:if="${individual and canSeeInventoryFinancials}" th:text="${m.supplierName ?: '—'}"></td>
+                <td th:if="${individual and canSeeInventoryFinancials}" th:text="${m.deliveryReceiptNumber ?: '—'}"></td>
+                <td th:text="${m.category == null ? '—' : #strings.replace(m.category.name(), '_', ' ')}"></td>
+                <td th:text="${m.reason}"></td>
+                <td th:if="${individual}" th:text="${m.recordedBy ?: '—'}"></td>
+            </tr>
+        </tbody>
+    </table>
+</th:block>
 </body>
 </html>

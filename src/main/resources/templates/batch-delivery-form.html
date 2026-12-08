@@ -23,7 +23,10 @@
         </nav>
     </div>
 
-    <form id="batchDeliveryForm" th:object="${batchDelivery}" th:action="@{/inventory/batch-delivery}" method="post">
+    <form id="batchDeliveryForm" th:object="${batchDelivery}" th:action="@{/inventory/batch-delivery}" method="post"
+          th:attr="data-cost-url=@{/inventory/purchase-suggestion},data-stock-url=@{/inventory/location-stock}">
+        <input type="hidden" th:field="*{requestId}">
+        <p class="batch-error" role="alert" th:errors="*{requestId}"></p>
         <input type="hidden" name="type" th:value="${stockIn ? 'STOCK_IN' : 'STOCK_OUT'}">
         <p class="batch-error" role="alert" th:if="${error}" th:text="${error}"></p>
         <p class="batch-error" role="alert" th:if="${#fields.hasErrors('lines')}" th:errors="*{lines}"></p>
@@ -83,7 +86,7 @@
                                         <select th:field="*{lines[__${row.index}__].productId}" data-field="productId" required>
                                             <option value="">Select product</option>
                                             <option th:each="product : ${products}" th:value="${product.id}" th:text="${product.name}"
-                                                    th:attr="data-loss-cost=${stockIn ? null : product.costPerKg}"></option>
+                                                    th:attr="data-sku=${product.sku},data-loss-cost=${stockIn ? null : product.costPerKg}"></option>
                                         </select>
                                         <small class="batch-error" th:errors="*{lines[__${row.index}__].productId}"></small>
                                     </label>
@@ -100,6 +103,7 @@
                                         <input th:field="*{lines[__${row.index}__].purchaseCostPerKg}" data-field="purchaseCostPerKg"
                                                type="number" inputmode="decimal" step="0.01" min="0.01" max="9999999999.99" required>
                                         <small class="batch-error" th:errors="*{lines[__${row.index}__].purchaseCostPerKg}"></small>
+                                        <small class="batch-cost-source" aria-live="polite"></small>
                                     </label>
                                 </td>
                                 <td class="batch-subtotal" th:if="${stockIn}"><span>Subtotal</span><output class="lineSubtotal">₱0.00</output></td>

@@ -9,13 +9,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class InventoryService {
@@ -28,19 +31,22 @@ public class InventoryService {
     private final StockMovementRepository movements;
     private final StockLocationRepository locations;
     private final LocationInventoryRepository locationInventories;
+    private final InventoryBatchRepository batches;
 
     public InventoryService(
             SupplierRepository suppliers,
             ProductRepository products,
             StockMovementRepository movements,
             StockLocationRepository locations,
-            LocationInventoryRepository locationInventories) {
+            LocationInventoryRepository locationInventories,
+            InventoryBatchRepository batches) {
 
         this.suppliers = suppliers;
         this.products = products;
         this.movements = movements;
         this.locations = locations;
         this.locationInventories = locationInventories;
+        this.batches = batches;
     }
 
     @Transactional(readOnly = true)
@@ -63,11 +69,39 @@ public class InventoryService {
         return movements.countByType(type);
     }
 
+    public record PurchaseSuggestion(String costPerKg, String supplier, LocalDate businessDate, boolean fallback) {}
+
+    @Transactional(readOnly = true)
+    public PurchaseSuggestion suggestPurchaseCost(Long productId, Long supplierId, LocalDate businessDate) {
+        return movements.purchaseHistory(productId, supplierId == null ? 0L : supplierId, businessDate, PageRequest.of(0, 1))
+                .stream().findFirst().map(movement -> {
+                    Supplier supplier = movement.getSupplier();
+                    String name = movement.getSupplierNameAtDelivery();
+                    return new PurchaseSuggestion(movement.getPurchaseCostPerKg().toPlainString(),
+                            name != null || supplier == null ? name : supplier.getName(),
+                            movement.getBusinessDate(),
+                            supplierId != null && (supplier == null || !supplierId.equals(supplier.getId())));
+                }).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, BigDecimal> locationStock(Long locationId) {
+        Map<Long, BigDecimal> balances = new LinkedHashMap<>();
+        locationInventories.findByLocationId(locationId).forEach(
+                balance -> balances.put(balance.getProduct().getId(), balance.getStockKg()));
+        return balances;
+    }
+
     @Transactional
-    public void recordBatchDelivery(BatchDeliveryForm batch) {
+    public void recordBatchDelivery(BatchDeliveryForm batch, String recordedBy) {
         if (batch.getLines().isEmpty()) {
             throw new IllegalArgumentException("Enter at least one product line");
         }
+        String requestId = batch.getRequestId().toString();
+        if (batches.existsByRequestId(requestId)) {
+            throw new IllegalStateException("This batch was already recorded. Check Stock History before retrying.");
+        }
+        InventoryBatch persistedBatch = batches.saveAndFlush(new InventoryBatch(requestId, recordedBy));
         // Acquire product locks in the same order for concurrent deliveries.
         for (var line : batch.getLines().stream()
                 .sorted(Comparator.comparing(BatchDeliveryForm.Line::getProductId)).toList()) {
@@ -86,12 +120,16 @@ public class InventoryService {
                 movement.setCategory(line.getCategory());
                 movement.setReason(line.getReason());
             }
-            record(movement);
+            record(movement, persistedBatch);
         }
     }
 
     @Transactional
     public void record(MovementForm form) {
+        record(form, null);
+    }
+
+    private void record(MovementForm form, InventoryBatch batch) {
 
         if (form == null ||
                 form.getProductId() == null ||
@@ -241,6 +279,7 @@ public class InventoryService {
                     averageCost
             );
 
+            movement.assignBatch(batch);
             movements.save(movement);
 
         } else if (form.getType() == MovementType.STOCK_OUT) {
@@ -299,6 +338,7 @@ public class InventoryService {
             movement.assignBusinessDate(businessDate);
             movement.setInventoryLossValue(existingCost);
 
+            movement.assignBatch(batch);
             movements.save(movement);
 
         } else {
