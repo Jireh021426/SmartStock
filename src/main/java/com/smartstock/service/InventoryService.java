@@ -72,15 +72,20 @@ public class InventoryService {
         for (var line : batch.getLines().stream()
                 .sorted(Comparator.comparing(BatchDeliveryForm.Line::getProductId)).toList()) {
             MovementForm movement = new MovementForm();
-            movement.setType(MovementType.STOCK_IN);
+            movement.setType(batch.getType());
             movement.setProductId(line.getProductId());
             movement.setWeightKg(line.getWeightKg());
-            movement.setPurchaseCostPerKg(line.getPurchaseCostPerKg());
             movement.setBusinessDate(batch.getBusinessDate());
             movement.setLocationId(batch.getLocationId());
-            movement.setSupplierId(batch.getSupplierId());
-            movement.setDeliveryReceiptNumber(batch.getDeliveryReceiptNumber());
-            movement.setReason("Supplier delivery " + batch.getDeliveryReceiptNumber());
+            if (batch.getType() == MovementType.STOCK_IN) {
+                movement.setPurchaseCostPerKg(line.getPurchaseCostPerKg());
+                movement.setSupplierId(batch.getSupplierId());
+                movement.setDeliveryReceiptNumber(batch.getDeliveryReceiptNumber());
+                movement.setReason("Supplier delivery " + batch.getDeliveryReceiptNumber());
+            } else {
+                movement.setCategory(line.getCategory());
+                movement.setReason(line.getReason());
+            }
             record(movement);
         }
     }

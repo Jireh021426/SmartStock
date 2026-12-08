@@ -3,7 +3,6 @@ package com.smartstock.model;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -15,14 +14,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class BatchDeliveryForm {
-    @NotNull(message = "Select an active supplier")
+    @NotNull(message = "Select a movement type")
+    private MovementType type = MovementType.STOCK_IN;
+
     private Long supplierId;
 
-    @NotBlank(message = "Enter a delivery receipt or invoice number")
     @Size(max = 80, message = "Delivery receipt must be at most 80 characters")
     private String deliveryReceiptNumber;
 
-    @NotNull(message = "Select a receiving location")
+    @NotNull(message = "Select a stock location")
     private Long locationId;
 
     @NotNull(message = "Select the business date")
@@ -32,6 +32,8 @@ public class BatchDeliveryForm {
     @Size(min = 1, max = 256, message = "Enter between 1 and 256 product lines")
     private final List<@NotNull @Valid Line> lines = new ArrayList<>();
 
+    public MovementType getType() { return type; }
+    public void setType(MovementType type) { this.type = type; }
     public Long getSupplierId() { return supplierId; }
     public void setSupplierId(Long supplierId) { this.supplierId = supplierId; }
     public String getDeliveryReceiptNumber() { return deliveryReceiptNumber; }
@@ -51,10 +53,14 @@ public class BatchDeliveryForm {
         @Digits(integer = 11, fraction = 3, message = "Use up to 11 whole digits and 3 decimals")
         private BigDecimal weightKg;
 
-        @NotNull(message = "Enter the purchase cost per kg")
         @DecimalMin(value = "0.01", message = "Enter a positive purchase cost")
         @Digits(integer = 10, fraction = 2, message = "Use up to 10 whole digits and 2 decimals")
         private BigDecimal purchaseCostPerKg;
+
+        private MovementCategory category;
+
+        @Size(max = 255, message = "Reason must not exceed 255 characters")
+        private String reason;
 
         public Long getProductId() { return productId; }
         public void setProductId(Long productId) { this.productId = productId; }
@@ -62,5 +68,9 @@ public class BatchDeliveryForm {
         public void setWeightKg(BigDecimal weightKg) { this.weightKg = weightKg; }
         public BigDecimal getPurchaseCostPerKg() { return purchaseCostPerKg; }
         public void setPurchaseCostPerKg(BigDecimal costPerKg) { this.purchaseCostPerKg = costPerKg; }
+        public MovementCategory getCategory() { return category; }
+        public void setCategory(MovementCategory category) { this.category = category; }
+        public String getReason() { return reason; }
+        public void setReason(String reason) { this.reason = reason; }
     }
 }

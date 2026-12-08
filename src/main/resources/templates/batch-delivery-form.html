@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SmartStock | Batch Supplier Delivery</title>
+    <title th:text="${stockIn ? 'SmartStock | Batch Supplier Delivery' : 'SmartStock | Batch Stock Out'}">SmartStock | Stock Movement</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/theme.css}">
     <link rel="stylesheet" th:href="@{/css/gentelella-dark.css(v=2)}">
@@ -14,23 +14,22 @@
 <body>
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
-<main class="batch-delivery-page">
+<main class="batch-delivery-page" th:classappend="${stockIn ? 'stock-in' : 'stock-out'}">
     <div class="batch-heading">
-        <h1>Batch Supplier Delivery</h1>
-        <div class="batch-modes">
-            <nav aria-label="Movement type">
-                <a th:href="@{/inventory/new}" aria-current="page">Stock In</a>
-                <a th:href="@{/inventory/new(type='STOCK_OUT')}">Stock Out</a>
-            </nav>
-            <a th:href="@{/inventory/new(type='STOCK_IN')}">Single-product Stock In</a>
-        </div>
+        <h1 th:text="${stockIn ? 'Batch Supplier Delivery' : 'Batch Stock Out'}">Stock Movement</h1>
+        <nav class="batch-modes" aria-label="Movement type">
+            <a th:href="@{/inventory/new}" th:aria-current="${stockIn ? 'page' : null}">Stock In</a>
+            <a th:href="@{/inventory/new(type='STOCK_OUT')}" th:aria-current="${stockIn ? null : 'page'}">Stock Out</a>
+        </nav>
     </div>
 
     <form id="batchDeliveryForm" th:object="${batchDelivery}" th:action="@{/inventory/batch-delivery}" method="post">
+        <input type="hidden" name="type" th:value="${stockIn ? 'STOCK_IN' : 'STOCK_OUT'}">
         <p class="batch-error" role="alert" th:if="${error}" th:text="${error}"></p>
         <p class="batch-error" role="alert" th:if="${#fields.hasErrors('lines')}" th:errors="*{lines}"></p>
-        <section class="panel batch-info" aria-label="Delivery information">
-            <label>
+        <p class="batch-error" role="alert" th:errors="*{type}"></p>
+        <section class="panel batch-info" aria-label="Movement details">
+            <label th:if="${stockIn}">
                 Supplier
                 <select th:field="*{supplierId}" required>
                     <option value="">Select supplier</option>
@@ -39,13 +38,13 @@
                 </select>
                 <span class="batch-error" th:errors="*{supplierId}"></span>
             </label>
-            <label>
+            <label th:if="${stockIn}">
                 Delivery Receipt / Invoice Number
                 <input type="text" th:field="*{deliveryReceiptNumber}" maxlength="80" required placeholder="e.g. DR-001">
                 <span class="batch-error" th:errors="*{deliveryReceiptNumber}"></span>
             </label>
             <label>
-                Receiving Location
+                <span th:text="${stockIn ? 'Receiving Location' : 'Source Location'}">Stock Location</span>
                 <select th:field="*{locationId}" required>
                     <option value="">Select location</option>
                     <option th:each="location : ${locations}" th:value="${location.id}"
@@ -72,8 +71,8 @@
                             <tr>
                                 <th scope="col">Product</th>
                                 <th scope="col">Weight (kg)</th>
-                                <th scope="col">Purchase Cost / kg</th>
-                                <th scope="col">Subtotal</th>
+                                <th scope="col" th:text="${stockIn ? 'Purchase Cost / kg' : 'Loss Category'}">Purchase Cost / kg</th>
+                                <th scope="col" th:text="${stockIn ? 'Subtotal' : 'Reason / Reference'}">Subtotal</th>
                                 <th scope="col"><span class="batch-visually-hidden">Actions</span></th>
                             </tr>
                         </thead>
@@ -83,7 +82,8 @@
                                     <label><span>Product</span>
                                         <select th:field="*{lines[__${row.index}__].productId}" data-field="productId" required>
                                             <option value="">Select product</option>
-                                            <option th:each="product : ${products}" th:value="${product.id}" th:text="${product.name}"></option>
+                                            <option th:each="product : ${products}" th:value="${product.id}" th:text="${product.name}"
+                                                    th:attr="data-loss-cost=${stockIn ? null : product.costPerKg}"></option>
                                         </select>
                                         <small class="batch-error" th:errors="*{lines[__${row.index}__].productId}"></small>
                                     </label>
@@ -95,14 +95,32 @@
                                         <small class="batch-error" th:errors="*{lines[__${row.index}__].weightKg}"></small>
                                     </label>
                                 </td>
-                                <td>
+                                <td th:if="${stockIn}">
                                     <label><span>Purchase Cost / kg</span>
                                         <input th:field="*{lines[__${row.index}__].purchaseCostPerKg}" data-field="purchaseCostPerKg"
                                                type="number" inputmode="decimal" step="0.01" min="0.01" max="9999999999.99" required>
                                         <small class="batch-error" th:errors="*{lines[__${row.index}__].purchaseCostPerKg}"></small>
                                     </label>
                                 </td>
-                                <td class="batch-subtotal"><span>Subtotal</span><output class="lineSubtotal">₱0.00</output></td>
+                                <td class="batch-subtotal" th:if="${stockIn}"><span>Subtotal</span><output class="lineSubtotal">₱0.00</output></td>
+                                <td th:unless="${stockIn}">
+                                    <label><span>Loss Category</span>
+                                        <select th:field="*{lines[__${row.index}__].category}" data-field="category" required>
+                                            <option value="">Select category</option>
+                                            <option value="SPOILAGE">Spoilage</option>
+                                            <option value="DAMAGE">Damage</option>
+                                            <option value="MISSING_STOCK">Missing / Unexplained Stock</option>
+                                        </select>
+                                        <small class="batch-error" th:errors="*{lines[__${row.index}__].category}"></small>
+                                    </label>
+                                </td>
+                                <td th:unless="${stockIn}">
+                                    <label><span>Reason / Reference</span>
+                                        <input type="text" th:field="*{lines[__${row.index}__].reason}" data-field="reason"
+                                               maxlength="255" placeholder="Enter reason or reference" required>
+                                        <small class="batch-error" th:errors="*{lines[__${row.index}__].reason}"></small>
+                                    </label>
+                                </td>
                                 <td><button type="button" class="remove-delivery-line">Remove</button></td>
                             </tr>
                         </tbody>
@@ -111,15 +129,19 @@
             </section>
 
             <section class="panel batch-summary" aria-labelledby="batchSummaryTitle">
-                <h2 id="batchSummaryTitle">Delivery Summary</h2>
+                <h2 id="batchSummaryTitle" th:text="${stockIn ? 'Delivery Summary' : 'Stock Out Summary'}">Movement Summary</h2>
                 <dl class="batch-totals" aria-live="polite">
                     <div><dt>Product lines</dt><dd id="deliveryLineCount" th:text="*{lines.size()}">1</dd></div>
                     <div><dt>Total weight</dt><dd id="deliveryWeight">0 kg</dd></div>
-                    <div class="batch-total-cost"><dt>Total purchase cost</dt><dd id="deliveryCost">₱0.00</dd></div>
+                    <div class="batch-total-cost">
+                        <dt th:text="${stockIn ? 'Total purchase cost' : 'Estimated inventory loss'}">Total purchase cost</dt>
+                        <dd id="deliveryCost">₱0.00</dd>
+                    </div>
                 </dl>
                 <div class="batch-actions">
                     <a class="btn btn-ghost" th:href="@{/inventory}">Cancel</a>
-                    <button class="btn btn-primary" type="submit">Save Entire Delivery</button>
+                    <button class="btn btn-primary" type="submit"
+                            th:text="${stockIn ? 'Save Entire Delivery' : 'Save Stock Out'}">Save</button>
                 </div>
             </section>
         </div>

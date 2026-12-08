@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -104,9 +105,13 @@ class SupplierStockInIntegrationTest {
 
         mvc.perform(get("/inventory/new").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("name=\"lines[0].productId\"")));
+                .andExpect(content().string(containsString("name=\"lines[0].productId\"")))
+                .andExpect(content().string(not(containsString("Single-product Stock In"))));
         mvc.perform(get("/inventory/new").param("type", "STOCK_OUT").with(user("admin").roles("ADMIN")))
-                .andExpect(status().isOk()).andExpect(view().name("movement-form"));
+                .andExpect(status().isOk()).andExpect(view().name("batch-delivery-form"))
+                .andExpect(content().string(containsString("name=\"lines[0].category\"")))
+                .andExpect(content().string(not(containsString("name=\"supplierId\""))))
+                .andExpect(content().string(not(containsString("Back to Stock History"))));
 
         mvc.perform(batchRequest(first, second.getProductId()).with(user("admin").roles("ADMIN")).with(csrf()))
                 .andExpect(redirectedUrl("/inventory"));
@@ -149,6 +154,72 @@ class SupplierStockInIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Enter a positive weight")))
                 .andExpect(content().string(containsString("Enter a delivery receipt or invoice number")));
+        mvc.perform(post("/inventory/batch-delivery").with(admin).with(csrf())
+                        .param("type", "STOCK_OUT")
+                        .param("lines[0].weightKg", "1.000"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Select a loss category")))
+                .andExpect(content().string(containsString("Enter a reason or reference")))
+                .andExpect(content().string(not(containsString("Enter a delivery receipt or invoice number"))));
+    }
+
+    @Test
+    void stockOutBatchUsesExistingLossCategoriesCostAndReferences() throws Exception {
+        Supplier supplier = suppliers.save(new Supplier(unique(), "Loss Test Supplier", null, null));
+        MovementForm first = sampleMovement(supplier.getId());
+        MovementForm second = sampleMovement(supplier.getId());
+        second.setLocationId(first.getLocationId());
+        inventory.record(first);
+        inventory.record(second);
+
+        mvc.perform(stockOutRequest(first, second, "0.500").with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(redirectedUrl("/inventory"));
+        assertEquals(new BigDecimal("1.000"), products.findById(first.getProductId()).orElseThrow().getStockKg());
+        assertEquals(new BigDecimal("1.500"), balances.findByLocationIdAndProductId(
+                first.getLocationId(), second.getProductId()).orElseThrow().getStockKg());
+        var losses = movements.findAllByOrderByRecordedAtDescIdDesc().stream()
+                .filter(entry -> entry.getType() == MovementType.STOCK_OUT).toList();
+        assertTrue(losses.stream().anyMatch(entry -> "Loss line 1".equals(entry.getReason())
+                && entry.getCategory() == MovementCategory.SPOILAGE
+                && new BigDecimal("180.00").equals(entry.getInventoryLossValue())));
+        assertTrue(losses.stream().anyMatch(entry -> "Loss line 2".equals(entry.getReason())
+                && entry.getCategory() == MovementCategory.DAMAGE
+                && new BigDecimal("90.00").equals(entry.getInventoryLossValue())));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void stockOutBatchRollsBackWhenLaterLineExceedsLocationStock() throws Exception {
+        Supplier supplier = suppliers.save(new Supplier(unique(), "Loss Rollback Supplier", null, null));
+        MovementForm first = sampleMovement(supplier.getId());
+        MovementForm second = sampleMovement(supplier.getId());
+        second.setLocationId(first.getLocationId());
+        inventory.record(first);
+        inventory.record(second);
+        long movementCount = movements.count();
+
+        mvc.perform(stockOutRequest(first, second, "3.000").with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Insufficient stock")));
+        assertEquals(new BigDecimal("2.000"), products.findById(first.getProductId()).orElseThrow().getStockKg());
+        assertEquals(new BigDecimal("2.000"), balances.findByLocationIdAndProductId(
+                first.getLocationId(), first.getProductId()).orElseThrow().getStockKg());
+        assertEquals(movementCount, movements.count());
+    }
+
+    private MockHttpServletRequestBuilder stockOutRequest(MovementForm first, MovementForm second, String secondWeight) {
+        return post("/inventory/batch-delivery")
+                .param("type", "STOCK_OUT")
+                .param("locationId", first.getLocationId().toString())
+                .param("businessDate", first.getBusinessDate().toString())
+                .param("lines[0].productId", first.getProductId().toString())
+                .param("lines[0].weightKg", "1.000")
+                .param("lines[0].category", "SPOILAGE")
+                .param("lines[0].reason", "Loss line 1")
+                .param("lines[1].productId", second.getProductId().toString())
+                .param("lines[1].weightKg", secondWeight)
+                .param("lines[1].category", "DAMAGE")
+                .param("lines[1].reason", "Loss line 2");
     }
 
     private MockHttpServletRequestBuilder batchRequest(MovementForm first, Long secondProduct) {

@@ -210,22 +210,13 @@ public class InventoryController {
             @RequestParam(required = false) MovementType type,
             Model model) {
 
-        loadFormOptions(model);
-        if (productId == null && type == null) {
-            BatchDeliveryForm batch = new BatchDeliveryForm();
-            batch.getLines().add(new BatchDeliveryForm.Line());
-            model.addAttribute("batchDelivery", batch);
-            return "batch-delivery-form";
-        }
-
-        MovementForm form = new MovementForm();
-
-        form.setProductId(productId);
-        form.setType(type == null ? MovementType.STOCK_IN : type);
-
-        model.addAttribute("movementForm", form);
-
-        return "movement-form";
+        BatchDeliveryForm batch = new BatchDeliveryForm();
+        batch.setType(type == null ? MovementType.STOCK_IN : type);
+        BatchDeliveryForm.Line line = new BatchDeliveryForm.Line();
+        line.setProductId(productId);
+        batch.getLines().add(line);
+        model.addAttribute("batchDelivery", batch);
+        return batchView(batch, model);
     }
 
     @PostMapping("/batch-delivery")
@@ -233,6 +224,7 @@ public class InventoryController {
             @Valid @ModelAttribute("batchDelivery") BatchDeliveryForm form,
             BindingResult result,
             Model model) {
+        validateBatchFields(form, result);
         if (!result.hasErrors()) {
             try {
                 inventory.recordBatchDelivery(form);
@@ -241,11 +233,48 @@ public class InventoryController {
                 model.addAttribute("error", ex.getMessage());
             }
         }
+        return batchView(form, model);
+    }
+
+    private String batchView(BatchDeliveryForm form, Model model) {
         if (form.getLines().isEmpty()) {
             form.getLines().add(new BatchDeliveryForm.Line());
         }
+        model.addAttribute("stockIn", form.getType() != MovementType.STOCK_OUT);
         loadFormOptions(model);
         return "batch-delivery-form";
+    }
+
+    private void validateBatchFields(BatchDeliveryForm form, BindingResult result) {
+        if (result.hasFieldErrors("type")) {
+            return;
+        }
+        boolean stockIn = form.getType() == MovementType.STOCK_IN;
+        if (stockIn && form.getSupplierId() == null && !result.hasFieldErrors("supplierId")) {
+            result.rejectValue("supplierId", "required", "Select an active supplier");
+        }
+        if (stockIn && (form.getDeliveryReceiptNumber() == null || form.getDeliveryReceiptNumber().isBlank())) {
+            result.rejectValue("deliveryReceiptNumber", "required", "Enter a delivery receipt or invoice number");
+        }
+        for (int i = 0; i < form.getLines().size(); i++) {
+            BatchDeliveryForm.Line line = form.getLines().get(i);
+            if (line == null) {
+                continue;
+            }
+            String path = "lines[" + i + "].";
+            if (stockIn) {
+                if (line.getPurchaseCostPerKg() == null && !result.hasFieldErrors(path + "purchaseCostPerKg")) {
+                    result.rejectValue(path + "purchaseCostPerKg", "required", "Enter the purchase cost per kg");
+                }
+            } else {
+                if (line.getCategory() == null && !result.hasFieldErrors(path + "category")) {
+                    result.rejectValue(path + "category", "required", "Select a loss category");
+                }
+                if (line.getReason() == null || line.getReason().isBlank()) {
+                    result.rejectValue(path + "reason", "required", "Enter a reason or reference");
+                }
+            }
+        }
     }
 
     @PostMapping("/save")

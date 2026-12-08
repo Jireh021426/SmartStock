@@ -4,6 +4,7 @@
     const form = document.getElementById("batchDeliveryForm");
     const lines = document.getElementById("batchLines");
     const add = document.getElementById("addDeliveryLine");
+    const stockIn = form.elements.type.value === "STOCK_IN";
     const prototype = lines.rows[0].cloneNode(true);
     const lineCount = document.getElementById("deliveryLineCount");
     const totalWeight = document.getElementById("deliveryWeight");
@@ -28,19 +29,30 @@
     function updateTotals() {
         let grams = 0n;
         let centavos = 0n;
+        let missingLossCost = false;
         for (const row of lines.rows) {
             const weight = decimalUnits(row.querySelector('[data-field="weightKg"]'), 3);
-            const cost = decimalUnits(row.querySelector('[data-field="purchaseCostPerKg"]'), 2);
-            // Round per line, as the server does for individual stock movements.
-            const subtotal = (weight * cost + 500n) / 1000n;
             grams += weight;
-            centavos += subtotal;
-            row.querySelector(".lineSubtotal").value = formatCost(subtotal);
+            if (stockIn) {
+                const cost = decimalUnits(row.querySelector('[data-field="purchaseCostPerKg"]'), 2);
+                // Round per line, as the server does for individual stock movements.
+                const subtotal = (weight * cost + 500n) / 1000n;
+                centavos += subtotal;
+                row.querySelector(".lineSubtotal").value = formatCost(subtotal);
+            } else if (weight > 0n) {
+                const product = row.querySelector('[data-field="productId"]');
+                const cost = Number(product.selectedOptions[0]?.dataset.lossCost);
+                if (Number.isFinite(cost) && cost > 0) {
+                    centavos += (weight * BigInt(Math.round(cost * 100)) + 500n) / 1000n;
+                } else {
+                    missingLossCost = true;
+                }
+            }
         }
         lineCount.textContent = lines.rows.length;
         const fraction = String(grams % 1000n).padStart(3, "0").replace(/0+$/, "");
         totalWeight.textContent = kilos.format(grams / 1000n) + (fraction ? "." + fraction : "") + " kg";
-        totalCost.textContent = formatCost(centavos);
+        totalCost.textContent = missingLossCost ? "\u2014" : formatCost(centavos);
     }
 
     function indexRows() {
