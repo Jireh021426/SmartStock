@@ -1,0 +1,116 @@
+/* The New Sale viewer reserves space for its controls before sizing the QR. */
+.ss-gcash-sale-modal {
+    --qr-viewport-width: 100vw;
+    --qr-viewport-height: 100vh;
+    --qr-dialog-height: calc(var(--qr-viewport-height) * .9);
+    display: grid;
+    place-items: center;
+    width: var(--qr-viewport-width);
+    height: var(--qr-viewport-height);
+    padding: 0;
+}
+
+@supports (height: 100dvh) {
+    .ss-gcash-sale-modal {
+        --qr-viewport-width: 100dvw;
+        --qr-viewport-height: 100dvh;
+    }
+}
+
+.ss-gcash-sale-modal .ss-gcash-dialog {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(3rem, 1fr) auto auto;
+    grid-template-areas:
+        "title close"
+        "subtitle subtitle"
+        "image image"
+        "disclaimer disclaimer"
+        "done done";
+    align-items: center;
+    gap: clamp(.25rem, 1.25vh, .85rem);
+    width: min(95%, calc(var(--qr-dialog-height) * .65));
+    height: var(--qr-dialog-height);
+    max-height: 90%;
+    margin: 0;
+    padding: clamp(.5rem, 2vh, 1.25rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.ss-gcash-sale-modal .ss-gcash-dialog h2 {
+    grid-area: title;
+    margin: 0;
+    font-size: clamp(1rem, 3vh, 1.5rem);
+}
+
+.ss-gcash-sale-modal .ss-gcash-subtitle {
+    grid-area: subtitle;
+    margin: 0;
+    line-height: 1.35;
+}
+
+.ss-gcash-sale-modal .ss-gcash-disclaimer {
+    grid-area: disclaimer;
+    margin: 0;
+    line-height: 1.35;
+}
+
+.ss-gcash-sale-modal .ss-gcash-qr-frame {
+    grid-area: image;
+    align-self: stretch;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.ss-gcash-sale-modal .ss-gcash-qr-frame img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+}
+
+.ss-gcash-sale-modal .ss-gcash-qr-not-configured {
+    padding: 1rem;
+    border-radius: .75rem;
+    background: #fff;
+}
+
+.ss-gcash-sale-modal .ss-gcash-close {
+    grid-area: close;
+    position: static;
+    width: 2.75rem;
+    height: 2.75rem;
+    justify-self: end;
+}
+
+.ss-gcash-sale-modal .ss-gcash-done {
+    grid-area: done;
+    justify-self: stretch;
+    width: auto;
+    min-height: 2.75rem;
+    padding: .4rem .75rem;
+}
+
+@media (min-aspect-ratio: 1/1) and (min-width: 30rem) {
+    .ss-gcash-sale-modal .ss-gcash-dialog {
+        grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) auto;
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "image title close"
+            "image subtitle subtitle"
+            "image disclaimer disclaimer"
+            "image done done";
+        width: min(95%, calc(var(--qr-dialog-height) * .85 + 12rem));
+    }
+}

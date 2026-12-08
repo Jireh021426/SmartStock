@@ -12,6 +12,7 @@
         if (modal) return modal;
         modal = document.createElement("div");
         modal.className = "ss-gcash-modal";
+        if (document.getElementById("saleEntryForm")) modal.classList.add("ss-gcash-sale-modal");
         modal.hidden = true;
         modal.innerHTML = [
             '<section class="ss-gcash-dialog" role="dialog" aria-modal="true" aria-labelledby="ss-gcash-title" aria-describedby="ss-gcash-description">',
