@@ -64,9 +64,14 @@
         var selects = Array.from(document.querySelectorAll("select")).filter(function (select) {
             return Array.from(select.options).some(function (option) { return option.value.toUpperCase() === "GCASH"; });
         });
-        if (!selects.length) return;
         selects.forEach(function (select) {
             select.addEventListener("change", function () { if (select.value.toUpperCase() === "GCASH") openModal(select); });
+        });
+        document.querySelectorAll("[data-gcash-payment]").forEach(function (radio) {
+            radio.addEventListener("change", function () { if (radio.checked) openModal(radio); });
+        });
+        document.querySelectorAll("[data-gcash-trigger]").forEach(function (button) {
+            button.addEventListener("click", function () { openModal(button); });
         });
         /* A server validation error can redisplay a GCash selection. Don't unexpectedly cover its error message. */
     }

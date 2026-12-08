@@ -11,143 +11,135 @@
     <link rel="stylesheet" th:href="@{/css/gentelella-dark.css(v=2)}">
     <link rel="stylesheet" th:href="@{/css/gcash-qr.css(v=1)}">
     <link rel="stylesheet" th:href="@{/css/gcash-qr-display-v2.css(v=20261123b)}">
+    <script defer th:src="@{/js/gcash-qr.js(v=2)}"></script>
+    <script defer th:src="@{/js/sale-entry.js}"></script>
 </head>
 <body>
 
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
-<main class="form-page sale-entry-page">
+<main class="sale-entry-page">
     <div class="topbar">
         <div>
             <a class="back-link" th:href="@{/sales}">← Back to Sales</a>
-            <h2 class="page-title">New Chicken Sale</h2>
-            <p class="page-sub">Record a chicken sale from a specific stall or storage location.</p>
+            <h1 class="page-title">New Chicken Sale</h1>
         </div>
     </div>
 
-    <div class="panel">
-        <p class="error-msg" th:if="${error}" th:text="${error}"></p>
+    <p class="error-msg" role="alert" th:if="${error}" th:text="${error}"></p>
+    <form id="saleEntryForm" class="sale-layout" th:action="@{/sales/save}" th:object="${saleForm}" method="post">
+        <section class="panel sale-details" aria-labelledby="saleDetailsTitle">
+            <h2 id="saleDetailsTitle">Sale details</h2>
 
-        <form class="nova-form" th:action="@{/sales/save}" th:object="${saleForm}" method="post">
+            <div class="sale-stall" th:unless="${adminSale}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="5" y="10" width="14" height="11" rx="2"/>
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
+                </svg>
+                <div>
+                    <span class="form-hint">Assigned selling stall</span>
+                    <strong th:text="${assignedLocation.name + ' (' + assignedLocation.code + ')'}"></strong>
+                </div>
+                <select id="locationId" th:field="*{locationId}" hidden>
+                    <option th:value="${assignedLocation.id}" th:text="${assignedLocation.name}"></option>
+                </select>
+            </div>
 
-            <div class="form-grid">
-                <!-- SELLING LOCATION -->
+            <div class="sale-admin-fields" th:if="${adminSale}">
                 <label>
-                    Selling Location / Chicken Stall
-                    <select id="locationId" th:field="*{locationId}" required>
-                        <option value="" th:text="${adminSale} ? 'Choose the cashier assigned stall' : 'Assigned selling location'">Assigned selling location</option>
-                        <option th:each="loc : ${locations}" th:value="${loc.id}" th:text="${loc.name + ' (' + loc.code + ')'}"></option>
-                    </select>
-                    <small class="error-text" th:if="${#fields.hasErrors('locationId')}" th:errors="*{locationId}"></small>
-                    <span class="form-hint" th:unless="${adminSale}">Only your assigned stall is available. Changing the request cannot bypass this restriction.</span>
-                    <span class="form-hint" th:if="${adminSale}">Choose the location assigned to the responsible cashier; server validation enforces the match.</span>
-                </label>
-
-                <!-- PRODUCT -->
-                <label>
-                    Chicken Product
-                    <select id="productId" th:field="*{productId}" required>
-                        <option value="">Select chicken product</option>
-                        <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name + ' | ₱' + p.price + '/kg | Company total: ' + p.stockKg + ' kg'}"></option>
-                    </select>
-                    <small class="error-text" th:if="${#fields.hasErrors('productId')}" th:errors="*{productId}"></small>
-                    <span class="form-hint">The displayed quantity is the company-wide stock total, not necessarily the quantity available at the selected stall.</span>
-                </label>
-
-                <!-- WEIGHT -->
-                <label>
-                    Weight Sold (kg)
-                    <input id="weightKg" type="number" step="0.001" min="0.001" th:field="*{weightKg}" required placeholder="e.g. 5.250">
-                    <small class="error-text" th:if="${#fields.hasErrors('weightKg')}" th:errors="*{weightKg}"></small>
-                </label>
-
-                <!-- PAYMENT METHOD -->
-                <label>
-                    Payment Method
-                    <select id="paymentMethod" th:field="*{paymentMethod}" required>
-                        <option value="CASH">Cash</option>
-                        <option value="GCASH">GCash</option>
-                        <option value="CREDIT">Customer Credit (Utang)</option>
-                    </select>
-                    <small class="error-text" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"></small>
-                </label>
-
-                <!-- ADMIN-ONLY: sale is attributed to this cashier for remittances -->
-                <label th:if="${adminSale}">
-                    Responsible Cashier (for remittance)
+                    Responsible cashier
                     <select id="cashierId" th:field="*{cashierId}" required>
                         <option value="">Select active cashier</option>
                         <option th:each="e : ${cashiers}" th:value="${e.id}"
+                                th:data-location-id="${e.assignedLocation.id}"
                                 th:text="${e.fullName + ' — ' + e.assignedLocation.name}"></option>
                     </select>
-                    <span class="form-hint">Admin enters this sale; the selected cashier's stall and remittance will be used. Choose the matching selling location.</span>
-                    <span class="error-text" th:if="${#fields.hasErrors('cashierId')}" th:errors="*{cashierId}"></span>
+                    <small class="error-text" th:if="${#fields.hasErrors('cashierId')}" th:errors="*{cashierId}"></small>
                 </label>
+                <label>
+                    Selling stall
+                    <select id="locationId" th:field="*{locationId}" required>
+                        <option value="">Select the cashier’s stall</option>
+                        <option th:each="loc : ${locations}" th:value="${loc.id}" th:text="${loc.name + ' (' + loc.code + ')'}"></option>
+                    </select>
+                </label>
+                <p id="saleStallError" class="error-text" role="status" hidden>Select the stall assigned to this cashier.</p>
+                <p class="form-hint" th:if="${#lists.isEmpty(cashiers)}">Assign an active cashier to a stall under Employees before recording a sale.</p>
+            </div>
+            <small class="error-text" th:if="${#fields.hasErrors('locationId')}" th:errors="*{locationId}"></small>
 
-                <!-- CUSTOMER (Hidden by default, shown via JS) -->
-                <div id="customerSection" style="display: none;">
-                    <label>
-                        Customer (Required for Utang)
-                        <select id="customerId" th:field="*{customerId}">
-                            <option value="">Select customer</option>
-                            <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.name + ' (' + c.phone + ')'}"></option>
-                        </select>
-                        <small class="error-text" th:if="${#fields.hasErrors('customerId')}" th:errors="*{customerId}"></small>
-                        <span class="form-hint">
-                            Customer not registered? <a th:href="@{/customers/new}">Register the customer first.</a>
-                        </span>
-                    </label>
+            <label class="sale-field">
+                Chicken product
+                <select id="productId" th:field="*{productId}" required>
+                    <option value="">Select chicken product</option>
+                    <option th:each="p : ${products}" th:value="${p.id}"
+                            th:data-product-name="${p.name}" th:data-price="${p.price}"
+                            th:text="${p.name + ' · ₱' + p.price + '/kg'}"></option>
+                </select>
+                <small class="error-text" th:if="${#fields.hasErrors('productId')}" th:errors="*{productId}"></small>
+            </label>
+
+            <div class="sale-field">
+                <label for="weightKg">Weight sold</label>
+                <div class="sale-weight">
+                    <input id="weightKg" type="number" inputmode="decimal" step="0.001" min="0.001"
+                           max="99999999999.999" th:field="*{weightKg}" required placeholder="0.000"
+                           aria-describedby="weightUnit saleWeightError">
+                    <span id="weightUnit">kg</span>
                 </div>
-                <p class="form-hint full-width" th:if="${adminSale and #lists.isEmpty(cashiers)}">
-                    No active cashier is assigned to a stall. Create and assign one under Employees before recording sales.
-                </p>
+                <div class="sale-quick-weights" role="group" aria-label="Quick weights">
+                    <button type="button" data-weight="0.5">+0.5 kg</button>
+                    <button type="button" data-weight="1">+1 kg</button>
+                    <button type="button" data-weight="2">+2 kg</button>
+                    <button type="button" data-weight="0">Clear</button>
+                </div>
+                <small id="saleWeightError" class="error-text" hidden>Enter a positive weight with up to 11 whole digits and 3 decimal places.</small>
+                <small class="error-text" th:if="${#fields.hasErrors('weightKg')}" th:errors="*{weightKg}"></small>
             </div>
 
-            <!-- INFO NOTES -->
-            <div class="form-note">
-                <p><strong>Selling Price:</strong> The current selling price is taken from the selected product.</p>
-                <p><strong>Purchase Cost:</strong> SmartStock uses the product's weighted-average purchase cost to calculate gross profit.</p>
-                <p><strong>Inventory:</strong> The sale is deducted from the selected location and the company total in one database transaction.</p>
-            </div>
+            <fieldset class="sale-payment">
+                <legend>Payment method</legend>
+                <div class="sale-payment-options">
+                    <label><input type="radio" th:field="*{paymentMethod}" th:value="'CASH'" required><span>Cash</span></label>
+                    <label><input type="radio" th:field="*{paymentMethod}" th:value="'GCASH'" required data-gcash-payment><span>GCash</span></label>
+                    <label><input type="radio" th:field="*{paymentMethod}" th:value="'CREDIT'" required><span>Utang</span></label>
+                </div>
+                <small class="error-text" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"></small>
+            </fieldset>
 
+            <button id="saleGcashQr" class="sale-qr-link" type="button" data-gcash-trigger hidden>Show GCash QR</button>
+            <div id="customerSection" hidden>
+                <label class="sale-field">
+                    Customer (required for Utang)
+                    <select id="customerId" th:field="*{customerId}" disabled>
+                        <option value="">Select customer</option>
+                        <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.name + ' (' + c.phone + ')'}"></option>
+                    </select>
+                    <small class="error-text" th:if="${#fields.hasErrors('customerId')}" th:errors="*{customerId}"></small>
+                </label>
+                <a class="sale-qr-link" th:href="@{/customers/new}">Register a customer</a>
+            </div>
+        </section>
+
+        <section class="panel sale-summary" aria-labelledby="saleSummaryTitle">
+            <h2 id="saleSummaryTitle">Sale summary</h2>
+            <dl class="sale-summary-lines">
+                <div><dt>Product</dt><dd id="summaryProduct">—</dd></div>
+                <div><dt>Price per kg</dt><dd id="summaryPrice">—</dd></div>
+                <div><dt>Weight sold</dt><dd id="summaryWeight">—</dd></div>
+                <div><dt>Payment</dt><dd id="summaryPayment">—</dd></div>
+            </dl>
+            <div class="sale-total" aria-live="polite" aria-atomic="true">
+                <span id="summaryTotalLabel">Total to collect</span>
+                <strong id="summaryTotal">—</strong>
+                <span id="summaryCollected" hidden>Collected now <b>₱0.00</b></span>
+            </div>
             <div class="form-actions">
                 <a class="btn btn-ghost" th:href="@{/sales}">Cancel</a>
-                <button class="btn btn-primary" type="submit">Save Sale</button>
+                <button id="saveSale" class="btn btn-primary" type="submit" disabled>Save Sale</button>
             </div>
-        </form>
-    </div>
+        </section>
+    </form>
 </main>
-
-<script>
-    function updateCustomerSection() {
-        const paymentMethod = document.getElementById("paymentMethod");
-        const customerSection = document.getElementById("customerSection");
-        const customerId = document.getElementById("customerId");
-
-        if (!paymentMethod || !customerSection || !customerId) {
-            return;
-        }
-
-        const isCredit = paymentMethod.value === "CREDIT";
-
-        customerSection.style.display = isCredit ? "block" : "none";
-        customerId.required = isCredit;
-
-        // Preserve selected customer when switching
-        // payment methods, but do not submit it for
-        // non-credit sales.
-        customerId.disabled = !isCredit;
-    }
-
-    document.addEventListener("DOMContentLoaded", function () {
-        const paymentMethod = document.getElementById("paymentMethod");
-        if (paymentMethod) {
-            paymentMethod.addEventListener("change", updateCustomerSection);
-            updateCustomerSection();
-        }
-    });
-</script>
-
-<script defer th:src="@{/js/gcash-qr.js(v=1)}"></script>
 </body>
 </html>
