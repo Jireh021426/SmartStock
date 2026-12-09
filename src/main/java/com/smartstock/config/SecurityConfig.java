@@ -388,6 +388,14 @@ public class SecurityConfig {
                 .loginPage("/login")
                 .successHandler((request, response, authentication) -> {
 
+                    boolean isReceiver = authentication.getAuthorities().stream()
+                            .anyMatch(authority -> authority.getAuthority().equals("ROLE_RECEIVER"));
+
+                    if (isReceiver) {
+                        response.sendRedirect(request.getContextPath() + "/transfers");
+                        return;
+                    }
+
                     boolean isAdminOrManager =
                             authentication.getAuthorities()
                                     .stream()

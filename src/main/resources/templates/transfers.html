@@ -102,7 +102,7 @@
         <div class="panel-body">
             <p class="form-hint" th:if="${assignedLocationId != null}" style="margin-bottom: 20px;">Enter the actual measured weight. Any shortage requires a separate investigation.</p>
             <p class="form-hint" th:if="${assignedLocationId == null and #lists.isEmpty(incomingCreditDispatches)}">
-                No deliveries are awaiting your confirmation.
+                No deliveries are awaiting your confirmation. When a sender dispatches stock to your stall in Stock Transfers, it will appear here.
             </p>
             <div class="transfer-card" th:each="d : ${incomingCreditDispatches}">
                 <div class="tc-header">
@@ -121,7 +121,8 @@
                     <input type="hidden" name="dispatchId" th:value="${d.id}">
                     <label>
                         <input type="checkbox" name="confirmed" value="true" required>
-                        I received the full dispatched weight and confirm the charge to this stall.
+                        I confirm that <strong th:text="${d.sender.fullName}"></strong> delivered the product,
+                        I received the full dispatched weight, and I confirm the charge to this stall.
                     </label>
                     <div class="form-actions">
                         <button class="btn btn-primary" type="submit">Confirm Receipt</button>

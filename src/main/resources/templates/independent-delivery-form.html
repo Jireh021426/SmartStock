@@ -14,7 +14,7 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
 <main class="form-page">
-<div class="topbar"><div><a class="back-link" th:href="@{/independent-stalls}">← Independent Stalls</a><h2 class="page-title">Record Credit Delivery</h2><p class="page-sub">Full quantity is charged to the independent stall and deducted from company stock.</p></div></div>
+<div class="topbar"><div><a class="back-link" th:href="@{/independent-stalls}">← Independent Stalls</a><h2 class="page-title">Record Credit Delivery</h2><p class="page-sub">This form posts the charge and deducts company stock immediately. To request a receipt confirmation, have the sender dispatch the stock from Stock Transfers.</p></div></div>
 <div class="panel"><p class="error-msg" th:if="${error}" th:text="${error}"></p>
 <form class="nova-form" th:object="${deliveryForm}" th:action="@{/independent-stalls/deliveries/save}" method="post">
 <input type="hidden" th:field="*{requestId}">

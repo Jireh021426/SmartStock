@@ -12,6 +12,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -44,6 +46,7 @@ class IndependentStallFlowTest {
     @Autowired EmployeeRepository employees;
     @Autowired ReportService reports;
     @Autowired MockMvc mvc;
+    @Autowired PasswordEncoder passwordEncoder;
 
     @MockBean LegacyInventoryMigration legacyInventoryMigration;
     @MockBean(name = "temporaryAdminService") UserDetailsService temporaryAdminService;
@@ -89,7 +92,8 @@ class IndependentStallFlowTest {
         Customer stall = customers.findById(customerId).orElseThrow();
         Employee sender = employees.save(new Employee("Dispatch operator", "send_" + key, "hash",
                 EmployeeRole.SENDER, source));
-        Employee receiver = new Employee("Stall receiver", "receive_" + key, "hash",
+        String password = "StallReceiverTestPassword";
+        Employee receiver = new Employee("Stall receiver", "receive_" + key, passwordEncoder.encode(password),
                 EmployeeRole.RECEIVER, null);
         receiver.assignIndependentStall(stall);
         employees.save(receiver);
@@ -112,8 +116,15 @@ class IndependentStallFlowTest {
         assertFalse(sales.existsByDeliveryRequestId(requestId));
         assertEquals(0, customers.findById(customerId).orElseThrow().getBalance().signum());
         assertEquals(0, products.findById(productId).orElseThrow().getStockKg().compareTo(new BigDecimal("190")));
-        mvc.perform(get("/transfers").with(user(receiver.getUsername()).roles("RECEIVER")))
-                .andExpect(status().isOk()).andExpect(content().string(containsString("Confirm Receipt")));
+        var login = mvc.perform(post("/login").with(csrf())
+                        .param("username", receiver.getUsername()).param("password", password))
+                .andExpect(redirectedUrl("/transfers")).andReturn();
+        var receiverSession = (MockHttpSession) login.getRequest().getSession(false);
+        assertNotNull(receiverSession);
+        mvc.perform(get("/transfers").session(receiverSession))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Confirm Receipt")))
+                .andExpect(content().string(containsString("Dispatch operator</strong> delivered the product")));
         mvc.perform(get("/transfers").with(user(otherReceiver.getUsername()).roles("RECEIVER")))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("No deliveries are awaiting")));
         mvc.perform(post("/transfers/receive-credit").with(csrf())
@@ -130,7 +141,7 @@ class IndependentStallFlowTest {
         assertFalse(sales.existsByDeliveryRequestId(requestId));
 
         var confirmation = post("/transfers/receive-credit").with(csrf())
-                .with(user(receiver.getUsername()).roles("RECEIVER"))
+                .session(receiverSession)
                 .param("dispatchId", id).param("confirmed", "true");
         mvc.perform(confirmation).andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("notice"));
