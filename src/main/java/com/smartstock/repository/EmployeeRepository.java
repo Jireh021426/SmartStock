@@ -21,7 +21,8 @@ import java.util.Optional;
 public interface EmployeeRepository
         extends JpaRepository<Employee, Long> {
 
-    @EntityGraph(attributePaths = {"assignedLocation"})
+    // Transfer views also read the receiver's assignment after the lookup returns.
+    @EntityGraph(attributePaths = {"assignedLocation", "assignedIndependentStall"})
     Optional<Employee> findByUsername(String username);
 
     // Lock the cashier row for financial transactions.
