@@ -61,7 +61,6 @@
 .dashboard-page .trend-chart .line { fill: none; stroke: var(--teal); stroke-width: 3; stroke-linecap: round; }
 .dashboard-page .trend-chart .dot { fill: var(--card); stroke: var(--teal); stroke-width: 2.5; }
 
-/* ---------- Sales by Category ---------- */
 .dashboard-page .cat-list { display: flex; flex-direction: column; gap: 16px; }
 .dashboard-page .cat-meta { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13.5px; }
 .dashboard-page .cat-name { color: var(--ink); font-weight: 600; }
@@ -69,7 +68,6 @@
 .dashboard-page .cat-track { height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; }
 .dashboard-page .cat-bar { height: 100%; border-radius: 99px; background: var(--teal); }
 
-/* ---------- Triple Stats ---------- */
 .dashboard-page .stats.triple { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .dashboard-page .mix { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
 .dashboard-page .donut { position: relative; width: 130px; height: 130px; flex: none; }
@@ -93,7 +91,6 @@
 .dashboard-page .swatch--gcash { background: #3b82f6; }
 .dashboard-page .swatch--credit { background: var(--orange); }
 
-/* ---------- Forms & Tables ---------- */
 .dashboard-page .expense-form { display: grid; grid-template-columns: 180px 160px 1fr auto; gap: 16px; align-items: end; }
 .dashboard-page .table-wrap { overflow-x: auto; }
 .dashboard-page .table-wrap table { width: 100%; border-collapse: collapse; }
@@ -101,7 +98,6 @@
 .dashboard-page .table-wrap th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
 .dashboard-page .table-wrap .num { text-align: right; }
 
-/* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
     .dashboard-page .overview { grid-template-columns: 1fr; }
     .dashboard-page .overview-side { border-left: none; border-top: 1px solid var(--line); }
