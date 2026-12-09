@@ -13,6 +13,9 @@ public interface IndependentDeliveryDispatchRepository extends JpaRepository<Ind
     List<IndependentDeliveryDispatch> findAllByOrderByDispatchedAtDescIdDesc();
     boolean existsByRequestId(String requestId);
 
+    @Query("select d.product.id from IndependentDeliveryDispatch d where d.id = :id")
+    Optional<Long> findProductIdByDispatchId(Long id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select d from IndependentDeliveryDispatch d where d.id = :id")
     Optional<IndependentDeliveryDispatch> findLockedById(Long id);

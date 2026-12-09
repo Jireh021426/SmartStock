@@ -62,7 +62,7 @@
                 <label id="creditPriceField" hidden>
                     Agreed selling price per kg (PHP)
                     <input type="number" name="creditPrice" min="0.01" step="0.01" disabled>
-                    <small>Save only when delivery is finalized. This immediately charges the stall and deducts stock.</small>
+                    <small>Stock is deducted at dispatch. The stall is charged after the receiver confirms.</small>
                 </label>
                 <input type="hidden" name="creditRequestId" th:value="${creditRequestId}">
                 <label>
@@ -77,7 +77,20 @@
     </div>
 
     <script>
-    (() => { const d=document.getElementById("dispatchDestination"), f=document.getElementById("creditPriceField"); if(!d || !f) return; const p=f.querySelector("input"), form=d.closest("form"), btn=form.querySelector("button[type=submit]"); const sync=()=>{const credit=Number(d.value)<0; f.hidden=!credit; f.style.display=credit?"":"none"; p.disabled=!credit; p.required=credit; form.querySelector("input[name=note]").disabled=false; btn.textContent=credit?"Finalize Credit Delivery":"Dispatch Stock";}; d.addEventListener("change",sync); form.addEventListener("submit",e=>{if(Number(d.value)<0 && !window.confirm("Confirm completed delivery? Stock will be deducted and the stall charged immediately.")) e.preventDefault();}); sync(); })();
+        const dispatchDestination = document.getElementById("dispatchDestination");
+        if (dispatchDestination) {
+            const priceField = document.getElementById("creditPriceField");
+            const creditPrice = priceField.querySelector("input");
+            const syncCreditFields = () => {
+                const isCreditDelivery = Number(dispatchDestination.value) < 0;
+                priceField.hidden = !isCreditDelivery;
+                priceField.style.display = isCreditDelivery ? "" : "none";
+                creditPrice.disabled = !isCreditDelivery;
+                creditPrice.required = isCreditDelivery;
+            };
+            dispatchDestination.addEventListener("change", syncCreditFields);
+            syncCreditFields();
+        }
     </script>
     <!-- RECEIVER -->
     <div class="panel" th:if="${isReceiver}">
@@ -88,7 +101,33 @@
         
         <div class="panel-body">
             <p class="form-hint" th:if="${assignedLocationId != null}" style="margin-bottom: 20px;">Enter the actual measured weight. Any shortage requires a separate investigation.</p>
-            <p class="form-hint" th:if="${assignedLocationId == null}">Independent stall assignment: finalized credit deliveries are listed in history. Pending receipt confirmation is not yet enabled.</p>
+            <p class="form-hint" th:if="${assignedLocationId == null and #lists.isEmpty(incomingCreditDispatches)}">
+                No deliveries are awaiting your confirmation.
+            </p>
+            <div class="transfer-card" th:each="d : ${incomingCreditDispatches}">
+                <div class="tc-header">
+                    <h4 th:text="'Stall dispatch #' + ${d.id}"></h4>
+                    <span class="status-badge status-warn">AWAITING RECEIPT</span>
+                </div>
+                <div class="tc-details">
+                    <p><span>Product:</span> <strong th:text="${d.product.name}"></strong></p>
+                    <p><span>Source:</span> <strong th:text="${d.location.name}"></strong></p>
+                    <p><span>Dispatched:</span> <strong th:text="${d.weightKg + ' kg'}"></strong></p>
+                    <p><span>Sender:</span> <strong th:text="${d.sender.fullName}"></strong></p>
+                    <p><span>Price per kg:</span> <strong th:text="${'PHP ' + d.pricePerKg}"></strong></p>
+                    <p th:if="${d.note != null}"><span>Dispatch note:</span> <strong th:text="${d.note}"></strong></p>
+                </div>
+                <form class="nova-form tc-form" th:action="@{/transfers/receive-credit}" method="post">
+                    <input type="hidden" name="dispatchId" th:value="${d.id}">
+                    <label>
+                        <input type="checkbox" name="confirmed" value="true" required>
+                        I received the full dispatched weight and confirm the charge to this stall.
+                    </label>
+                    <div class="form-actions">
+                        <button class="btn btn-primary" type="submit">Confirm Receipt</button>
+                    </div>
+                </form>
+            </div>
             
             <div th:each="t : ${transfers}" 
                  th:if="${t.status == dispatchedStatus and assignedLocationId != null and t.destinationLocationId == assignedLocationId}"
@@ -211,6 +250,23 @@
                     </tr>
                 </thead>
                 <tbody>
+                    <tr th:each="d : ${creditDispatches}">
+                        <td class="text-muted" th:text="${d.sale != null ? d.sale.deliveryReference : 'Stall #' + d.id}"></td>
+                        <td class="product-name" th:text="${d.product.name}"></td>
+                        <td th:text="${d.location.name}"></td>
+                        <td th:text="${d.customer.name}"></td>
+                        <td style="text-align: right;" th:text="${d.weightKg + ' kg'}"></td>
+                        <td style="text-align: right;" th:text="${d.sale != null ? d.weightKg + ' kg' : '-'}"></td>
+                        <td>-</td>
+                        <td th:text="${d.sender.fullName}"></td>
+                        <td th:text="${d.receiver != null ? d.receiver.fullName : '-'}"></td>
+                        <td><span class="status-badge"
+                                  th:classappend="${d.sale != null ? 'status-in' : 'status-warn'}"
+                                  th:text="${d.sale != null ? 'RECEIVED' : 'AWAITING RECEIPT'}"></span></td>
+                        <td>-</td>
+                        <td class="text-muted" th:text="${#temporals.format(d.dispatchedAt, 'yyyy-MM-dd HH:mm')}"></td>
+                        <td class="text-muted" th:text="${d.receivedAt != null ? #temporals.format(d.receivedAt, 'yyyy-MM-dd HH:mm') : '-'}"></td>
+                    </tr>
                     <tr th:each="d : ${creditDeliveryHistory}">
                         <td class="text-muted" th:text="${d.deliveryReference}"></td>
                         <td class="product-name" th:text="${d.productName}"></td>
@@ -255,7 +311,7 @@
                         <td class="text-muted" th:text="${#temporals.format(t.dispatchedAt, 'yyyy-MM-dd HH:mm')}"></td>
                         <td class="text-muted" th:text="${t.receivedAt != null ? #temporals.format(t.receivedAt, 'yyyy-MM-dd HH:mm') : '-'}"></td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(transfers) and #lists.isEmpty(creditDeliveryHistory)}">
+                    <tr th:if="${#lists.isEmpty(transfers) and #lists.isEmpty(creditDeliveryHistory) and #lists.isEmpty(creditDispatches)}">
                         <td colspan="13" class="empty-state">No stock transfers recorded.</td>
                     </tr>
                 </tbody>

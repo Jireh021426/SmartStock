@@ -25,7 +25,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.hamcrest.Matchers.containsString;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
         "spring.datasource.url=jdbc:h2:mem:smartstock_test;DB_CLOSE_DELAY=-1",
@@ -40,6 +41,7 @@ class IndependentStallFlowTest {
     @Autowired CustomerRepository customers;
     @Autowired CreditPaymentRepository payments;
     @Autowired SaleRepository sales;
+    @Autowired EmployeeRepository employees;
     @Autowired ReportService reports;
     @Autowired MockMvc mvc;
 
@@ -78,6 +80,70 @@ class IndependentStallFlowTest {
         form.setPricePerKg(new BigDecimal("180.00"));
         form.setBusinessDate(businessDate);
         return form;
+    }
+
+    @Test
+    void assignedStallReceiverConfirmsDispatchAndPostsCreditOnce() throws Exception {
+        String key = UUID.randomUUID().toString().substring(0, 12);
+        StockLocation source = locations.findById(locationId).orElseThrow();
+        Customer stall = customers.findById(customerId).orElseThrow();
+        Employee sender = employees.save(new Employee("Dispatch operator", "send_" + key, "hash",
+                EmployeeRole.SENDER, source));
+        Employee receiver = new Employee("Stall receiver", "receive_" + key, "hash",
+                EmployeeRole.RECEIVER, null);
+        receiver.assignIndependentStall(stall);
+        employees.save(receiver);
+        Customer otherStall = customers.save(new Customer("Other stall " + key,
+                "OTHER_" + key, CustomerType.INDEPENDENT_STALL));
+        Employee otherReceiver = new Employee("Other receiver", "other_" + key, "hash",
+                EmployeeRole.RECEIVER, null);
+        otherReceiver.assignIndependentStall(otherStall);
+        employees.save(otherReceiver);
+
+        String requestId = UUID.randomUUID().toString();
+        mvc.perform(post("/transfers/dispatch").with(csrf()).with(user(sender.getUsername()).roles("SENDER"))
+                .param("productId", productId.toString()).param("destinationId", "-" + customerId)
+                .param("weightKg", "10").param("creditPrice", "180").param("creditRequestId", requestId))
+                .andExpect(status().is3xxRedirection()).andExpect(flash().attributeExists("notice"));
+
+        var dispatch = service.dispatchHistory().stream()
+                .filter(d -> d.getCustomer().getId().equals(customerId)).findFirst().orElseThrow();
+        String id = dispatch.getId().toString();
+        assertFalse(sales.existsByDeliveryRequestId(requestId));
+        assertEquals(0, customers.findById(customerId).orElseThrow().getBalance().signum());
+        assertEquals(0, products.findById(productId).orElseThrow().getStockKg().compareTo(new BigDecimal("190")));
+        mvc.perform(get("/transfers").with(user(receiver.getUsername()).roles("RECEIVER")))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Confirm Receipt")));
+        mvc.perform(get("/transfers").with(user(otherReceiver.getUsername()).roles("RECEIVER")))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("No deliveries are awaiting")));
+        mvc.perform(post("/transfers/receive-credit").with(csrf())
+                .with(user(sender.getUsername()).roles("SENDER"))
+                .param("dispatchId", id).param("confirmed", "true"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/transfers/receive-credit").with(csrf())
+                .with(user(otherReceiver.getUsername()).roles("RECEIVER"))
+                .param("dispatchId", id).param("confirmed", "true"))
+                .andExpect(status().is3xxRedirection()).andExpect(flash().attributeExists("error"));
+        mvc.perform(post("/transfers/receive-credit").with(csrf())
+                .with(user(receiver.getUsername()).roles("RECEIVER")).param("dispatchId", id))
+                .andExpect(status().is3xxRedirection()).andExpect(flash().attributeExists("error"));
+        assertFalse(sales.existsByDeliveryRequestId(requestId));
+
+        var confirmation = post("/transfers/receive-credit").with(csrf())
+                .with(user(receiver.getUsername()).roles("RECEIVER"))
+                .param("dispatchId", id).param("confirmed", "true");
+        mvc.perform(confirmation).andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("notice"));
+        mvc.perform(confirmation).andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("error"));
+
+        assertTrue(sales.existsByDeliveryRequestId(requestId));
+        assertEquals(0, customers.findById(customerId).orElseThrow().getBalance().compareTo(new BigDecimal("1800")));
+        assertEquals(0, inventories.findByLocationIdAndProductId(locationId, productId)
+                .orElseThrow().getStockKg().compareTo(new BigDecimal("190")));
+        mvc.perform(get("/transfers").with(user(sender.getUsername()).roles("SENDER")))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Stall receiver")))
+                .andExpect(content().string(containsString("RECEIVED")));
     }
 
     @Test

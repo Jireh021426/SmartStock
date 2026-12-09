@@ -5,6 +5,7 @@ import com.smartstock.model.*;
 import com.smartstock.repository.*;
 import com.smartstock.service.*;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -201,12 +202,24 @@ public class StockTransferController {
         model.addAttribute("locations", locationViews);
         model.addAttribute("independentStalls", sender ? independentStalls.stalls() : List.of());
         model.addAttribute("creditRequestId", java.util.UUID.randomUUID().toString());
+        Long assignedStallId = receiver && employee.getAssignedIndependentStall() != null
+                ? employee.getAssignedIndependentStall().getId() : null;
+        List<IndependentDeliveryDispatch> creditDispatches = independentStalls.dispatchHistory().stream()
+                .filter(d -> privileged || (sender && d.getLocation().getId().equals(assignedLocationId))
+                        || d.getCustomer().getId().equals(assignedStallId))
+                .toList();
+        Set<Long> confirmedSaleIds = new HashSet<>();
+        creditDispatches.stream().filter(d -> d.getSale() != null)
+                .forEach(d -> confirmedSaleIds.add(d.getSale().getId()));
+        model.addAttribute("creditDispatches", creditDispatches);
+        model.addAttribute("incomingCreditDispatches", creditDispatches.stream()
+                .filter(d -> d.getCustomer().getId().equals(assignedStallId)
+                        && d.getSale() == null && !d.getSender().getId().equals(employee.getId()))
+                .toList());
         model.addAttribute("creditDeliveryHistory", independentStalls.deliveries().stream()
-                .filter(sale -> sale.getLocation() != null)
-                .filter(sale -> privileged || (sender && assignedLocationId != null
-                        && assignedLocationId.equals(sale.getLocation().getId()))
-                        || (receiver && employee.getAssignedIndependentStall() != null
-                        && employee.getAssignedIndependentStall().getId().equals(sale.getCustomer().getId())))
+                .filter(sale -> sale.getLocation() != null && !confirmedSaleIds.contains(sale.getId()))
+                .filter(sale -> privileged || (sender && sale.getLocation().getId().equals(assignedLocationId))
+                        || sale.getCustomer().getId().equals(assignedStallId))
                 .toList());
         model.addAttribute("transfers", transferViews);
 
@@ -312,17 +325,24 @@ public class StockTransferController {
         try {
 
             if (destinationId < 0) {
-                Employee sender = employees.findByUsername(authentication.getName().toLowerCase(Locale.ROOT)).orElseThrow(() -> new IllegalArgumentException("Sender not found"));
-                if (!sender.isActive() || sender.getRole() != EmployeeRole.SENDER || sender.getAssignedLocation() == null || !sender.getAssignedLocation().isActive()) throw new IllegalArgumentException("Active assigned sender required");
+                Employee sender = employees.findByUsername(authentication.getName().toLowerCase(Locale.ROOT))
+                        .orElseThrow(() -> new IllegalArgumentException("Sender not found."));
+                if (sender.getAssignedLocation() == null) {
+                    throw new IllegalArgumentException("Sender has no assigned location.");
+                }
                 IndependentDeliveryForm form = new IndependentDeliveryForm();
-                form.setCustomerId(Math.negateExact(destinationId));
+                if (destinationId == Long.MIN_VALUE) {
+                    throw new IllegalArgumentException("Invalid stall destination.");
+                }
+                form.setCustomerId(-destinationId);
                 form.setLocationId(sender.getAssignedLocation().getId());
                 form.setProductId(productId);
                 form.setWeightKg(weightKg);
                 form.setPricePerKg(creditPrice);
                 form.setRequestId(creditRequestId);
-                Sale sale = independentStalls.recordDelivery(form);
-                redirect.addFlashAttribute("notice", "Credit delivery " + sale.getDeliveryReference() + " recorded.");
+                Long id = independentStalls.dispatchDelivery(sender, form, note);
+                redirect.addFlashAttribute("notice",
+                        "Stall dispatch #" + id + " sent. Awaiting receiver confirmation.");
                 return "redirect:/transfers";
             }
             Long id = transfers.dispatch(
@@ -339,6 +359,9 @@ public class StockTransferController {
                             + " dispatched. Awaiting receiver confirmation."
             );
 
+        } catch (DataIntegrityViolationException ex) {
+            redirect.addFlashAttribute("error",
+                    "Dispatch could not be saved. Check transfer history before retrying.");
         } catch (IllegalArgumentException |
                  IllegalStateException ex) {
 
@@ -348,6 +371,22 @@ public class StockTransferController {
             );
         }
 
+        return "redirect:/transfers";
+    }
+
+    @PostMapping("/receive-credit")
+    public String receiveCredit(Authentication authentication, @RequestParam Long dispatchId,
+            @RequestParam(defaultValue = "false") boolean confirmed, RedirectAttributes redirect) {
+        try {
+            if (!confirmed) {
+                throw new IllegalArgumentException("Confirm that you received the full dispatched weight.");
+            }
+            Sale sale = independentStalls.confirmDelivery(authentication.getName(), dispatchId);
+            redirect.addFlashAttribute("notice",
+                    "Receipt confirmed. Credit delivery " + sale.getDeliveryReference() + " recorded.");
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
         return "redirect:/transfers";
     }
 

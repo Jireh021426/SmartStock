@@ -201,7 +201,8 @@ public class SecurityConfig {
 
                 .requestMatchers(
                         HttpMethod.POST,
-                        "/transfers/receive"
+                        "/transfers/receive",
+                        "/transfers/receive-credit"
                 ).hasRole("RECEIVER")
 
                 .requestMatchers(

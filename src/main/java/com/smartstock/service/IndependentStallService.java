@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -128,6 +129,9 @@ public class IndependentStallService {
                 || !sender.getAssignedLocation().getId().equals(form.getLocationId())) {
             throw new IllegalArgumentException("An active sender assigned to the source is required.");
         }
+        if (note != null && note.trim().length() > 255) {
+            throw new IllegalArgumentException("Dispatch note must be at most 255 characters.");
+        }
         String requestId = validateDelivery(form);
         Product product = lockProduct(form.getProductId());
         if (dispatches.existsByRequestId(requestId) || sales.existsByDeliveryRequestId(requestId)) {
@@ -149,13 +153,16 @@ public class IndependentStallService {
 
     @Transactional
     public Sale confirmDelivery(String username, Long dispatchId) {
-        Employee receiver = employees.findByUsername(username.toLowerCase(java.util.Locale.ROOT))
+        Employee receiver = employees.findByUsername(username.toLowerCase(Locale.ROOT))
                 .orElseThrow(() -> new IllegalArgumentException("Receiver account required."));
         if (!receiver.isActive() || receiver.getRole() != EmployeeRole.RECEIVER
                 || receiver.getAssignedIndependentStall() == null) {
             throw new IllegalArgumentException("An active receiver assigned to an independent stall is required.");
         }
 
+        Long productId = dispatches.findProductIdByDispatchId(dispatchId)
+                .orElseThrow(() -> new IllegalArgumentException("Stall dispatch not found."));
+        Product product = lockProduct(productId);
         IndependentDeliveryDispatch dispatch = dispatches.findLockedById(dispatchId)
                 .orElseThrow(() -> new IllegalArgumentException("Stall dispatch not found."));
         if (!receiver.getAssignedIndependentStall().getId().equals(dispatch.getCustomer().getId())) {
@@ -169,7 +176,7 @@ public class IndependentStallService {
         }
 
         Customer stall = lockStall(dispatch.getCustomer().getId());
-        Sale sale = postDelivery(dispatch.getProduct(), stall, dispatch.getLocation(),
+        Sale sale = postDelivery(product, stall, dispatch.getLocation(),
                 dispatch.getWeightKg(), dispatch.getPricePerKg(), LocalDate.now(BUSINESS_ZONE),
                 dispatch.getRequestId());
         dispatch.confirm(receiver, sale);
