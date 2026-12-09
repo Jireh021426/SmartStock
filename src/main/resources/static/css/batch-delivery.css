@@ -418,3 +418,26 @@ body > main.batch-delivery-page {
 }
 .batch-product-option:hover,
 .batch-product-option[aria-selected="true"] { background: var(--teal-soft); }
+
+/* Batch delivery remove button contrast fix */
+.batch-delivery-page .remove-delivery-line {
+    background: rgba(239, 68, 68, 0.12) !important;
+    color: #dc2626 !important;
+    border: 1px solid rgba(239, 68, 68, 0.35) !important;
+    border-radius: 8px !important;
+    font-weight: 650;
+}
+:root[data-theme="dark"] .batch-delivery-page .remove-delivery-line {
+    color: #fca5a5 !important;
+}
+.batch-delivery-page .remove-delivery-line:disabled {
+    background: transparent !important;
+    color: var(--muted) !important;
+    border: 1px dashed var(--line) !important;
+    opacity: 1 !important;
+    cursor: not-allowed;
+}
+.batch-delivery-page .remove-delivery-line:not(:disabled):hover {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+}
