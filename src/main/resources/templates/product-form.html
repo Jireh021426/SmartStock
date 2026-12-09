@@ -16,6 +16,7 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
 <main class="narrow product-form-page">
+    <h1 th:text="${editing} ? 'Edit Product' : 'Add Product'">Add Product</h1>
 
     <a class="product-back-link" th:href="@{/products}">
         ← Back to Products

@@ -102,9 +102,9 @@
                         </td>
 
                         <td>
-                            <span class="emx-location" th:classappend="${employee.assignedLocation == null} ? ' emx-location--none' : ''">
+                            <span class="emx-location" th:classappend="${employee.assignedLocation == null and employee.assignedIndependentStall == null} ? ' emx-location--none' : ''">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                                <span th:text="${employee.assignedLocation != null ? employee.assignedLocation.name : 'Not assigned'}">Not assigned</span>
+                                <span th:text="${employee.assignmentName}">Not assigned</span>
                             </span>
                         </td>
 
@@ -236,6 +236,7 @@
                     <option value="">No assigned location</option>
                     <option th:each="location : ${locations}" th:value="${location.id}"
                             th:text="${location.name + ' (' + location.code + ')'}"></option>
+                    <option th:each="stall : ${independentStalls}" th:value="${-stall.id}" th:text="${stall.name + ' (Independent stall)'}" data-independent="true"></option>
                 </select>
                 <small>Sender, Receiver and Cashier accounts must have a location.</small>
             </label>
@@ -264,6 +265,11 @@
 
     function updateLocationRequirement() {
         const needed = rolesRequiringLocation.has(role.value);
+        locationSelect.querySelectorAll('[data-independent]').forEach(option => {
+            option.disabled = role.value !== 'RECEIVER';
+            option.hidden = option.disabled;
+            if (option.disabled && option.selected) locationSelect.value = '';
+        });
         locationSelect.required = needed;
         locationReq.hidden = !needed;
     }

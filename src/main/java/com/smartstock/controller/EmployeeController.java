@@ -35,6 +35,8 @@ public class EmployeeController {
 
     private final EmployeeService employeeService;
     private final StockLocationRepository locationRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.smartstock.repository.CustomerRepository customers;
 
     public EmployeeController(
             EmployeeService employeeService,
@@ -107,6 +109,7 @@ public class EmployeeController {
 
         model.addAttribute("locations",
                 locationRepository.findByActiveTrueOrderByNameAsc());
+        model.addAttribute("independentStalls", customers == null ? List.of() : customers.findByCustomerTypeOrderByNameAsc(com.smartstock.model.CustomerType.INDEPENDENT_STALL));
         model.addAttribute("roles", EmployeeRole.values());
 
         return "employees";
@@ -129,8 +132,7 @@ public class EmployeeController {
                    .append(csvCell(employee.getFullName())).append(',')
                    .append(csvCell(employee.getUsername())).append(',')
                    .append(csvCell(employee.getRole().name())).append(',')
-                   .append(csvCell(employee.getAssignedLocation() == null
-                           ? "Not Assigned" : employee.getAssignedLocation().getName())).append(',')
+                   .append(csvCell(employee.getAssignmentName())).append(',')
                    .append(csvCell(employee.isActive() ? "ACTIVE" : "INACTIVE"))
                    .append("\r\n");
             }

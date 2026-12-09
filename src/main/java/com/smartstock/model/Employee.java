@@ -37,6 +37,21 @@ public class Employee {
     @JoinColumn(name = "location_id")
     private StockLocation assignedLocation;
 
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "independent_stall_id")
+    private Customer assignedIndependentStall;
+
+    public Customer getAssignedIndependentStall() { return assignedIndependentStall; }
+    public void assignIndependentStall(Customer stall) {
+        if (role != EmployeeRole.RECEIVER || stall == null || !stall.isIndependentStall() || assignedLocation != null)
+            throw new IllegalArgumentException("Independent stall assignment requires a receiver without a company location.");
+        assignedIndependentStall = stall;
+    }
+    public String getAssignmentName() {
+        return assignedIndependentStall != null ? assignedIndependentStall.getName() :
+                assignedLocation != null ? assignedLocation.getName() : "Not assigned";
+    }
+
     @Column(nullable = false)
     private boolean active = true;
 

@@ -23,6 +23,8 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final StockLocationRepository locationRepository;
     private final PasswordEncoder passwordEncoder;
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
 
     public EmployeeService(
             EmployeeRepository employeeRepository,
@@ -117,7 +119,14 @@ public class EmployeeService {
 
         StockLocation assignedLocation = null;
 
-        if (locationId != null) {
+        com.smartstock.model.Customer independentStall = null;
+        if (locationId != null && locationId < 0) {
+            if (role != EmployeeRole.RECEIVER || locationId == Long.MIN_VALUE)
+                throw new IllegalArgumentException("Only receivers can be assigned to independent stalls.");
+            independentStall = entityManager.find(com.smartstock.model.Customer.class, -locationId);
+            if (independentStall == null || !independentStall.isIndependentStall())
+                throw new IllegalArgumentException("Independent stall not found.");
+        } else if (locationId != null) {
             assignedLocation = locationRepository
                     .findById(locationId)
                     .orElseThrow(() ->
@@ -133,7 +142,7 @@ public class EmployeeService {
         if ((role == EmployeeRole.SENDER ||
                 role == EmployeeRole.RECEIVER ||
                 role == EmployeeRole.CASHIER) &&
-                assignedLocation == null) {
+                assignedLocation == null && independentStall == null) {
             throw new IllegalArgumentException(
                     "Sender, Receiver and Cashier accounts require an assigned location.");
         }
@@ -153,6 +162,7 @@ public class EmployeeService {
                 assignedLocation
         );
 
+        if (independentStall != null) employee.assignIndependentStall(independentStall);
         return employeeRepository.save(employee);
     }
 

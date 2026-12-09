@@ -21,6 +21,8 @@ public class IndependentStallService {
     private final SaleRepository sales;
     private final CreditPaymentRepository payments;
     private final StockMovementRepository movements;
+    private final IndependentDeliveryDispatchRepository dispatches;
+    private final EmployeeRepository employees;
 
     public IndependentStallService(
             CustomerRepository customers,
@@ -29,7 +31,9 @@ public class IndependentStallService {
             LocationInventoryRepository locationInventories,
             SaleRepository sales,
             CreditPaymentRepository payments,
-            StockMovementRepository movements) {
+            StockMovementRepository movements,
+            IndependentDeliveryDispatchRepository dispatches,
+            EmployeeRepository employees) {
         this.customers = customers;
         this.products = products;
         this.locations = locations;
@@ -37,6 +41,8 @@ public class IndependentStallService {
         this.sales = sales;
         this.payments = payments;
         this.movements = movements;
+        this.dispatches = dispatches;
+        this.employees = employees;
     }
 
     @Transactional(readOnly = true)
@@ -110,8 +116,86 @@ public class IndependentStallService {
         customers.saveAndFlush(stall);
     }
 
+    @Transactional(readOnly = true)
+    public List<IndependentDeliveryDispatch> dispatchHistory() {
+        return dispatches.findAllByOrderByDispatchedAtDescIdDesc();
+    }
+
+    @Transactional
+    public Long dispatchDelivery(Employee sender, IndependentDeliveryForm form, String note) {
+        if (sender == null || !sender.isActive() || sender.getRole() != EmployeeRole.SENDER
+                || sender.getAssignedLocation() == null
+                || !sender.getAssignedLocation().getId().equals(form.getLocationId())) {
+            throw new IllegalArgumentException("An active sender assigned to the source is required.");
+        }
+        String requestId = validateDelivery(form);
+        Product product = lockProduct(form.getProductId());
+        if (dispatches.existsByRequestId(requestId) || sales.existsByDeliveryRequestId(requestId)) {
+            throw new IllegalArgumentException("Delivery already submitted. Check transfer history.");
+        }
+        StockLocation location = deliverySource(form.getLocationId());
+        Customer stall = lockStall(form.getCustomerId());
+        deductDeliveryStock(product, location, form.getWeightKg().setScale(3));
+
+        IndependentDeliveryDispatch dispatch = dispatches.saveAndFlush(
+                new IndependentDeliveryDispatch(product, stall, location, sender,
+                        form.getWeightKg().setScale(3), form.getPricePerKg(), requestId,
+                        note == null || note.isBlank() ? null : note.trim()));
+        recordDeliveryMovement(product, location, dispatch.getWeightKg(), form.getBusinessDate(),
+                "Stall dispatch #" + dispatch.getId() + " to " + stall.getName(),
+                MovementCategory.STOCK_TRANSFER);
+        return dispatch.getId();
+    }
+
+    @Transactional
+    public Sale confirmDelivery(String username, Long dispatchId) {
+        Employee receiver = employees.findByUsername(username.toLowerCase(java.util.Locale.ROOT))
+                .orElseThrow(() -> new IllegalArgumentException("Receiver account required."));
+        if (!receiver.isActive() || receiver.getRole() != EmployeeRole.RECEIVER
+                || receiver.getAssignedIndependentStall() == null) {
+            throw new IllegalArgumentException("An active receiver assigned to an independent stall is required.");
+        }
+
+        IndependentDeliveryDispatch dispatch = dispatches.findLockedById(dispatchId)
+                .orElseThrow(() -> new IllegalArgumentException("Stall dispatch not found."));
+        if (!receiver.getAssignedIndependentStall().getId().equals(dispatch.getCustomer().getId())) {
+            throw new IllegalArgumentException("Receiver is not assigned to this stall.");
+        }
+        if (receiver.getId().equals(dispatch.getSender().getId())) {
+            throw new IllegalArgumentException("Sender cannot confirm their own dispatch.");
+        }
+        if (dispatch.getSale() != null) {
+            throw new IllegalArgumentException("This delivery has already been confirmed.");
+        }
+
+        Customer stall = lockStall(dispatch.getCustomer().getId());
+        Sale sale = postDelivery(dispatch.getProduct(), stall, dispatch.getLocation(),
+                dispatch.getWeightKg(), dispatch.getPricePerKg(), LocalDate.now(BUSINESS_ZONE),
+                dispatch.getRequestId());
+        dispatch.confirm(receiver, sale);
+        return sale;
+    }
+
     @Transactional
     public Sale recordDelivery(IndependentDeliveryForm form) {
+        String requestId = validateDelivery(form);
+        Product product = lockProduct(form.getProductId());
+        if (sales.existsByDeliveryRequestId(requestId) || dispatches.existsByRequestId(requestId)) {
+            throw new IllegalArgumentException("Delivery already submitted; check the delivery history before retrying");
+        }
+
+        StockLocation location = deliverySource(form.getLocationId());
+        Customer stall = lockStall(form.getCustomerId());
+        BigDecimal weight = form.getWeightKg().setScale(3);
+        deductDeliveryStock(product, location, weight);
+        Sale sale = postDelivery(product, stall, location, weight, form.getPricePerKg(),
+                form.getBusinessDate(), requestId);
+        recordDeliveryMovement(product, location, weight, form.getBusinessDate(),
+                "SALE #" + sale.getId() + " (INDEPENDENT STALL)", MovementCategory.SALE);
+        return sale;
+    }
+
+    private String validateDelivery(IndependentDeliveryForm form) {
         if (form == null || form.getCustomerId() == null ||
                 form.getProductId() == null || form.getLocationId() == null ||
                 form.getWeightKg() == null || form.getWeightKg().signum() <= 0 ||
@@ -122,64 +206,68 @@ public class IndependentStallService {
             throw new IllegalArgumentException("Complete the delivery date, stall, product, source, quantity and price");
         }
 
-        String requestId;
         try {
-            requestId = UUID.fromString(form.getRequestId()).toString();
-        } catch (RuntimeException ex) {
+            return UUID.fromString(form.getRequestId()).toString();
+        } catch (IllegalArgumentException | NullPointerException ex) {
             throw new IllegalArgumentException("Invalid delivery submission ID");
         }
-        if (sales.existsByDeliveryRequestId(requestId)) {
-            throw new IllegalArgumentException("Delivery already submitted; check the delivery history before retrying");
-        }
+    }
 
-        // Keep the lock order the same as stock-in and cashier sales: product first.
-        Product product = products.findLockedById(form.getProductId())
+    private Product lockProduct(Long productId) {
+        // Stock mutations acquire the product lock before the location inventory lock.
+        return products.findLockedById(productId)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+    }
 
-        StockLocation location = locations.findById(form.getLocationId())
+    private StockLocation deliverySource(Long locationId) {
+        StockLocation location = locations.findById(locationId)
                 .orElseThrow(() -> new IllegalArgumentException("Company source location not found"));
         if (!location.isActive() || "LEGACY".equalsIgnoreCase(location.getCode()) ||
                 !("STORAGE".equalsIgnoreCase(location.getLocationType()) ||
                   "STALL".equalsIgnoreCase(location.getLocationType()))) {
             throw new IllegalArgumentException("Select an active company storage or stall location");
         }
+        return location;
+    }
 
+    private void deductDeliveryStock(Product product, StockLocation location, BigDecimal weight) {
         LocationInventory balance = locationInventories
                 .findLockedByLocationAndProduct(location.getId(), product.getId())
                 .orElseThrow(() -> new IllegalArgumentException("No stock at the selected source location"));
-        BigDecimal weight = form.getWeightKg().setScale(3);
         if (balance.getStockKg().compareTo(weight) < 0 ||
                 product.getStockKg().compareTo(weight) < 0) {
             throw new IllegalArgumentException("Insufficient company stock for this delivery");
         }
+        balance.changeStock(weight.negate());
+        product.changeStock(weight.negate());
+    }
 
-        Customer stall = customers.findLockedById(form.getCustomerId())
+    private Customer lockStall(Long customerId) {
+        Customer stall = customers.findLockedById(customerId)
                 .orElseThrow(() -> new IllegalArgumentException("Independent stall not found"));
         if (!stall.isIndependentStall()) {
             throw new IllegalArgumentException("Selected account is not an independent stall");
         }
+        return stall;
+    }
 
-        // All of these operations commit or roll back together.
-        Sale pendingSale = Sale.independentDelivery(
-                product, stall, location, weight, form.getPricePerKg(),
-                form.getBusinessDate());
-        pendingSale.assignDeliveryRequestId(requestId);
-        Sale sale = sales.saveAndFlush(pendingSale);
-        // The database-generated sale ID makes this reference unique without
-        // a pre-save counter, manual entry, or race condition between users.
+    private Sale postDelivery(Product product, Customer stall, StockLocation location,
+            BigDecimal weight, BigDecimal price, LocalDate date, String requestId) {
+        Sale sale = Sale.independentDelivery(product, stall, location, weight, price, date);
+        sale.assignDeliveryRequestId(requestId);
+        sales.saveAndFlush(sale);
         sale.assignGeneratedDeliveryReference();
-        sales.flush();
-        balance.changeStock(weight.negate());
-        product.changeStock(weight.negate());
         stall.charge(sale.getTotal());
-
-        StockMovement movement = new StockMovement(product, MovementType.STOCK_OUT,
-                weight, "SALE #" + sale.getId() + " (INDEPENDENT STALL)");
-        movement.assignLocation(location);
-        movement.assignCategory(MovementCategory.SALE);
-        movement.assignBusinessDate(form.getBusinessDate());
-        movements.save(movement);
         return sale;
+    }
+
+    private void recordDeliveryMovement(Product product, StockLocation location, BigDecimal weight,
+            LocalDate date, String description, MovementCategory category) {
+        StockMovement movement = new StockMovement(product, MovementType.STOCK_OUT, weight, description);
+        movement.assignLocation(location);
+        movement.assignCategory(category);
+        movement.assignBusinessDate(date);
+        movements.save(movement);
     }
 
     @Transactional

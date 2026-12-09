@@ -26,19 +26,21 @@ public class StockTransferController {
     private final ProductRepository products;
     private final StockLocationRepository locations;
     private final EmployeeRepository employees;
+    private final IndependentStallService independentStalls;
 
     public StockTransferController(
             StockTransferService transfers,
             TransferResolutionService resolutionService,
             ProductRepository products,
             StockLocationRepository locations,
-            EmployeeRepository employees) {
+            EmployeeRepository employees, IndependentStallService independentStalls) {
 
         this.transfers = transfers;
         this.resolutionService = resolutionService;
         this.products = products;
         this.locations = locations;
         this.employees = employees;
+        this.independentStalls = independentStalls;
     }
 
     @GetMapping
@@ -85,7 +87,7 @@ public class StockTransferController {
 
         String assignedLocationName =
                 assignedLocation == null
-                        ? "Not assigned"
+                        ? (employee != null && employee.getAssignedIndependentStall() != null ? employee.getAssignedIndependentStall().getName() : "Not assigned")
                         : assignedLocation.getName();
 
         List<StockTransfer> visibleEntities =
@@ -197,6 +199,15 @@ public class StockTransferController {
 
         model.addAttribute("products", productViews);
         model.addAttribute("locations", locationViews);
+        model.addAttribute("independentStalls", sender ? independentStalls.stalls() : List.of());
+        model.addAttribute("creditRequestId", java.util.UUID.randomUUID().toString());
+        model.addAttribute("creditDeliveryHistory", independentStalls.deliveries().stream()
+                .filter(sale -> sale.getLocation() != null)
+                .filter(sale -> privileged || (sender && assignedLocationId != null
+                        && assignedLocationId.equals(sale.getLocation().getId()))
+                        || (receiver && employee.getAssignedIndependentStall() != null
+                        && employee.getAssignedIndependentStall().getId().equals(sale.getCustomer().getId())))
+                .toList());
         model.addAttribute("transfers", transferViews);
 
         model.addAttribute(
@@ -292,12 +303,28 @@ public class StockTransferController {
             Authentication authentication,
             @RequestParam Long productId,
             @RequestParam Long destinationId,
+            @RequestParam(required = false) BigDecimal creditPrice,
+            @RequestParam(required = false) String creditRequestId,
             @RequestParam BigDecimal weightKg,
             @RequestParam(required = false) String note,
             RedirectAttributes redirect) {
 
         try {
 
+            if (destinationId < 0) {
+                Employee sender = employees.findByUsername(authentication.getName().toLowerCase(Locale.ROOT)).orElseThrow(() -> new IllegalArgumentException("Sender not found"));
+                if (!sender.isActive() || sender.getRole() != EmployeeRole.SENDER || sender.getAssignedLocation() == null || !sender.getAssignedLocation().isActive()) throw new IllegalArgumentException("Active assigned sender required");
+                IndependentDeliveryForm form = new IndependentDeliveryForm();
+                form.setCustomerId(Math.negateExact(destinationId));
+                form.setLocationId(sender.getAssignedLocation().getId());
+                form.setProductId(productId);
+                form.setWeightKg(weightKg);
+                form.setPricePerKg(creditPrice);
+                form.setRequestId(creditRequestId);
+                Sale sale = independentStalls.recordDelivery(form);
+                redirect.addFlashAttribute("notice", "Credit delivery " + sale.getDeliveryReference() + " recorded.");
+                return "redirect:/transfers";
+            }
             Long id = transfers.dispatch(
                     authentication.getName(),
                     productId,

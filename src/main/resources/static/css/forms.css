@@ -59,3 +59,11 @@ main.form-page {
     .form-page .form-actions { justify-content: stretch; }
     .form-page .form-actions .btn { width: 100%; }
 }
+
+/* Product form spacing fix */
+main.product-form-page { padding-top: 32px !important; }
+.product-form-page .product-back-link { display: inline-block; margin-bottom: 16px; }
+.product-form-page h1 { margin: 0 0 20px; }
+
+/* Product form fixed header clearance */
+main.product-form-page { padding-top: 100px !important; }
