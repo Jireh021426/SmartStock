@@ -1,7 +1,10 @@
 package com.smartstock;
 
+import com.smartstock.model.Customer;
+import com.smartstock.model.CustomerType;
 import com.smartstock.model.Employee;
 import com.smartstock.model.EmployeeRole;
+import com.smartstock.repository.CustomerRepository;
 import com.smartstock.repository.EmployeeRepository;
 import com.smartstock.service.LegacyInventoryMigration;
 import org.junit.jupiter.api.Test;
@@ -40,6 +43,7 @@ class EmployeePaginationTest {
 
     @Autowired private MockMvc mvc;
     @Autowired private EmployeeRepository employeeRepository;
+    @Autowired private CustomerRepository customerRepository;
 
     @MockBean private LegacyInventoryMigration legacyInventoryMigration;
     @MockBean(name = "temporaryAdminService")
@@ -164,6 +168,49 @@ class EmployeePaginationTest {
         assertFalse(csv.contains("Password"));
         mvc.perform(get("/employees/export").with(user("cashier").roles("CASHIER")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void independentStallAssignmentsRenderAndExportWithOpenInViewDisabled() throws Exception {
+        String token = UUID.randomUUID().toString().substring(0, 8);
+        Customer stall = customerRepository.saveAndFlush(
+                new Customer("Aljun Stall", "ALJ_" + token, CustomerType.INDEPENDENT_STALL));
+        Employee receiver = new Employee("Receiver Aljun", "receiver_" + token,
+                "UnusedHash", EmployeeRole.RECEIVER, null);
+        receiver.assignIndependentStall(stall);
+        Employee later = new Employee("Z Test Receiver", "inactive_" + token,
+                "UnusedHash", EmployeeRole.RECEIVER, null);
+        later.assignIndependentStall(stall);
+        later.deactivate();
+        employeeRepository.saveAllAndFlush(List.of(receiver, later));
+
+        try {
+            String html = request("0", "50").getResponse().getContentAsString();
+            assertTrue(html.contains("Aljun Stall"));
+            assertTrue(html.contains("emx-status--active"));
+            assertTrue(html.contains("Deactivate Receiver Aljun"));
+            assertTrue(html.indexOf("@" + receiver.getUsername()) >= 0);
+            assertTrue(html.indexOf("@" + later.getUsername()) > html.indexOf("@" + receiver.getUsername()));
+            assertTrue(html.contains("emx-status--inactive"));
+            assertTrue(html.contains("Activate Z Test Receiver"));
+
+            for (String query : List.of("", token, "RECEIV")) {
+                var admin = user("admin").roles("ADMIN");
+                String searchHtml = mvc.perform(get("/employees").with(admin)
+                                .param("q", query).param("size", "50"))
+                        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                assertTrue(searchHtml.contains("Deactivate Receiver Aljun"));
+                assertTrue(searchHtml.contains("Activate Z Test Receiver"));
+
+                String csv = mvc.perform(get("/employees/export").with(admin).param("q", query))
+                        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                assertTrue(csv.contains("\"" + receiver.getUsername() + "\",\"RECEIVER\",\"Aljun Stall\",\"ACTIVE\""));
+                assertTrue(csv.contains("\"" + later.getUsername() + "\",\"RECEIVER\",\"Aljun Stall\",\"INACTIVE\""));
+            }
+        } finally {
+            employeeRepository.deleteAll(List.of(receiver, later));
+            customerRepository.delete(stall);
+        }
     }
 
     @Test

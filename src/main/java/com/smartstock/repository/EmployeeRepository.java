@@ -45,13 +45,13 @@ public interface EmployeeRepository
 
     boolean existsByUsername(String username);
 
-    // Paginated employee view requires the assigned location outside the transaction.
+    // The employee table and CSV read both assignment types outside the transaction.
     @Override
-    @EntityGraph(attributePaths = {"assignedLocation"})
+    @EntityGraph(attributePaths = {"assignedLocation", "assignedIndependentStall"})
     Page<Employee> findAll(Pageable pageable);
 
-    // Case-insensitive name/username search. To-one location is fetched with each page.
-    @EntityGraph(attributePaths = {"assignedLocation"})
+    // Case-insensitive name/username search.
+    @EntityGraph(attributePaths = {"assignedLocation", "assignedIndependentStall"})
     @Query("""
             SELECT e FROM Employee e
             WHERE LOWER(e.fullName) LIKE CONCAT('%', :term, '%')
@@ -60,7 +60,7 @@ public interface EmployeeRepository
     Page<Employee> searchByNameOrUsername(@Param("term") String term, Pageable pageable);
 
     // Include enum roles when the term matches any role label, e.g., "cash" => CASHIER.
-    @EntityGraph(attributePaths = {"assignedLocation"})
+    @EntityGraph(attributePaths = {"assignedLocation", "assignedIndependentStall"})
     @Query("""
             SELECT e FROM Employee e
             WHERE LOWER(e.fullName) LIKE CONCAT('%', :term, '%')
