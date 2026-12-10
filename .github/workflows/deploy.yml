@@ -26,8 +26,52 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Cache the Maven distribution archive
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/maven-distributions
+          key: maven-dist-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Install the pinned Maven distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          props=.mvn/wrapper/maven-wrapper.properties
+          url=$(sed -n 's/^distributionUrl=//p' "$props" | tr -d '\r')
+          checksum=$(sed -n 's/^distributionSha256Sum=//p' "$props" | tr -d '\r')
+          filename=${url##*/}
+          if [[ "$checksum" =~ ^[0-9a-f]{64}$ &&
+                "$filename" =~ ^apache-maven-([0-9]+\.[0-9]+\.[0-9]+)-bin\.zip$ ]]; then
+            version=${BASH_REMATCH[1]}
+          else
+            echo "::error::Expected a pinned Maven release ZIP and SHA-256 checksum."
+            exit 1
+          fi
+          fallback="https://archive.apache.org/dist/maven/maven-3/$version/binaries/$filename"
+          archive="$RUNNER_TEMP/maven-distributions/$filename"
+          verify_archive() {
+            printf '%s  %s\n' "$checksum" "$1" | sha256sum --status --check
+          }
+          if [[ ! -f "$archive" ]] || ! verify_archive "$archive"; then
+            mkdir -p -- "${archive%/*}"
+            partial=$(mktemp "$RUNNER_TEMP/maven-download.XXXXXX")
+            trap 'rm -f -- "$partial"' EXIT
+            for source in "$url" "$fallback"; do
+              if curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+                  --connect-timeout 10 --max-time 120 --retry 2 --retry-max-time 180 \
+                  --output "$partial" "$source" && verify_archive "$partial"; then
+                mv -f -- "$partial" "$archive"
+                break
+              fi
+            done
+          fi
+          if [[ ! -f "$archive" ]] || ! verify_archive "$archive"; then
+            echo "::error::No Maven distribution matching the pinned SHA-256 checksum was available."
+            exit 1
+          fi
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          printf '%s\n' "$RUNNER_TEMP/apache-maven-$version/bin" >> "$GITHUB_PATH"
       - name: Run the full Maven test suite
-        run: bash mvnw --batch-mode --no-transfer-progress clean verify
+        run: mvn --batch-mode --no-transfer-progress clean verify
 
   deploy:
     if: github.repository == 'Jireh021426/SmartStock' && github.ref == 'refs/heads/frontend-professor-demo'
