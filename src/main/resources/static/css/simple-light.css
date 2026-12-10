@@ -491,13 +491,15 @@ body > main.dashboard-page .heading-actions form label {
     gap: .125rem;
     font-size: .8125rem;
 }
-body > main.dashboard-page .heading-actions form input {
+body > main.dashboard-page .heading-actions form :is(input, select) {
     width: 100%;
     height: 44px;
     margin: .2rem 0 0;
     padding: .35rem .5rem;
     font-size: .875rem;
 }
+body > main.dashboard-page .heading-actions form button[type="submit"] { min-width: 5.5rem; }
+body > main.dashboard-page .heading-actions form button:disabled { cursor: wait; opacity: .75; }
 body > main.dashboard-page .heading-actions form .button {
     height: 44px;
     min-height: 44px;
@@ -520,7 +522,7 @@ body > main.dashboard-page .dashboard-grid {
 }
 
 body > main.dashboard-page .metric-card {
-    min-height: 0;
+    min-height: 6.25rem;
     padding: 0;
     border: 0;
     background: transparent;
@@ -541,6 +543,23 @@ body > main.dashboard-page .metric-value {
 body > main.dashboard-page .metric-card--secondary .metric-value {
     font-size: 24px;
     color: #43536d;
+}
+body > main.dashboard-page .metric-value.result-positive { color: #1b6a3a; }
+body > main.dashboard-page .metric-value.result-negative { color: #9e2942; }
+.dashboard-page .metric-comparison { margin: .25rem 0 0; font-size: 13px; color: var(--muted); }
+.dashboard-page .dashboard-alerts {
+    padding: .75rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+}
+.dashboard-page .dashboard-alerts ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.5rem;
+    margin: 0;
+    padding-inline-start: 1rem;
+    font-size: 13px;
 }
 
 :root body > main.dashboard-page .panel {
@@ -577,6 +596,7 @@ body > main.dashboard-page .trend-chart { height: 240px; }
 }
 .dashboard-page .trend-chart svg > :is(line, path, circle) { vector-effect: non-scaling-stroke; }
 body > main.dashboard-page .trend-chart .line { stroke: url(#trendStroke); stroke-width: 3; }
+body > main.dashboard-page .trend-chart :is(.line--incomplete, .dot.month--incomplete) { stroke-dasharray: 5 4; }
 body > main.dashboard-page .trend-chart .dot { stroke: #0050ab; }
 body > main.dashboard-page .trend-chart .dot:hover { fill: var(--ss-cyan); }
 body > main.dashboard-page .trend-chart .trend-hit-area { fill: transparent; }
@@ -607,7 +627,7 @@ body > main.dashboard-page .forecast-period {
 }
 body > main.dashboard-page .forecast-summary dd { font-size: var(--ss-value-size); }
 body > main.dashboard-page .forecast-table-wrap { border: 0; }
-body > main.dashboard-page .forecast-table { min-width: 20rem; }
+body > main.dashboard-page .forecast-table { min-width: 30rem; }
 body > main.dashboard-page .forecast-status {
     color: #1b6a3a;
     background: #e3f4ea;
@@ -651,6 +671,7 @@ body > main.dashboard-page .dashboard-breakdown .donut {
     list-style: none;
     cursor: pointer;
 }
+.dashboard-page .dashboard-disclosure > summary .panel-meta { margin-inline-start: auto; }
 .dashboard-disclosure > summary::-webkit-details-marker { display: none; }
 .dashboard-disclosure > summary::before {
     content: "";
@@ -745,7 +766,7 @@ body > main.dashboard-page .table-wrap tr > :first-child { padding-inline-start:
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     body > main.dashboard-page .heading-actions { width: 100%; }
-    body > main.dashboard-page .heading-actions form input { min-width: 0; }
+    body > main.dashboard-page .heading-actions form :is(input, select) { min-width: 0; }
     body > main.dashboard-page .forecast-table th,
     body > main.dashboard-page .forecast-table td { padding: .625rem .45rem; }
     body > main.dashboard-page .forecast-status { white-space: normal; }

@@ -1,8 +1,22 @@
 (() => {
     const filters = document.getElementById('dashboard-dates');
+    const { preset, revenueFrom, revenueTo } = filters.elements;
+    const view = filters.querySelector('button[type="submit"]');
+    const viewLabel = view.textContent;
+    [revenueFrom, revenueTo].forEach(input => input.addEventListener('change', () => {
+        preset.value = '';
+    }));
     filters.addEventListener('submit', () => {
         const { date } = filters.elements;
         if (date.value !== date.defaultValue) filters.action = filters.action.split('#')[0];
+        view.textContent = 'Loading…';
+        view.disabled = true;
+        filters.setAttribute('aria-busy', 'true');
+    });
+    window.addEventListener('pageshow', () => {
+        view.textContent = viewLabel;
+        view.disabled = false;
+        filters.removeAttribute('aria-busy');
     });
     if (filters.dataset.customRange === 'false') {
         filters.addEventListener('formdata', event => {
@@ -20,6 +34,7 @@
 
     const months = Array.from(document.querySelectorAll('#revenue-months tr'), row => ({
         label: row.cells[0].textContent,
+        name: row.dataset.monthName || row.cells[0].textContent,
         value: Number(row.dataset.revenue),
         formatted: row.cells[1].textContent
     }));
@@ -38,6 +53,7 @@
     const bottom = Math.floor(minimum / step);
     const top = Math.ceil(maximum / step);
     const layout = { left: 66, right: 33, top: 14, bottom: 30 };
+    const incompleteMonth = Number(chart.dataset.incompleteMonth ?? -1);
     let lastWidth = 0;
 
     function render() {
@@ -54,12 +70,17 @@
             y: y(month.value)
         }));
 
-        const path = points.map((point, index) => {
-            if (!index) return `M${point.x} ${point.y}`;
-            const previous = points[index - 1];
+        const segments = points.slice(1).map((point, index) => {
+            const previous = points[index];
             const midpoint = (point.x + previous.x) / 2;
             return `C${midpoint} ${previous.y} ${midpoint} ${point.y} ${point.x} ${point.y}`;
-        }).join(' ');
+        });
+        const path = `M${points[0].x} ${points[0].y} ${segments.join(' ')}`;
+        const dashIndex = incompleteMonth === 0 ? 0 : incompleteMonth - 1;
+        const strokes = dashIndex < 0 || dashIndex >= segments.length
+            ? `<path class="line" d="${path}"/>`
+            : segments.map((segment, index) => `<path class="line${index === dashIndex ? ' line--incomplete' : ''}"
+                d="M${points[index].x} ${points[index].y} ${segment}"/>`).join('');
 
         let grid = '';
         for (let tick = bottom; tick <= top; tick++) {
@@ -74,7 +95,7 @@
         const labelInterval = Math.max(1, Math.ceil((points.length - 1) / Math.max(1, Math.floor(plotWidth / 78))));
         chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Revenue by month in Philippine pesos">
             <defs>
-                <linearGradient id="trendStroke">
+                <linearGradient id="trendStroke" gradientUnits="userSpaceOnUse" x1="${layout.left}" x2="${width - layout.right}">
                     <stop offset="0%" class="trend-stop-start"/>
                     <stop offset="100%" class="trend-stop-end"/>
                 </linearGradient>
@@ -85,17 +106,19 @@
             </defs>
             ${grid}
             <path d="${area}" fill="url(#trendFill)"/>
-            <path class="line" d="${path}"/>
+            ${strokes}
             ${points.map((point, index) => {
                 const label = index === points.length - 1 || index % labelInterval === 0
                     && index + labelInterval <= points.length - 1;
                 const marker = index === points.length - 1 ? 'dot' : 'trend-hit-area';
-                return `<circle class="${marker}" cx="${point.x}" cy="${point.y}" r="4"><title></title></circle>
+                const incomplete = index === incompleteMonth ? ' month--incomplete' : '';
+                return `<circle class="${marker}${incomplete}" cx="${point.x}" cy="${point.y}" r="${marker === 'dot' ? 4 : 9}"><title></title></circle>
                     ${label ? `<text class="month-label" data-index="${index}" x="${point.x}" y="${height - 8}" text-anchor="middle"></text>` : ''}`;
             }).join('')}
         </svg>`;
         chart.querySelectorAll('circle title').forEach((title, index) => {
-            title.textContent = points[index].label + ': ' + points[index].formatted;
+            const point = points[index];
+            title.textContent = point.name + ': ' + point.formatted + (index === incompleteMonth ? ' (incomplete month)' : '');
         });
         chart.querySelectorAll('.month-label').forEach(label => {
             label.textContent = points[Number(label.dataset.index)].label;

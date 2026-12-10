@@ -12,6 +12,7 @@ import com.smartstock.service.DashboardForecastService.Forecast;
 import com.smartstock.service.LegacyInventoryMigration;
 import com.smartstock.service.ReportService.RevenueMonth;
 import com.smartstock.service.ReportService.RevenueTrend;
+import com.smartstock.service.ReportService.Kpi;
 
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -129,6 +130,7 @@ public class HttpRoleAuthorizationTest {
         assertEquals(new BigDecimal("20.000"), forecast.projectedDemandKg());
         assertEquals(1, forecast.productsWithShortfall());
         assertEquals(new BigDecimal("8.000"), forecast.products().getFirst().shortfallKg());
+        assertEquals(new BigDecimal("4.2"), forecast.products().getFirst().daysOfStock());
 
         mvc.perform(get("/dashboard").with(user("manager").roles("MANAGER")))
                 .andExpect(status().isOk())
@@ -213,10 +215,13 @@ public class HttpRoleAuthorizationTest {
         var fullTrend = (RevenueTrend) earlierReportDate.getModelAndView().getModel().get("revenueTrend");
         assertEquals(List.of("Nov 25", "Dec 25"), fullTrend.months().stream().map(RevenueMonth::label).toList());
         assertEquals(new BigDecimal("1400.00"), fullTrend.total());
+        var kpis = (List<?>) earlierReportDate.getModelAndView().getModel().get("dashboardKpis");
+        assertEquals(new BigDecimal("250.0"), ((Kpi) kpis.getFirst()).change());
 
         mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
                         .param("revenueFrom", "2025-08").param("revenueTo", "2025-08"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No sales recorded in this period")))
                 .andExpect(content().string(containsString("No recorded revenue for the selected months.")))
                 .andExpect(content().string(not(containsString("id=\"trendChart\""))));
 
@@ -225,6 +230,17 @@ public class HttpRoleAuthorizationTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attributeExists("revenueRangeError"))
                 .andExpect(model().attribute("customRevenueRange", false));
+    }
+
+    @Test
+    void lastThirtyDaysPresetUsesExactBusinessDates() throws Exception {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Manila"));
+        mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
+                        .param("preset", "last30")
+                        .param("revenueFrom", "2024-01").param("revenueTo", "2024-06"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("periodStart", today.minusDays(29)))
+                .andExpect(model().attribute("periodLastDay", today));
     }
 
     // Checks that security does not reject the request.

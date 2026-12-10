@@ -26,6 +26,15 @@
             <form id="dashboard-dates" th:action="@{/dashboard} + '#revenue-trend'" method="get"
                   th:attr="data-custom-range=${customRevenueRange}">
                 <input type="hidden" name="date" th:value="${date}">
+                <label>Quick range
+                    <select name="preset">
+                        <option value="">Custom months</option>
+                        <option value="month" th:selected="${preset == 'month'}">This month</option>
+                        <option value="last30" th:selected="${preset == 'last30'}">Last 30 days</option>
+                        <option value="quarter" th:selected="${preset == 'quarter'}">This quarter</option>
+                        <option value="ytd" th:selected="${preset == 'ytd'}">Year to date</option>
+                    </select>
+                </label>
                 <label>From
                     <input type="month" name="revenueFrom" th:value="${revenueFrom}" placeholder="YYYY-MM" required>
                 </label>
@@ -42,42 +51,52 @@
 
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
 
-    <section class="metrics-grid dashboard-grid" aria-label="Business performance">
-        <article class="metric-card">
-            <div class="metric-copy"><p class="metric-label">Total sales</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(revenue, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p></div>
-        </article>
-        <article class="metric-card">
-            <div class="metric-copy"><p class="metric-label">Money collected</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(collected, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p></div>
-        </article>
-        <article class="metric-card metric-card--secondary">
-            <div class="metric-copy"><p class="metric-label">Gross profit</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(gross, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p></div>
-        </article>
-        <article class="metric-card metric-card--secondary">
-            <div class="metric-copy"><p class="metric-label">Cost of goods sold</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(cost, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p></div>
-        </article>
-        <article class="metric-card metric-card--secondary">
-            <div class="metric-copy"><p class="metric-label">Operating expenses</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(expenses, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p></div>
-        </article>
-        <article class="metric-card" th:classappend="${estimatedResult != null and estimatedResult.toString().startsWith('-')} ? 'metric--negative'">
-            <div class="metric-copy"><p class="metric-label">Estimated result</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(estimatedResult, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p></div>
-        </article>
+    <section class="dashboard-alerts" aria-label="Inventory and utang alerts"
+             th:if="${lowStockCount > 0 or outstandingUtangCount > 0 or (forecast != null and forecast.productsWithShortfall > 0)}">
+        <ul>
+            <li th:if="${lowStockCount > 0}"><a th:href="@{/products}" th:text="|${lowStockCount} low-stock products|"></a></li>
+            <li th:if="${forecast != null and forecast.productsWithShortfall > 0}"><a href="#forecast-heading"
+                    th:text="|${forecast.productsWithShortfall} projected shortages|"></a></li>
+            <li th:if="${outstandingUtangCount > 0}"><a th:href="@{/customers}"
+                    th:text="|${outstandingUtangCount} customers with outstanding utang|"></a></li>
+        </ul>
+    </section>
+
+    <section aria-label="Business performance">
+        <p class="dashboard-empty" th:unless="${hasSales}">No sales recorded in this period</p>
+        <div class="metrics-grid dashboard-grid">
+            <article class="metric-card" th:each="kpi : ${dashboardKpis}"
+                     th:if="${hasSales or kpi.amount.signum() != 0}"
+                     th:classappend="${kpi.secondary} ? 'metric-card--secondary'">
+                <div class="metric-copy">
+                    <p class="metric-label" th:text="${kpi.label}"></p>
+                    <p class="metric-value" th:classappend="${!kpi.result or kpi.amount.signum() == 0 ? '' : (kpi.amount.signum() > 0 ? 'result-positive' : 'result-negative')}"
+                       th:text="|&#8369;${#numbers.formatDecimal(kpi.amount, 1, 'COMMA', 2, 'POINT')}|"></p>
+                    <p class="metric-comparison" th:if="${kpi.change != null}"
+                       th:text="|${kpi.change.signum() > 0 ? '+' : ''}${kpi.change}% vs previous period|"></p>
+                    <p class="metric-comparison" th:if="${kpi.change == null}">No previous-period baseline</p>
+                </div>
+            </article>
+        </div>
     </section>
 
     <section class="panel chart-panel" id="revenue-trend" aria-labelledby="revenue-heading">
         <div class="panel-head">
             <h3 id="revenue-heading">Revenue trend</h3>
-            <span class="panel-meta" th:text="${revenueFrom.equals(revenueTo) ? #temporals.format(revenueFrom, 'MMM yyyy') : #temporals.format(revenueFrom, 'MMM yyyy') + ' – ' + #temporals.format(revenueTo, 'MMM yyyy')}"></span>
+            <span class="panel-meta" th:text="|Monthly revenue · ${#temporals.format(periodStart, 'd MMM yyyy')} – ${#temporals.format(periodLastDay, 'd MMM yyyy')}|"></span>
         </div>
         <p class="error" th:if="${revenueRangeError}" th:text="${revenueRangeError}" role="alert"></p>
         <p class="empty-state" th:if="${revenueTrend.months.?[amount.signum() != 0].isEmpty()}">No recorded revenue for the selected months.</p>
-        <div id="trendChart" class="trend-chart" th:unless="${revenueTrend.months.?[amount.signum() != 0].isEmpty()}"></div>
+        <div id="trendChart" class="trend-chart" th:unless="${revenueTrend.months.?[amount.signum() != 0].isEmpty()}"
+             th:attr="data-incomplete-month=${incompleteMonthIndex}"></div>
         <details class="forecast-method dashboard-disclosure dashboard-disclosure--small">
-            <summary>Monthly breakdown</summary>
+            <summary>Monthly breakdown <span class="panel-meta" th:text="${revenueTrend.formattedTotal}"></span></summary>
             <div class="table-wrap">
                 <table aria-label="Monthly revenue breakdown">
                     <thead><tr><th scope="col">Month</th><th scope="col" class="num">Revenue</th></tr></thead>
                     <tbody id="revenue-months">
-                        <tr th:each="month : ${revenueTrend.months}" th:attr="data-revenue=${month.amount.toPlainString()}">
+                        <tr th:each="month, monthStatus : ${revenueTrend.months}"
+                            th:attr="data-revenue=${month.amount.toPlainString()},data-month-name=${#temporals.format(periodStart.plusMonths(monthStatus.index), 'MMMM yyyy')}">
                             <th scope="row" th:text="${month.label}"></th>
                             <td class="num" th:text="${month.formattedAmount}"></td>
                         </tr>
@@ -127,6 +146,7 @@
                             <th scope="col">Product</th>
                             <th scope="col" class="num">Demand (kg)</th>
                             <th scope="col" class="num">Stock (kg)</th>
+                            <th scope="col" class="num">Days of stock left</th>
                             <th scope="col" class="num">Status</th>
                         </tr>
                     </thead>
@@ -137,11 +157,13 @@
                             </th>
                             <td class="num" th:text="${product.demandKg}"></td>
                             <td class="num" th:text="${product.stockKg}"></td>
+                            <td class="num" th:text="${product.daysOfStock() ?: '—'}"></td>
                             <td class="num">
                                 <span class="forecast-status forecast-status--short"
                                       th:if="${product.shortfallKg.signum() > 0}"
                                       th:text="|${product.shortfallKg} kg short|"></span>
-                                <span class="forecast-status" th:unless="${product.shortfallKg.signum() > 0}">Covered</span>
+                                <span class="forecast-status forecast-status--short" th:if="${product.possibleOverstock()}">Possible overstock</span>
+                                <span class="forecast-status" th:if="${product.shortfallKg.signum() == 0 and !product.possibleOverstock()}">Covered</span>
                             </td>
                         </tr>
                     </tbody>
@@ -205,7 +227,7 @@
     </section>
 
     <details class="dashboard-disclosure">
-        <summary><h3>Sales by category</h3><span class="panel-meta">Last 7 days</span></summary>
+        <summary><h3>Sales by category</h3><span class="panel-meta" th:text="|Last 7 days · &#8369;${#numbers.formatDecimal(categoryTotal, 1, 'COMMA', 2, 'POINT')}|"></span></summary>
         <div class="cat-list" aria-label="Sales by category in the last 7 days" th:if="${!#lists.isEmpty(categorySales)}">
             <div class="cat-row" th:each="c : ${categorySales}">
                 <div class="cat-meta">
@@ -225,7 +247,9 @@
 
     <section class="dashboard-expenses">
         <details class="dashboard-disclosure" th:classappend="${canRecordExpense} ? 'has-expense-action'">
-            <summary><h3>Expenses for selected range</h3></summary>
+            <summary><h3>Expenses for selected range</h3>
+                <span class="panel-meta" th:text="|${#lists.size(reportExpenses)} entries · &#8369;${#numbers.formatDecimal(expenses, 1, 'COMMA', 2, 'POINT')}|"></span>
+            </summary>
             <p class="dashboard-empty" th:if="${#lists.isEmpty(reportExpenses)}">No expenses recorded for this range</p>
             <div class="table-wrap" th:unless="${#lists.isEmpty(reportExpenses)}">
                 <table>
