@@ -38,116 +38,20 @@
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             <span class="ss-visually-hidden">Open navigation</span>
         </button>
-        <div class="ss-wordmark ss-mobile-wordmark" aria-label="SmartStock"><span>Smart</span>Stock</div>
-        <div class="topbar-left">
-            <details class="topbar-quick-add">
-                <summary aria-label="Quick add" title="Quick add">
-                    <span aria-hidden="true">+</span>
-                </summary>
-                <div class="topbar-dropdown">
-                    <strong>Quick Add</strong>
-                    <a th:if="${nav.admin}" th:href="@{/products/new}">
-                        New Product
-                    </a>
-                    <a th:if="${nav.admin}" th:href="@{/inventory/new}">
-                        Stock In / Out
-                    </a>
-                    <a th:if="${nav.admin or nav.cashier}" th:href="@{/sales/new}">
-                        New Sale
-                    </a>
-                    <a th:if="${nav.admin or nav.manager}" th:href="@{/independent-stalls/deliveries/new}">
-                        Independent Delivery
-                    </a>
-                </div>
-            </details>
-
-            <a class="topbar-icon-link"
-               th:if="${nav.admin or nav.manager or nav.auditor or nav.sender or nav.receiver}"
-               th:href="@{/inventory}"
-               title="Stock activity"
-               aria-label="Stock activity">
-                <svg class="ico"><use href="#i-clock"/></svg>
-            </a>
-        </div>
-
-        <div class="topbar-search">
-            <svg class="ico" aria-hidden="true">
-                <use href="#i-search"/>
-            </svg>
-            <input id="smartstock-nav-search"
-                   type="search"
-                   placeholder="Search pages..."
-                   aria-label="Search SmartStock pages"
-                   autocomplete="off"/>
-            <div id="smartstock-search-results"
-                 class="topbar-search-results"
-                 hidden></div>
-        </div>
-
+        <div class="ss-wordmark ss-topbar-wordmark" aria-label="SmartStock"><span>Smart</span>Stock</div>
         <div class="topbar-right">
-            <details class="topbar-notifications"
-                     th:if="${nav.admin or nav.manager}">
-                <summary aria-label="Notifications"
-                         title="Notifications">
-                    <svg class="ico" aria-hidden="true">
-                        <use href="#i-bell"/>
-                    </svg>
-                    <span class="topbar-notification-count"
-                          th:if="${pendingAuditCount > 0}"
-                          th:text="${pendingAuditCount}">0</span>
-                </summary>
-                <div class="topbar-notification-menu">
-                    <strong>Notifications</strong>
-                    <a th:if="${pendingAuditCount > 0}"
-                       th:href="@{/audits}">
-                        <span>Pending stock audits</span>
-                        <b th:text="${pendingAuditCount}">0</b>
-                    </a>
-                    <p th:if="${pendingAuditCount == 0}">
-                        No pending stock audits.
-                    </p>
-                </div>
-            </details>
-
-            <!-- Light / Dark Mode toggle -->
-            <button type="button"
-                    class="topbar-icon-link theme-toggle"
-                    data-theme-toggle
-                    aria-label="Switch to dark mode"
-                    aria-pressed="false"
-                    title="Dark mode">
-                <svg class="ico theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <circle cx="12" cy="12" r="4"/>
-                    <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/>
-                </svg>
-                <svg class="ico theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/>
-                </svg>
-            </button>
-
             <details class="topbar-profile">
                 <summary aria-label="Account menu">
-                    <span class="topbar-avatar" aria-hidden="true">
-                        <svg class="ico"><use href="#i-users"/></svg>
-                    </span>
                     <span class="topbar-profile-label"
                           th:text="${currentUsername}">Account</span>
-                    <span aria-hidden="true">⌄</span>
                 </summary>
 
                 <div class="topbar-profile-menu">
-                    <strong th:text="${currentUsername}">Account</strong>
-                    <span class="topbar-profile-role"
-                          th:text="${nav.admin ? 'Administrator' :
-                                   nav.manager ? 'Manager' :
-                                   nav.cashier ? 'Cashier' :
-                                   nav.sender ? 'Sender' :
-                                   nav.receiver ? 'Receiver' :
-                                   nav.auditor ? 'Auditor' : 'User'}">
-                        User
-                    </span>
                     <form th:action="@{/logout}" method="post">
-                        <button type="submit"><span class="logout-label">Log out</span><span class="dashboard-logout-label" hidden>Logout</span></button>
+                        <button type="submit" class="topbar-logout">
+                            <svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg>
+                            <span>Logout</span>
+                        </button>
                     </form>
                 </div>
             </details>
@@ -163,7 +67,6 @@
 
             <a th:if="${nav.admin or nav.manager}"
                th:href="@{/dashboard}">
-                <svg class="ico"><use href="#i-grid"/></svg>
                 <span>Dashboard</span>
             </a>
 
@@ -171,49 +74,41 @@
                 <summary>Inventory</summary>
 
                 <a th:href="@{/products}">
-                    <svg class="ico"><use href="#i-box"/></svg>
                     <span>Products</span>
                 </a>
 
                 <a th:if="${nav.admin or nav.manager or nav.auditor or nav.sender or nav.receiver}"
                    th:href="@{/inventory}">
-                    <svg class="ico"><use href="#i-clock"/></svg>
                     <span>Stock History</span>
                 </a>
 
                 <a th:if="${nav.admin}"
                    th:href="@{/inventory/new}">
-                    <svg class="ico"><use href="#i-swap"/></svg>
                     <span>Stock In/Out</span>
                 </a>
 
                 <a th:if="${nav.canViewLocations}"
                    th:href="@{/locations}">
-                    <svg class="ico"><use href="#i-pin"/></svg>
                     <span>Locations</span>
                 </a>
 
                 <a th:if="${nav.canViewTransfers}"
                    th:href="@{/transfers}">
-                    <svg class="ico"><use href="#i-truck"/></svg>
                     <span>Transfers</span>
                 </a>
 
                 <a th:if="${nav.canViewAudits}"
                    th:href="@{/audits}">
-                    <svg class="ico"><use href="#i-clipboard"/></svg>
                     <span>Audits</span>
                 </a>
 
                 <a th:if="${nav.admin or nav.manager or nav.auditor}"
                    th:href="@{/daily-closing}">
-                    <svg class="ico"><use href="#i-clipboard"/></svg>
                     <span>Daily Closing</span>
                 </a>
 
                 <a th:if="${nav.admin or nav.manager or nav.auditor}"
                    th:href="@{/historical-reconciliation}">
-                    <svg class="ico"><use href="#i-clipboard"/></svg>
                     <span>Historical Reconciliation</span>
                 </a>
 
@@ -224,31 +119,26 @@
 
                 <a th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor}"
                    th:href="@{/sales}">
-                    <svg class="ico"><use href="#i-receipt"/></svg>
                     <span>Sales</span>
                 </a>
 
                 <a th:if="${nav.admin or nav.cashier}"
                    th:href="@{/sales/new}">
-                    <svg class="ico"><use href="#i-cart"/></svg>
                     <span>New Sale</span>
                 </a>
 
                 <a th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor}"
                    th:href="@{/customers}">
-                    <svg class="ico"><use href="#i-users"/></svg>
                     <span>Customers / Utang</span>
                 </a>
 
                 <a th:if="${nav.admin or nav.manager}"
                    th:href="@{/independent-stalls}">
-                    <svg class="ico"><use href="#i-truck"/></svg>
                     <span>Independent Stalls</span>
                 </a>
 
                 <a th:if="${nav.canViewRemittances}"
                    th:href="@{/remittances}">
-                    <svg class="ico"><use href="#i-wallet"/></svg>
                     <span>Remittances</span>
                 </a>
 
@@ -259,13 +149,11 @@
 
                 <a th:if="${nav.admin}"
                    th:href="@{/suppliers}">
-                    <svg class="ico"><use href="#i-truck"/></svg>
                     <span>Suppliers</span>
                 </a>
 
                 <a th:if="${nav.admin}"
                    th:href="@{/employees}">
-                    <svg class="ico"><use href="#i-briefcase"/></svg>
                     <span>Employees</span>
                 </a>
 
@@ -275,14 +163,13 @@
 
     <dialog id="ss-nav-drawer" class="ss-nav-drawer" aria-label="SmartStock navigation"></dialog>
 
-    <script th:src="@{/js/navigation-search.js}" defer></script>
     <link rel="stylesheet" th:href="@{/css/enhancements.css}">
     <link rel="stylesheet" th:href="@{/css/pagination-unified.css(v=2)}">
     <script th:src="@{/js/enhancements.js(v=3)}" defer></script>
     <script th:src="@{/js/pagination-unified.js}" defer></script>
 
-    <link rel="stylesheet" th:href="@{/css/simple-light.css}">
-    <script th:src="@{/js/simple-light.js}" defer></script>
+    <link rel="stylesheet" th:href="@{/css/simple-light.css(v='20261210-location-history-7')}">
+    <script th:src="@{/js/simple-light.js(v='20261210-dashboard-3')}" defer></script>
 
 </header>
 

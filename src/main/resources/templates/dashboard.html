@@ -7,8 +7,6 @@
     <title>SmartStock | Dashboard</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/dashboard.css}">
-    <link rel="stylesheet" th:href="@{/css/theme.css}">
-    <link rel="stylesheet" th:href="@{/css/gentelella-dark.css(v=2)}">
 </head>
 
 <body class="dashboard-screen">
@@ -26,7 +24,7 @@
             <form id="dashboard-dates" th:action="@{/dashboard}" method="get"
                   th:attr="data-from=${periodStart},data-to=${periodLastDay}">
                 <label class="quick-range">Quick range
-                    <select name="preset">
+                    <select id="quickRange" name="preset">
                         <option value="today" th:selected="${preset == 'today'}">Today</option>
                         <option value="yesterday" th:selected="${preset == 'yesterday'}">Yesterday</option>
                         <option value="last7" th:selected="${preset == 'last7'}">Last 7 days</option>
@@ -36,14 +34,16 @@
                         <option value="" th:selected="${#strings.isEmpty(preset)}">Custom dates</option>
                     </select>
                 </label>
-                <label class="custom-dates" th:hidden="${!#strings.isEmpty(preset)}">From
-                    <input type="date" name="from" th:value="${inputFrom}" th:disabled="${!#strings.isEmpty(preset)}"
-                           aria-describedby="dashboard-range-error" required>
-                </label>
-                <label class="custom-dates" th:hidden="${!#strings.isEmpty(preset)}">To
-                    <input type="date" name="to" th:value="${inputTo}" th:disabled="${!#strings.isEmpty(preset)}"
-                           aria-describedby="dashboard-range-error" required>
-                </label>
+                <div id="customDates" th:hidden="${!#strings.isEmpty(preset)}">
+                    <label>From
+                        <input type="date" name="from" th:value="${inputFrom}" th:disabled="${!#strings.isEmpty(preset)}"
+                               aria-describedby="dashboard-range-error" required>
+                    </label>
+                    <label>To
+                        <input type="date" name="to" th:value="${inputTo}" th:disabled="${!#strings.isEmpty(preset)}"
+                               aria-describedby="dashboard-range-error" required>
+                    </label>
+                </div>
                 <button class="button" type="submit">View</button>
                 <a class="button ghost" th:href="@{/dashboard/export(from=${periodStart},to=${periodLastDay})}">Export</a>
             </form>
@@ -78,9 +78,9 @@
                     <p class="metric-label" th:text="${kpi.label}"></p>
                     <p class="metric-value" th:classappend="${!kpi.result or kpi.amount.signum() == 0 ? '' : (kpi.amount.signum() > 0 ? 'result-positive' : 'result-negative')}"
                        th:text="|&#8369;${#numbers.formatDecimal(kpi.amount, 1, 'COMMA', 2, 'POINT')}|"></p>
-                    <p class="metric-comparison" th:if="${kpi.change != null}">
-                        <span th:classappend="${kpi.change.signum() > 0 ? 'comparison-positive' : (kpi.change.signum() < 0 ? 'comparison-negative' : '')}"
-                              th:text="|${kpi.change.signum() > 0 ? '+' : ''}${kpi.change}%|"></span> vs previous period
+                    <p class="metric-comparison" th:if="${kpi.change != null or kpi.amount.signum() != 0}"
+                       th:attr="data-change=${kpi.change},data-amount-sign=${kpi.amount.signum()},data-cost=${kpi.secondary and !kpi.result}">
+                        <span></span> <span class="comparison-period">vs previous period</span>
                     </p>
                 </div>
             </article>
@@ -213,6 +213,10 @@
                     <dt>GCash collected</dt>
                     <dd th:text="'₱' + ${gcashCollected}">₱0</dd>
                 </div>
+                <div>
+                    <dt>Total collected</dt>
+                    <dd th:text="|&#8369;${#numbers.formatDecimal(cashCollected.add(gcashCollected), 1, 'COMMA', 2, 'POINT')}|">₱0.00</dd>
+                </div>
             </dl>
         </div>
 
@@ -330,7 +334,8 @@
 
 </main>
 
-<script th:src="@{/js/revenue-chart.js}" defer></script>
+<script th:src="@{/js/trend-chart.js}" defer></script>
+<script th:src="@{/js/revenue-chart.js(v='20261210-trend-5')}" defer></script>
 
 </body>
 </html>

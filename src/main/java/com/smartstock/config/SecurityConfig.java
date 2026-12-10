@@ -185,7 +185,8 @@ public class SecurityConfig {
                 .requestMatchers(
                         HttpMethod.GET,
                         "/locations",
-                        "/locations/"
+                        "/locations/",
+                        "/locations/*/balance-history"
                 ).hasAnyRole(
                         "ADMIN", "MANAGER", "AUDITOR"
                 )

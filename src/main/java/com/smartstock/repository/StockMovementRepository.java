@@ -30,6 +30,14 @@ public interface StockMovementRepository
     boolean existsByProductId(Long productId);
 
     @Query("""
+            select m from StockMovement m
+            where m.location.id = :locationId and (:productId is null or m.product.id = :productId)
+              and (m.businessDate <= :through or (m.businessDate is null and m.recordedAt < :endExclusive))
+            """)
+    List<StockMovement> locationBalanceMovements(Long locationId, Long productId, LocalDate through,
+                                                 LocalDateTime endExclusive);
+
+    @Query("""
             select m from StockMovement m left join fetch m.supplier
             where m.product.id = :productId and m.type = com.smartstock.model.MovementType.STOCK_IN
               and m.purchaseCostPerKg > 0

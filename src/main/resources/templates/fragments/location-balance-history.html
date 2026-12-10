@@ -1,0 +1,77 @@
+<section xmlns:th="http://www.thymeleaf.org" th:fragment="history" id="balance-history"
+         data-balance-pager aria-labelledby="balance-history-heading">
+    <h3 id="balance-history-heading" th:text="|${historyLocation.name} · Balance history|"></h3>
+    <form class="ss-filter-row" th:action="@{/locations} + '#balance-history'" method="get" data-history-filters>
+        <input type="hidden" name="history" th:value="${historyLocation.id}">
+        <label>Quick range
+            <select name="range">
+                <option value="last7" th:selected="${historyRange == 'last7'}">Last 7 days</option>
+                <option value="last30" th:selected="${historyRange == 'last30'}">Last 30 days</option>
+                <option value="month" th:selected="${historyRange == 'month'}">This month</option>
+                <option value="custom" th:selected="${historyRange == 'custom'}">Custom dates</option>
+            </select>
+        </label>
+        <div class="ss-filter-row location-history-dates" th:hidden="${historyRange != 'custom'}">
+            <label>From
+                <input type="date" name="from" th:value="${historyFrom}" th:disabled="${historyRange != 'custom'}" required>
+            </label>
+            <label>To
+                <input type="date" name="to" th:value="${historyTo}" th:disabled="${historyRange != 'custom'}" required>
+            </label>
+        </div>
+        <label>Product
+            <select name="productId">
+                <option value="">All products</option>
+                <option th:each="product : ${historyProducts}" th:value="${product.id}"
+                        th:selected="${product.id == historyProductId}" th:text="${product.name}"></option>
+            </select>
+        </label>
+        <div class="ss-filter-actions">
+            <button type="submit" class="btn btn-primary">View</button>
+            <a class="button ghost" th:href="@{/locations/{id}/balance-history(id=${historyLocation.id},from=${historyFrom},to=${historyTo},productId=${historyProductId},format='csv')}">Export</a>
+        </div>
+    </form>
+
+    <div class="ss-trend-chart trend-chart" data-location-trend></div>
+    <p class="ss-list-secondary">Stock in includes transfers received. Counts that differ from the movement balance are flagged.</p>
+
+    <div class="ss-table-scroll" tabindex="0" role="region" aria-label="Daily balances">
+        <table class="ss-list-table location-history-table" data-no-paginate>
+            <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col" class="ss-list-number">Opening balance (kg)</th>
+                    <th scope="col" class="ss-list-number">Stock in (kg)</th>
+                    <th scope="col" class="ss-list-number">Sold (kg)</th>
+                    <th scope="col" class="ss-list-number">Other out (kg)</th>
+                    <th scope="col" class="ss-list-number">Closing balance (kg)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="day : ${historyDays}" data-balance-row
+                    th:attr="data-closing=${day.closing},data-tick=${#temporals.format(day.date, 'd MMM')}">
+                    <td class="balance-date" th:text="${#temporals.format(day.date, 'd MMM yyyy')}"></td>
+                    <td class="ss-list-number" th:text="${#numbers.formatDecimal(day.opening, 1, 'COMMA', 3, 'POINT')}"></td>
+                    <td class="ss-list-number" th:text="${#numbers.formatDecimal(day.stockIn, 1, 'COMMA', 3, 'POINT')}"></td>
+                    <td class="ss-list-number" th:text="${#numbers.formatDecimal(day.sold, 1, 'COMMA', 3, 'POINT')}"></td>
+                    <td class="ss-list-number" th:text="${#numbers.formatDecimal(day.otherOut, 1, 'COMMA', 3, 'POINT')}"></td>
+                    <td class="ss-list-number">
+                        <span th:text="${#numbers.formatDecimal(day.closing, 1, 'COMMA', 3, 'POINT')}"></span>
+                        <small class="ss-list-secondary location-mismatch" th:if="${day.snapshotMismatch}">Count differs</small>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav class="ss-list-footer" data-pages aria-label="Balance history pages" hidden>
+        <span data-page-info aria-live="polite"></span>
+        <div class="ss-list-footer-controls ss-list-pages">
+            <label>Rows per page
+                <select data-page-size><option>10</option><option>25</option><option>50</option></select>
+            </label>
+            <button type="button" class="page-button" data-previous>Previous</button>
+            <div class="ss-list-pages" data-page-numbers></div>
+            <button type="button" class="page-button" data-next>Next</button>
+        </div>
+    </nav>
+</section>

@@ -1,107 +1,13 @@
 
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html data-theme="light" lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SmartStock | Stock Locations</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="stylesheet" th:href="@{/css/locations.css}">
-    <link rel="stylesheet" th:href="@{/css/theme.css}">
-    <script th:src="@{/js/theme.js}"></script>
+    <link rel="stylesheet" th:href="@{/css/locations.css(v=2)}">
 
-    <style>
-        /* Location Inventory Balances pagination */
-
-        #location-balances-section {
-            scroll-margin-top: 95px;
-        }
-
-        .balance-pagination {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 16px;
-            padding: 18px 24px;
-            border-top: 1px solid rgba(128, 143, 156, 0.2);
-        }
-
-        .balance-pagination[hidden] {
-            display: none;
-        }
-
-        .balance-page-info {
-            font-size: 13px;
-            color: inherit;
-            opacity: 0.75;
-        }
-
-        .balance-pagination-controls {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-
-        .balance-page-numbers {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .balance-page-btn {
-            min-width: 35px;
-            height: 35px;
-            padding: 0 11px;
-            border: 1px solid rgba(128, 143, 156, 0.3);
-            border-radius: 8px;
-            background: transparent;
-            color: inherit;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.15s ease;
-        }
-
-        .balance-page-btn:hover:not(:disabled) {
-            background: rgba(20, 169, 151, 0.1);
-            border-color: #14a997;
-        }
-
-        .balance-page-btn.active {
-            background: #14a997;
-            color: #ffffff;
-            border-color: #14a997;
-        }
-
-        .balance-page-btn:disabled {
-            opacity: 0.35;
-            cursor: not-allowed;
-        }
-
-        .balance-page-btn:focus-visible {
-            outline: 2px solid #14a997;
-            outline-offset: 2px;
-        }
-
-        .balance-page-dots {
-            padding: 0 4px;
-            opacity: 0.6;
-        }
-
-        @media (max-width: 600px) {
-            .balance-pagination {
-                justify-content: center;
-                text-align: center;
-            }
-
-            .balance-pagination-controls {
-                justify-content: center;
-            }
-        }
-    </style>
-    <link rel="stylesheet" th:href="@{/css/gentelella-dark.css(v=2)}">
     <link rel="stylesheet" th:href="@{/css/locations-contrast-v1.css(v=20261123)}">
 </head>
 <body>
@@ -137,6 +43,33 @@
     <p class="notice-msg"
        th:if="${success}"
        th:text="${success}"></p>
+
+    <section class="location-today" aria-labelledby="location-today-heading">
+        <h3 id="location-today-heading">Today's balance</h3>
+        <div class="ss-plain-stats location-stats">
+            <div th:each="stat : ${locationStats}">
+                <dl>
+                    <dt th:text="${stat.location.name}"></dt>
+                    <dd th:text="|${#numbers.formatDecimal(stat.total, 1, 'COMMA', 3, 'POINT')} kg|"></dd>
+                </dl>
+                <p class="ss-list-secondary" th:text="|As of ${balanceTime} today · Asia/Manila|"></p>
+                <details class="ss-disclosure">
+                    <summary>Product balances</summary>
+                    <dl class="location-product-balances">
+                        <div th:each="item : ${stat.products}">
+                            <dt th:text="${item.productName}"></dt>
+                            <dd th:text="|${#numbers.formatDecimal(item.stockKg, 1, 'COMMA', 3, 'POINT')} kg|"></dd>
+                        </div>
+                    </dl>
+                </details>
+                <a class="ss-text-action" th:href="@{/locations(history=${stat.location.id})} + '#balance-history'">View history</a>
+            </div>
+        </div>
+    </section>
+
+    <th:block th:if="${historyLocation}">
+        <section th:replace="~{fragments/location-balance-history :: history}"></section>
+    </th:block>
 
     <!-- Registered Locations -->
     <div class="panel">
@@ -219,19 +152,18 @@
     </div>
 
     <!-- Location Inventory Balances -->
-    <div class="panel" id="location-balances-section">
+    <div id="location-balances-section" data-balance-pager>
 
-        <div class="panel-head">
-            <h3>Location Inventory Balances</h3>
-
-            <span class="text-muted" style="font-size: 12px;">
-                Current recorded stock for each product
-                at every registered location.
-            </span>
+        <div class="ss-list-heading">
+            <div>
+                <h3>Location Inventory Balances</h3>
+                <p class="ss-list-secondary location-balances-subtitle">Current recorded stock by product and location.</p>
+            </div>
+            <label class="location-empty-toggle"><input type="checkbox" data-show-empty> Show empty balances</label>
         </div>
 
-        <div class="table-wrap">
-            <table>
+        <div class="ss-table-scroll" tabindex="0" role="region" aria-label="Location inventory balances">
+            <table class="ss-list-table" data-no-paginate>
                 <thead>
                     <tr>
                         <th>Location Code</th>
@@ -246,7 +178,8 @@
                 <tbody id="location-balance-rows">
 
                     <tr th:each="balance : ${reconciliation.balances}"
-                        data-balance-row>
+                        data-balance-row th:attr="data-empty=${balance.stockKg.signum() == 0}"
+                        th:hidden="${balance.stockKg.signum() == 0}">
 
                         <td class="text-muted"
                             th:text="${balance.locationCode}"></td>
@@ -263,7 +196,7 @@
                         </td>
                     </tr>
 
-                    <tr th:if="${#lists.isEmpty(reconciliation.balances)}">
+                    <tr data-empty-message th:hidden="${reconciliation.balances.?[stockKg.signum() != 0].size() > 0}">
                         <td colspan="4" class="empty-state">
                             No inventory balances available.
                         </td>
@@ -274,31 +207,31 @@
         </div>
 
         <!-- Pagination -->
-        <nav class="balance-pagination"
+        <nav class="ss-list-footer" data-pages
              id="balance-pagination"
              aria-label="Location inventory pagination"
              hidden>
 
-            <span class="balance-page-info"
+            <span data-page-info
                   id="balance-page-info"
                   aria-live="polite">
             </span>
 
-            <div class="balance-pagination-controls">
+            <div class="ss-list-footer-controls ss-list-pages">
 
                 <button type="button"
-                        class="balance-page-btn"
-                        id="balance-prev">
+                        class="page-button"
+                        id="balance-prev" data-previous>
                     Previous
                 </button>
 
-                <div class="balance-page-numbers"
+                <div class="ss-list-pages" data-page-numbers
                      id="balance-page-numbers">
                 </div>
 
                 <button type="button"
-                        class="balance-page-btn"
-                        id="balance-next">
+                        class="page-button"
+                        id="balance-next" data-next>
                     Next
                 </button>
 
@@ -454,212 +387,8 @@
 
 </main>
 
-<script>
-(function () {
-    "use strict";
-
-    const ROWS_PER_PAGE = 10;
-
-    const rows = Array.from(
-        document.querySelectorAll(
-            "#location-balance-rows tr[data-balance-row]"
-        )
-    );
-
-    const pagination = document.getElementById(
-        "balance-pagination"
-    );
-
-    const pageInfo = document.getElementById(
-        "balance-page-info"
-    );
-
-    const pageNumbers = document.getElementById(
-        "balance-page-numbers"
-    );
-
-    const previousButton = document.getElementById(
-        "balance-prev"
-    );
-
-    const nextButton = document.getElementById(
-        "balance-next"
-    );
-
-    const section = document.getElementById(
-        "location-balances-section"
-    );
-
-    const totalRecords = rows.length;
-
-    const totalPages = Math.ceil(
-        totalRecords / ROWS_PER_PAGE
-    );
-
-    let currentPage = 1;
-
-    if (totalRecords <= ROWS_PER_PAGE) {
-        return;
-    }
-
-    pagination.hidden = false;
-
-    function createPageButton(page) {
-        const button = document.createElement("button");
-
-        button.type = "button";
-        button.className = "balance-page-btn";
-        button.textContent = String(page);
-
-        button.setAttribute(
-            "aria-label",
-            "Go to page " + page
-        );
-
-        if (page === currentPage) {
-            button.classList.add("active");
-            button.setAttribute("aria-current", "page");
-        }
-
-        button.addEventListener("click", function () {
-            goToPage(page);
-        });
-
-        return button;
-    }
-
-    function createEllipsis() {
-        const dots = document.createElement("span");
-
-        dots.className = "balance-page-dots";
-        dots.textContent = "...";
-        dots.setAttribute("aria-hidden", "true");
-
-        return dots;
-    }
-
-    function renderPageNumbers() {
-        pageNumbers.replaceChildren();
-
-        const visiblePages = new Set([
-            1,
-            totalPages,
-            currentPage - 1,
-            currentPage,
-            currentPage + 1
-        ]);
-
-        if (currentPage <= 3) {
-            for (
-                let page = 1;
-                page <= Math.min(4, totalPages);
-                page++
-            ) {
-                visiblePages.add(page);
-            }
-        }
-
-        if (currentPage >= totalPages - 2) {
-            for (
-                let page = Math.max(1, totalPages - 3);
-                page <= totalPages;
-                page++
-            ) {
-                visiblePages.add(page);
-            }
-        }
-
-        const pages = Array.from(visiblePages)
-            .filter(function (page) {
-                return page >= 1 && page <= totalPages;
-            })
-            .sort(function (a, b) {
-                return a - b;
-            });
-
-        let lastPage = 0;
-
-        pages.forEach(function (page) {
-            if (page > lastPage + 1) {
-                pageNumbers.appendChild(createEllipsis());
-            }
-
-            pageNumbers.appendChild(
-                createPageButton(page)
-            );
-
-            lastPage = page;
-        });
-    }
-
-    function renderPage() {
-        const start = (currentPage - 1) * ROWS_PER_PAGE;
-
-        const end = Math.min(
-            start + ROWS_PER_PAGE,
-            totalRecords
-        );
-
-        rows.forEach(function (row, index) {
-            row.style.display =
-                index >= start && index < end
-                    ? ""
-                    : "none";
-        });
-
-        pageInfo.textContent =
-            "Showing " +
-            (start + 1) +
-            "–" +
-            end +
-            " of " +
-            totalRecords +
-            " records";
-
-        previousButton.disabled = currentPage === 1;
-
-        nextButton.disabled =
-            currentPage === totalPages;
-
-        renderPageNumbers();
-    }
-
-    function goToPage(page) {
-        if (
-            page < 1 ||
-            page > totalPages ||
-            page === currentPage
-        ) {
-            return;
-        }
-
-        currentPage = page;
-
-        renderPage();
-
-        section.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    }
-
-    previousButton.addEventListener(
-        "click",
-        function () {
-            goToPage(currentPage - 1);
-        }
-    );
-
-    nextButton.addEventListener(
-        "click",
-        function () {
-            goToPage(currentPage + 1);
-        }
-    );
-
-    renderPage();
-})();
-</script>
+<script th:src="@{/js/trend-chart.js}" defer></script>
+<script th:src="@{/js/location-balances.js}" defer></script>
 
 </body>
 </html>

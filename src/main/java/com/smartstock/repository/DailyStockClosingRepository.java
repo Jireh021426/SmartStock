@@ -9,4 +9,5 @@ public interface DailyStockClosingRepository extends JpaRepository<DailyStockClo
     List<DailyStockClosing> findByBusinessDateOrderByIdDesc(LocalDate businessDate);
     List<DailyStockClosing> findByBusinessDateAndLocationIdAndProductIdOrderByIdDesc(
             LocalDate businessDate, Long locationId, Long productId);
+    List<DailyStockClosing> findByLocationIdAndBusinessDateLessThanEqualOrderByIdAsc(Long locationId, LocalDate through);
 }

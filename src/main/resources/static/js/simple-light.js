@@ -6,6 +6,18 @@ const toggle = shell.querySelector('.ss-menu-toggle');
 const closeDrawer = shell.querySelector('.ss-drawer-close');
 const mobile = window.matchMedia('(max-width: 1099px)');
 
+const profile = shell.querySelector('.topbar-profile');
+if (profile) {
+    document.addEventListener('click', event => {
+        if (profile.open && !profile.contains(event.target)) profile.open = false;
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !profile.open) return;
+        profile.open = false;
+        profile.querySelector('summary').focus();
+    });
+}
+
 const links = Array.from(sidebar.querySelectorAll('nav a'));
 const currentPath = window.location.pathname.replace(/\/$/, '');
 const active = links
