@@ -36,7 +36,8 @@ body :is(button, label, thead th, .button, .btn, .btn-action, .login-google, .li
     letter-spacing: normal;
 }
 
-body :is(p, input, select, textarea, td, tbody th, dt, .metric-label, .panel-meta) {
+body :is(p, small, input, select, textarea, td, tbody th, dt,
+         .metric-label, .panel-meta, .page-sub, .topbar-profile-role) {
     font-weight: var(--ss-regular) !important;
     letter-spacing: normal;
 }
@@ -47,7 +48,7 @@ body :is(table, input[type="number"], .ss-num, .num, .amount, .quantity) {
 
 body :is(.metric-value, .forecast-summary dd, .revenue-total dd, .figures dd, .sumrow-value,
          .tile-value, .donut-center strong, .kpi-value, .stat-value, .dc-kpi h2,
-         .rem-kpi h2, .rem-kpi strong, .receipt-total strong) {
+         .rem-kpi h2, .rem-kpi strong, .receipt-total span:last-child, .sale-total strong) {
     font-weight: var(--ss-bold) !important;
     letter-spacing: var(--ss-value-tracking) !important;
     font-variant-numeric: tabular-nums;

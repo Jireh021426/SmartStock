@@ -136,7 +136,7 @@ public class HttpRoleAuthorizationTest {
 
     @Test
     @Transactional
-    void revenueRangeIncludesFullBoundaryMonthsAndLeavesDailyFiguresOnSelectedDate() throws Exception {
+    void dashboardKpisAndRevenueTrendShareTheFullSelectedMonths() throws Exception {
         var product = new WholeChicken("REVENUE_RANGE", "Revenue range chicken",
                 new BigDecimal("200.00"), new BigDecimal("5.000"));
         product.setCostPerKg(new BigDecimal("150.00"));
@@ -148,12 +148,19 @@ public class HttpRoleAuthorizationTest {
         jdbc.update("update sale set business_date = null, sold_at = ? where id = ?",
                 LocalDate.of(2025, 11, 30).atTime(23, 59), november.getId());
         jdbc.update("update sale set business_date = ? where id = ?", LocalDate.of(2025, 12, 1), december.getId());
+        jdbc.update("insert into expense (category, amount, description, incurred_at) values (?, ?, ?, ?)",
+                "Transport", new BigDecimal("25.00"), "Closing delivery", LocalDate.of(2025, 11, 30).atTime(23, 59));
         entityManager.clear();
 
         var result = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
                         .param("date", "2025-12-01").param("revenueFrom", "2025-09").param("revenueTo", "2025-11"))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("revenue", new BigDecimal("800.00")))
+                .andExpect(model().attribute("revenue", new BigDecimal("1000.00")))
+                .andExpect(model().attribute("collected", new BigDecimal("1000.00")))
+                .andExpect(model().attribute("cost", new BigDecimal("750.00")))
+                .andExpect(model().attribute("gross", new BigDecimal("250.00")))
+                .andExpect(model().attribute("expenses", new BigDecimal("25.00")))
+                .andExpect(model().attribute("estimatedResult", new BigDecimal("225.00")))
                 .andExpect(content().string(containsString("₱1,000.00")))
                 .andExpect(content().string(containsString("data-revenue=\"0.00\"")))
                 .andExpect(content().string(containsString("action=\"/dashboard#revenue-trend\"")))
@@ -184,17 +191,21 @@ public class HttpRoleAuthorizationTest {
             assertEquals(List.of(new RevenueMonth("Nov 25", new BigDecimal("600.00"), "₱600.00")), monthTrend.months());
         }
 
-        var cutoff = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
+        var earlierReportDate = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
                         .param("date", "2025-11-29").param("revenueFrom", "2025-11").param("revenueTo", "2025-12"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("₱0.00")))
-                .andExpect(content().string(containsString("No recorded revenue for the selected months.")))
-                .andExpect(content().string(not(containsString("id=\"trendChart\""))))
-                .andExpect(content().string(not(containsString("₱null"))))
+                .andExpect(model().attribute("revenue", new BigDecimal("1400.00")))
+                .andExpect(content().string(containsString("id=\"trendChart\"")))
                 .andReturn();
-        var emptyTrend = (RevenueTrend) cutoff.getModelAndView().getModel().get("revenueTrend");
-        assertEquals(List.of("Nov 25", "Dec 25"), emptyTrend.months().stream().map(RevenueMonth::label).toList());
-        assertEquals(new BigDecimal("0.00"), emptyTrend.total());
+        var fullTrend = (RevenueTrend) earlierReportDate.getModelAndView().getModel().get("revenueTrend");
+        assertEquals(List.of("Nov 25", "Dec 25"), fullTrend.months().stream().map(RevenueMonth::label).toList());
+        assertEquals(new BigDecimal("1400.00"), fullTrend.total());
+
+        mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
+                        .param("revenueFrom", "2025-08").param("revenueTo", "2025-08"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No recorded revenue for the selected months.")))
+                .andExpect(content().string(not(containsString("id=\"trendChart\""))));
 
         mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
                         .param("revenueFrom", "2025-11").param("revenueTo", "2025-09"))

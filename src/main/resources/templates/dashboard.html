@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" data-theme="light" xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
@@ -8,11 +8,10 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/dashboard.css}">
     <link rel="stylesheet" th:href="@{/css/theme.css}">
-    <script th:src="@{/js/theme.js}"></script>
     <link rel="stylesheet" th:href="@{/css/gentelella-dark.css(v=2)}">
 </head>
 
-<body>
+<body class="dashboard-screen">
 
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
@@ -26,9 +25,7 @@
         <div class="heading-actions no-print">
             <form id="dashboard-dates" th:action="@{/dashboard} + '#revenue-trend'" method="get"
                   th:attr="data-custom-range=${customRevenueRange}">
-                <label>Report date
-                    <input type="date" name="date" th:value="${date}">
-                </label>
+                <input type="hidden" name="date" th:value="${date}">
                 <label>From
                     <input type="month" name="revenueFrom" th:value="${revenueFrom}" placeholder="YYYY-MM" required>
                 </label>
@@ -37,7 +34,6 @@
                 </label>
                 <button class="button" type="submit">View</button>
                 <button class="button ghost" type="button" onclick="window.print()">Export</button>
-                <a class="link" th:if="${customRevenueRange}" th:href="@{/dashboard(date=${date})}">Reset range</a>
             </form>
         </div>
     </div>
@@ -46,41 +42,36 @@
 
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
 
-    <section class="metrics-grid" aria-label="Business performance">
+    <section class="metrics-grid dashboard-grid" aria-label="Business performance">
         <article class="metric-card">
-            <div class="metric-copy"><p class="metric-label">Total sales</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(revenue, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p><p class="metric-note">Including utang</p></div>
+            <div class="metric-copy"><p class="metric-label">Total sales</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(revenue, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p></div>
         </article>
         <article class="metric-card">
-            <div class="metric-copy"><p class="metric-label">Money collected</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(collected, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p><p class="metric-note">Payments received</p></div>
+            <div class="metric-copy"><p class="metric-label">Money collected</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(collected, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p></div>
         </article>
-        <article class="metric-card">
-            <div class="metric-copy"><p class="metric-label">Gross profit</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(gross, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p><p class="metric-note">Before operating costs</p></div>
+        <article class="metric-card metric-card--secondary">
+            <div class="metric-copy"><p class="metric-label">Gross profit</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(gross, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p></div>
         </article>
-        <article class="metric-card">
-            <div class="metric-copy"><p class="metric-label">Cost of goods sold</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(cost, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p><p class="metric-note">Cost of sold stock</p></div>
+        <article class="metric-card metric-card--secondary">
+            <div class="metric-copy"><p class="metric-label">Cost of goods sold</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(cost, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p></div>
         </article>
-        <article class="metric-card">
-            <div class="metric-copy"><p class="metric-label">Operating expenses</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(expenses, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p><p class="metric-note">Recorded for this date</p></div>
+        <article class="metric-card metric-card--secondary">
+            <div class="metric-copy"><p class="metric-label">Operating expenses</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(expenses, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p></div>
         </article>
         <article class="metric-card" th:classappend="${estimatedResult != null and estimatedResult.toString().startsWith('-')} ? 'metric--negative'">
-            <div class="metric-copy"><p class="metric-label">Estimated result</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(estimatedResult, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p><p class="metric-note">Gross profit minus expenses</p></div>
+            <div class="metric-copy"><p class="metric-label">Estimated result</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(estimatedResult, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p></div>
         </article>
     </section>
 
     <section class="panel chart-panel" id="revenue-trend" aria-labelledby="revenue-heading">
         <div class="panel-head">
             <h3 id="revenue-heading">Revenue trend</h3>
-            <span class="panel-meta" th:text="|${revenueTrend.months[0].label} – ${revenueTrend.months[revenueTrend.months.size() - 1].label}|"></span>
+            <span class="panel-meta" th:text="${revenueFrom.equals(revenueTo) ? #temporals.format(revenueFrom, 'MMM yyyy') : #temporals.format(revenueFrom, 'MMM yyyy') + ' – ' + #temporals.format(revenueTo, 'MMM yyyy')}"></span>
         </div>
         <p class="error" th:if="${revenueRangeError}" th:text="${revenueRangeError}" role="alert"></p>
-        <dl class="revenue-total">
-            <dt>Revenue for selected months</dt>
-            <dd th:text="${revenueTrend.formattedTotal}"></dd>
-        </dl>
-        <p class="panel-note" th:text="|Sales recorded through the report date, ${#temporals.format(date, 'd MMM yyyy')}.|"></p>
         <p class="empty-state" th:if="${revenueTrend.months.?[amount.signum() != 0].isEmpty()}">No recorded revenue for the selected months.</p>
         <div id="trendChart" class="trend-chart" th:unless="${revenueTrend.months.?[amount.signum() != 0].isEmpty()}"></div>
-        <details class="forecast-method">
+        <details class="forecast-method dashboard-disclosure dashboard-disclosure--small">
             <summary>Monthly breakdown</summary>
             <div class="table-wrap">
                 <table aria-label="Monthly revenue breakdown">
@@ -91,33 +82,31 @@
                             <td class="num" th:text="${month.formattedAmount}"></td>
                         </tr>
                     </tbody>
+                    <tfoot>
+                        <tr><th scope="row">Total</th><td class="num" th:text="${revenueTrend.formattedTotal}"></td></tr>
+                    </tfoot>
                 </table>
             </div>
+            <a class="link no-print" th:if="${customRevenueRange}" th:href="@{/dashboard(date=${date})}">Reset range</a>
         </details>
     </section>
 
-    <section class="panel forecast-panel" th:if="${forecast != null}" aria-labelledby="forecast-heading">
+    <section class="panel forecast-panel" th:if="${forecast != null}" aria-label="Next 7 days forecast">
         <div class="forecast-header">
-            <div>
-                <h3 id="forecast-heading">Next 7 days forecast</h3>
-            </div>
-            <div class="forecast-period">
-                <strong>
-                    <time th:datetime="${forecast.start}" th:text="${#temporals.format(forecast.start, 'd MMM')}"></time>
-                    –
-                    <time th:datetime="${forecast.end}" th:text="${#temporals.format(forecast.end, 'd MMM yyyy')}"></time>
-                </strong>
-                <span>Cebu time (PHT)</span>
-            </div>
+            <h3 id="forecast-heading">Next 7 days</h3>
+            <p class="forecast-period" title="Cebu time (PHT)">
+                <time th:datetime="${forecast.start}" th:text="${#temporals.format(forecast.start, 'd MMM')}"></time>
+                –
+                <time th:datetime="${forecast.end}" th:text="${#temporals.format(forecast.end, 'd MMM yyyy')}"></time>
+            </p>
         </div>
 
         <div class="forecast-empty" th:if="${#lists.isEmpty(forecast.products)}">
             <strong>No recent sales to forecast</strong>
-            <p>A forecast appears when there are sales in the last 28 completed business days.</p>
         </div>
 
         <div th:unless="${#lists.isEmpty(forecast.products)}">
-            <dl class="forecast-summary">
+            <dl class="forecast-summary dashboard-grid">
                 <div>
                     <dt>Projected sales</dt>
                     <dd th:text="|&#8369;${#numbers.formatDecimal(forecast.projectedSales, 1, 'COMMA', 2, 'POINT')}|"></dd>
@@ -145,7 +134,6 @@
                         <tr th:each="product : ${forecast.products}">
                             <th scope="row">
                                 <strong th:text="${product.productName}"></strong>
-                                <small th:text="${product.sku}"></small>
                             </th>
                             <td class="num" th:text="${product.demandKg}"></td>
                             <td class="num" th:text="${product.stockKg}"></td>
@@ -159,70 +147,31 @@
                     </tbody>
                 </table>
             </div>
-            <details class="forecast-method">
-                <summary>How this forecast is calculated</summary>
-                <p>
-                    The forecast uses average weekly sales from 28 completed business days in Cebu time
-                    (<span th:text="${#temporals.format(forecast.historyStart, 'd MMM')}"></span>
-                    to <span th:text="${#temporals.format(forecast.historyEnd, 'd MMM yyyy')}"></span>).
-                    Shortages compare projected demand with current company stock before future replenishment.
-                    Only products with sales in this period appear.
-                </p>
-            </details>
         </div>
     </section>
 
-    <div class="charts">
-        <div class="panel chart-panel">
-            <div class="panel-head">
-                <h3>Sales by category</h3>
-                <span class="panel-meta">Last 7 days</span>
-            </div>
-            <div class="cat-list" th:if="${!#lists.isEmpty(categorySales)}">
-                <div class="cat-row" th:each="c : ${categorySales}">
-                    <div class="cat-meta">
-                        <span class="cat-name" th:text="${c.name}"></span>
-                        <span class="cat-value">
-                            <span th:text="'₱' + ${c.total}"></span> &middot;
-                            <span th:text="${c.percent} + '%'"></span>
-                        </span>
-                    </div>
-                    <div class="cat-track">
-                        <div class="cat-bar" th:style="'width:' + ${c.percent} + '%'"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="empty-state" th:if="${#lists.isEmpty(categorySales)}">
-                <p>No sales in the last 7 days.</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Detailed breakdown -->
-    <section class="stats triple" aria-label="Breakdowns">
-        <div class="panel">
+    <section class="dashboard-breakdowns dashboard-grid" aria-label="Breakdowns">
+        <div class="dashboard-breakdown">
             <div class="panel-head"><h3>Sales breakdown</h3></div>
-            <div class="mix">
-                <div class="donut" id="salesMix"
-                     th:attr="data-cash=${cashSales},data-gcash=${gcashSales},data-credit=${creditSales}"></div>
-                <dl class="figures">
-                    <div>
-                        <dt><span class="swatch swatch--cash"></span>Cash sales</dt>
-                        <dd th:text="'₱' + ${cashSales}">₱0</dd>
-                    </div>
-                    <div>
-                        <dt><span class="swatch swatch--gcash"></span>GCash sales</dt>
-                        <dd th:text="'₱' + ${gcashSales}">₱0</dd>
-                    </div>
-                    <div>
-                        <dt><span class="swatch swatch--credit"></span>Utang sales</dt>
-                        <dd th:text="'₱' + ${creditSales}">₱0</dd>
-                    </div>
-                </dl>
-            </div>
+            <dl class="figures">
+                <div>
+                    <dt><span class="swatch swatch--cash"></span>Cash sales</dt>
+                    <dd th:text="'₱' + ${cashSales}">₱0</dd>
+                </div>
+                <div>
+                    <dt><span class="swatch swatch--gcash"></span>GCash sales</dt>
+                    <dd th:text="'₱' + ${gcashSales}">₱0</dd>
+                </div>
+                <div>
+                    <dt><span class="swatch swatch--credit"></span>Utang sales</dt>
+                    <dd th:text="'₱' + ${creditSales}">₱0</dd>
+                </div>
+            </dl>
+            <div class="donut" id="salesMix" hidden
+                 th:attr="data-cash=${cashSales},data-gcash=${gcashSales},data-credit=${creditSales}"></div>
         </div>
 
-        <div class="panel">
+        <div class="dashboard-breakdown">
             <div class="panel-head"><h3>Collections breakdown</h3></div>
             <dl class="figures">
                 <div>
@@ -234,10 +183,9 @@
                     <dd th:text="'₱' + ${gcashCollected}">₱0</dd>
                 </div>
             </dl>
-            <p class="panel-note">Includes repayments received on this date.</p>
         </div>
 
-        <div class="panel">
+        <div class="dashboard-breakdown">
             <div class="panel-head"><h3>Inventory indicators</h3></div>
             <dl class="figures">
                 <div>
@@ -256,9 +204,58 @@
         </div>
     </section>
 
-    <!-- Expense Form (Admin/Manager only) -->
-    <div class="panel no-print" th:if="${canRecordExpense}">
-        <div class="panel-head"><h3>Record operating expense</h3></div>
+    <details class="dashboard-disclosure">
+        <summary><h3>Sales by category</h3></summary>
+        <div class="cat-list" aria-label="Sales by category in the last 7 days" th:if="${!#lists.isEmpty(categorySales)}">
+            <div class="cat-row" th:each="c : ${categorySales}">
+                <div class="cat-meta">
+                    <span class="cat-name" th:text="${c.name}"></span>
+                    <span class="cat-value">
+                        <span th:text="'₱' + ${c.total}"></span> &middot;
+                        <span th:text="${c.percent} + '%'"></span>
+                    </span>
+                </div>
+                <div class="cat-track">
+                    <div class="cat-bar" th:style="'width:' + ${c.percent} + '%'"></div>
+                </div>
+            </div>
+        </div>
+        <p class="dashboard-empty" th:if="${#lists.isEmpty(categorySales)}">No sales in the last 7 days.</p>
+    </details>
+
+    <section class="dashboard-expenses">
+        <details class="dashboard-disclosure" th:classappend="${canRecordExpense} ? 'has-expense-action'">
+            <summary><h3>Expenses for selected date</h3></summary>
+            <p class="dashboard-empty" th:if="${#lists.isEmpty(dayExpenses)}">No expenses recorded for this date</p>
+            <div class="table-wrap" th:unless="${#lists.isEmpty(dayExpenses)}">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th class="num">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="e : ${dayExpenses}">
+                            <td th:text="${#temporals.format(e.incurredAt, 'HH:mm')}"></td>
+                            <td th:text="${e.category}"></td>
+                            <td th:text="${e.description}"></td>
+                            <td class="num" th:text="'₱' + ${e.amount}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </details>
+        <button class="button ghost expense-trigger no-print" type="button" th:if="${canRecordExpense}"
+                aria-haspopup="dialog" aria-controls="expense-dialog"
+                onclick="document.getElementById('expense-dialog').showModal()">+ Add expense</button>
+    </section>
+
+    <dialog class="expense-dialog no-print" id="expense-dialog" th:if="${canRecordExpense}"
+            aria-labelledby="expense-dialog-heading">
+        <h3 id="expense-dialog-heading">Record operating expense</h3>
         <form class="expense-form" th:action="@{/expenses}" method="post">
             <label>
                 Category
@@ -278,40 +275,15 @@
                 Description
                 <input name="description" maxlength="255" required>
             </label>
-            <button class="button" type="submit">Record</button>
+            <div class="expense-dialog-actions">
+                <button class="button" type="submit">Record</button>
+                <button class="link" type="button" onclick="this.closest('dialog').close()">Cancel</button>
+            </div>
         </form>
-    </div>
-
-    <!-- Expense history -->
-    <div class="panel">
-        <div class="panel-head"><h3>Expenses for selected date</h3></div>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Time</th>
-                        <th>Category</th>
-                        <th>Description</th>
-                        <th class="num">Amount</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="e : ${dayExpenses}">
-                        <td th:text="${#temporals.format(e.incurredAt, 'HH:mm')}"></td>
-                        <td th:text="${e.category}"></td>
-                        <td th:text="${e.description}"></td>
-                        <td class="num" th:text="'₱' + ${e.amount}"></td>
-                    </tr>
-                    <tr th:if="${#lists.isEmpty(dayExpenses)}">
-                        <td class="empty-row" colspan="4">No expenses recorded for this date.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
+    </dialog>
 
     <!-- Accounting disclaimer -->
-    <details class="accounting-note">
+    <details class="accounting-note dashboard-disclosure dashboard-disclosure--small">
         <summary>How these figures are calculated</summary>
         <ul>
             <li>Cost is the product's cost per kg at the moment of each sale.</li>
@@ -333,31 +305,30 @@
         var gcash = parseFloat(el.dataset.gcash) || 0;
         var credit = parseFloat(el.dataset.credit) || 0;
         var total = cash + gcash + credit;
+        if (total <= 0) return;
+
         var parts = Array.of([cash, 'cash'], [gcash, 'gcash'], [credit, 'credit']);
 
         var svg = '<svg viewBox="0 0 42 42" role="img" aria-label="Share of sales by payment type">'
             + '<circle class="donut-ring" cx="21" cy="21" r="15.915"/>';
 
         var offset = 25;
-        var paid = 0;
-
-        if (total > 0) {
-            parts.forEach(function (p) {
-                var pct = p[0] / total * 100;
-                if (pct <= 0) return;
-                svg += '<circle class="donut-seg donut-seg--' + p[1] + '" cx="21" cy="21" r="15.915"'
-                    + ' stroke-dasharray="' + pct + ' ' + (100 - pct) + '"'
-                    + ' stroke-dashoffset="' + offset + '"/>';
-                offset -= pct;
-            });
-            paid = Math.round((cash + gcash) / total * 100);
-        }
+        parts.forEach(function (p) {
+            var pct = p[0] / total * 100;
+            if (pct <= 0) return;
+            svg += '<circle class="donut-seg donut-seg--' + p[1] + '" cx="21" cy="21" r="15.915"'
+                + ' stroke-dasharray="' + pct + ' ' + (100 - pct) + '"'
+                + ' stroke-dashoffset="' + offset + '"/>';
+            offset -= pct;
+        });
+        var paid = Math.round((cash + gcash) / total * 100);
 
         svg += '</svg>'
-            + '<div class="donut-center"><strong>' + (total > 0 ? paid + '%' : '–') + '</strong>'
+            + '<div class="donut-center"><strong>' + paid + '%' + '</strong>'
             + '<span>paid at sale</span></div>';
 
         el.innerHTML = svg;
+        el.hidden = false;
     })();
 </script>
 

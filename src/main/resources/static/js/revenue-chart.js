@@ -89,11 +89,12 @@
             ${points.map((point, index) => {
                 const label = index === points.length - 1 || index % labelInterval === 0
                     && index + labelInterval <= points.length - 1;
-                return `<circle class="dot" cx="${point.x}" cy="${point.y}" r="4"><title></title></circle>
+                const marker = index === points.length - 1 ? 'dot' : 'trend-hit-area';
+                return `<circle class="${marker}" cx="${point.x}" cy="${point.y}" r="4"><title></title></circle>
                     ${label ? `<text class="month-label" data-index="${index}" x="${point.x}" y="${height - 8}" text-anchor="middle"></text>` : ''}`;
             }).join('')}
         </svg>`;
-        chart.querySelectorAll('.dot title').forEach((title, index) => {
+        chart.querySelectorAll('circle title').forEach((title, index) => {
             title.textContent = points[index].label + ': ' + points[index].formatted;
         });
         chart.querySelectorAll('.month-label').forEach(label => {
