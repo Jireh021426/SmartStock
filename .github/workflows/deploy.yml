@@ -1,0 +1,89 @@
+name: Deploy SmartStock to DCISM
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Deploy after tests and SSH preflight pass'
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  test:
+    if: github.repository == 'Jireh021426/SmartStock' && github.ref == 'refs/heads/frontend-professor-demo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Run the full Maven test suite
+        run: bash mvnw --batch-mode --no-transfer-progress clean verify
+
+  deploy:
+    if: github.repository == 'Jireh021426/SmartStock' && github.ref == 'refs/heads/frontend-professor-demo'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: dcism-production
+    concurrency:
+      group: smartstock-dcism-production
+      cancel-in-progress: false
+    steps:
+      - name: Check SSH connectivity and optionally deploy
+        shell: bash
+        env:
+          DCISM_HOST: ${{ secrets.DCISM_HOST }}
+          DCISM_PORT: ${{ secrets.DCISM_PORT }}
+          DCISM_USERNAME: ${{ secrets.DCISM_USERNAME }}
+          DCISM_SSH_KEY: ${{ secrets.DCISM_SSH_KEY }}
+          DCISM_KNOWN_HOSTS: ${{ secrets.DCISM_KNOWN_HOSTS }}
+          DEPLOY: ${{ github.event_name == 'push' || inputs.deploy }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${DCISM_SSH_KEY:?Missing DCISM_SSH_KEY}"
+          : "${DCISM_KNOWN_HOSTS:?Missing DCISM_KNOWN_HOSTS}"
+          if [[ "$DCISM_HOST" != ver.dcism.org || "$DCISM_PORT" != 22072 ||
+                "$DCISM_USERNAME" != s23102230 ]]; then
+            echo "::error::The DCISM connection settings are missing or unexpected."
+            exit 1
+          fi
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          ssh_dir=$(mktemp -d "${RUNNER_TEMP}/smartstock-ssh.XXXXXX")
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "${DCISM_SSH_KEY//$'\r'/}" > "$ssh_dir/key"
+          printf '%s\n' "${DCISM_KNOWN_HOSTS//$'\r'/}" > "$ssh_dir/known_hosts"
+          unset DCISM_SSH_KEY DCISM_KNOWN_HOSTS
+          ssh-keygen -F "[$DCISM_HOST]:$DCISM_PORT" -f "$ssh_dir/known_hosts" >/dev/null
+          ssh_options=(-F /dev/null -T -n -p "$DCISM_PORT" -i "$ssh_dir/key"
+            -o BatchMode=yes -o IdentitiesOnly=yes -o PreferredAuthentications=publickey
+            -o StrictHostKeyChecking=yes -o UpdateHostKeys=no
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" -o GlobalKnownHostsFile=/dev/null
+            -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
+          if ! ssh "${ssh_options[@]}" "$DCISM_USERNAME@$DCISM_HOST" check >"$ssh_dir/check.log" 2>&1; then
+            echo "::error::SSH or server preflight failed. Verify the pinned host key, runner access, and private DCISM preflight logs."
+            exit 1
+          fi
+          echo "SSH and server preflight passed."
+          if [[ "$DEPLOY" == true ]]; then
+            status=0
+            ssh "${ssh_options[@]}" "$DCISM_USERNAME@$DCISM_HOST" "deploy $GITHUB_SHA" >"$ssh_dir/deploy.log" 2>&1 || status=$?
+            case "$status" in
+              0) echo "Server deployment completed." ;;
+              3) echo "::notice::Deployment skipped because the tested commit is no longer the branch tip." ;;
+              *)
+                echo "::error::Deployment failed or SSH disconnected. Check the private DCISM deployment logs and recovery journal."
+                exit 1
+                ;;
+            esac
+          fi
