@@ -4,6 +4,8 @@ package com.smartstock.controller;
 import com.smartstock.config.NavigationModelAdvice.NavigationPermissions;
 import com.smartstock.service.DashboardForecastService;
 import com.smartstock.service.ReportService;
+import com.smartstock.model.CustomerType;
+import com.smartstock.repository.CustomerRepository;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -31,10 +33,12 @@ public class ReportController {
 
     private final ReportService reports;
     private final DashboardForecastService forecasts;
+    private final CustomerRepository customers;
 
-    public ReportController(ReportService reports, DashboardForecastService forecasts) {
+    public ReportController(ReportService reports, DashboardForecastService forecasts, CustomerRepository customers) {
         this.reports = reports;
         this.forecasts = forecasts;
+        this.customers = customers;
     }
 
     @GetMapping({"/", "/dashboard"})
@@ -44,10 +48,12 @@ public class ReportController {
             LocalDate date,
             @RequestParam(name = "revenueFrom", required = false) String revenueFrom,
             @RequestParam(name = "revenueTo", required = false) String revenueTo,
+            @RequestParam(defaultValue = "") String preset,
             @ModelAttribute("nav") NavigationPermissions permissions,
             Model model,
             HttpSession session) {
 
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Manila"));
         LocalDate selectedDate = date;
 
         if (selectedDate != null) {
@@ -68,14 +74,14 @@ public class ReportController {
             if (savedDate instanceof LocalDate) {
                 selectedDate = (LocalDate) savedDate;
             } else {
-                selectedDate = LocalDate.now(ZoneId.of("Asia/Manila"));
+                selectedDate = today;
             }
         }
 
         YearMonth lastMonth = YearMonth.from(selectedDate);
         YearMonth firstMonth = lastMonth.minusMonths(5);
         boolean customRevenueRange = false;
-        if (revenueFrom != null || revenueTo != null) {
+        if (preset.isEmpty() && (revenueFrom != null || revenueTo != null)) {
             try {
                 YearMonth requestedFirst = parseRevenueMonth(revenueFrom);
                 YearMonth requestedLast = parseRevenueMonth(revenueTo);
@@ -92,7 +98,30 @@ public class ReportController {
             }
         }
 
-        model.addAllAttributes(reports.monthly(selectedDate, firstMonth, lastMonth));
+        LocalDate presetStart = switch (preset) {
+            case "month" -> today.withDayOfMonth(1);
+            case "last30" -> today.minusDays(29);
+            case "quarter" -> today.withMonth((today.getMonthValue() - 1) / 3 * 3 + 1).withDayOfMonth(1);
+            case "ytd" -> today.withDayOfYear(1);
+            default -> null;
+        };
+        LocalDate periodStart = presetStart == null ? firstMonth.atDay(1) : presetStart;
+        LocalDate periodEnd = presetStart == null ? lastMonth.plusMonths(1).atDay(1) : today.plusDays(1);
+        if (presetStart != null) {
+            firstMonth = YearMonth.from(periodStart);
+            lastMonth = YearMonth.from(today);
+            customRevenueRange = true;
+        }
+        model.addAllAttributes(reports.dashboard(selectedDate, periodStart, periodEnd));
+        model.addAttribute("periodStart", periodStart);
+        model.addAttribute("periodLastDay", periodEnd.minusDays(1));
+        model.addAttribute("preset", presetStart == null ? "" : preset);
+        var currentMonth = YearMonth.from(today);
+        model.addAttribute("incompleteMonthIndex", today.isBefore(currentMonth.atEndOfMonth())
+                && !currentMonth.isBefore(firstMonth) && !currentMonth.isAfter(lastMonth)
+                ? ChronoUnit.MONTHS.between(firstMonth, currentMonth) : -1);
+        model.addAttribute("outstandingUtangCount",
+                customers.countByCustomerTypeAndBalanceGreaterThan(CustomerType.RETAIL, BigDecimal.ZERO));
         model.addAttribute("revenueFrom", firstMonth);
         model.addAttribute("revenueTo", lastMonth);
         model.addAttribute("customRevenueRange", customRevenueRange);

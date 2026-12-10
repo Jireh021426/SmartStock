@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -128,7 +129,45 @@ public class ReportService {
         return report(date, firstMonth.atDay(1), lastMonth.plusMonths(1).atDay(1));
     }
 
+    @Transactional(readOnly = true)
+    public Map<String, Object> dashboard(LocalDate date, LocalDate start, LocalDate end) {
+        var inventoryLosses = inventoryLosses();
+        var current = financials(start, end, inventoryLosses);
+        long duration = ChronoUnit.DAYS.between(start, end);
+        var previous = financials(start.minusDays(duration), start, inventoryLosses);
+        addDetails(date, current);
+        current.put("dashboardKpis", List.of(
+                kpi("Total sales", "revenue", current, previous, false, false),
+                kpi("Money collected", "collected", current, previous, false, false),
+                kpi("Gross profit", "gross", current, previous, false, false),
+                kpi("Cost of goods sold", "cost", current, previous, true, false),
+                kpi("Operating expenses", "expenses", current, previous, true, false),
+                kpi("Estimated result", "estimatedResult", current, previous, true, true)));
+        return current;
+    }
+
+    private static Kpi kpi(String label, String key, Map<String, Object> current, Map<String, Object> previous,
+                           boolean secondary, boolean result) {
+        var amount = (BigDecimal) current.get(key);
+        var baseline = (BigDecimal) previous.get(key);
+        BigDecimal change = baseline.signum() == 0 ? null
+                : amount.subtract(baseline).movePointRight(2).divide(baseline.abs(), 1, RoundingMode.HALF_UP);
+        return new Kpi(label, amount, change, secondary, result);
+    }
+
+    public record Kpi(String label, BigDecimal amount, BigDecimal change, boolean secondary, boolean result) {}
+
+    private List<StockMovement> inventoryLosses() {
+        return movements.findAllByOrderByRecordedAtDescIdDesc().stream().filter(this::isInventoryLoss).toList();
+    }
+
     private Map<String, Object> report(LocalDate date, LocalDate startDate, LocalDate endDate) {
+        var report = financials(startDate, endDate, inventoryLosses());
+        addDetails(date, report);
+        return report;
+    }
+
+    private Map<String, Object> financials(LocalDate startDate, LocalDate endDate, List<StockMovement> inventoryLosses) {
         var start = startDate.atStartOfDay();
         var end = endDate.atStartOfDay();
 
@@ -142,8 +181,7 @@ public class ReportService {
         var reportExpenses = expenses
                 .findByIncurredAtGreaterThanEqualAndIncurredAtLessThanOrderByIncurredAtDesc(start, end);
 
-        var lossMovements = movements.findAllByOrderByRecordedAtDescIdDesc().stream()
-                .filter(this::isInventoryLoss)
+        var lossMovements = inventoryLosses.stream()
                 .filter(movement -> !movement.getBusinessDate().isBefore(startDate)
                         && movement.getBusinessDate().isBefore(endDate))
                 .toList();
@@ -222,12 +260,45 @@ public class ReportService {
                 gross.subtract(expenseTotal)
                         .subtract(estimatedLossCost);
 
+        Map<String, Object> m =
+                new LinkedHashMap<>();
+
+        m.put("revenue", revenue);
+        m.put("cost", cost);
+        m.put("gross", gross);
+
+        m.put("cashSales", cashSales);
+        m.put("gcashSales", gcashSales);
+        m.put("creditSales", creditSales);
+
+        m.put(
+                "cashCollected",
+                cashSales.add(cashRepay));
+
+        m.put(
+                "gcashCollected",
+                gcashSales.add(gcashRepay));
+
+        m.put("collected", collected);
+        m.put("expenses", expenseTotal);
+
+        m.put("lossKg", lossKg);
+        m.put("estimatedLossCost", estimatedLossCost);
+
+        m.put("estimatedResult", estimatedResult);
+        m.put("reportExpenses", reportExpenses);
+        m.put("revenueTrend", revenueTrend);
+        m.put("hasSales", !reportSales.isEmpty());
+        return m;
+    }
+
+    private void addDetails(LocalDate date, Map<String, Object> m) {
+        var catalog = products.findAll();
         // NOTE:
         // This is the CURRENT inventory value, not the
         // historical closing inventory value for 'date'.
         BigDecimal stockCostValue = sum(
-                products.findAll()
-                        .stream()
+                catalog.stream()
                         .map(Product::getStockCostValue)
                         .toList());
 
@@ -291,44 +362,11 @@ public class ReportService {
                         })
                         .toList();
 
-        Map<String, Object> m =
-                new LinkedHashMap<>();
-
         m.put("date", date);
-
-        m.put("revenue", revenue);
-        m.put("cost", cost);
-        m.put("gross", gross);
-
-        m.put("cashSales", cashSales);
-        m.put("gcashSales", gcashSales);
-        m.put("creditSales", creditSales);
-
-        m.put(
-                "cashCollected",
-                cashSales.add(cashRepay));
-
-        m.put(
-                "gcashCollected",
-                gcashSales.add(gcashRepay));
-
-        m.put("collected", collected);
-        m.put("expenses", expenseTotal);
-
-        m.put("lossKg", lossKg);
-        m.put("estimatedLossCost", estimatedLossCost);
-
-        m.put("estimatedResult", estimatedResult);
         m.put("stockCostValue", stockCostValue);
-
-        m.put("reportExpenses", reportExpenses);
-
-        // Chart data
-        m.put("revenueTrend", revenueTrend);
+        m.put("lowStockCount", catalog.stream().filter(Product::isLowStock).count());
         m.put("categorySales", categorySales);
         m.put("categoryTotal", categoryTotal);
-
-        return m;
     }
 
     private List<Sale> salesInRange(LocalDate start, LocalDate end) {

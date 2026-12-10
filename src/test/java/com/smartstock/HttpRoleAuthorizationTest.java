@@ -1,6 +1,8 @@
 
 package com.smartstock;
 
+import com.smartstock.model.CreditPayment;
+import com.smartstock.model.Customer;
 import com.smartstock.model.PaymentMethod;
 import com.smartstock.model.Sale;
 import com.smartstock.model.WholeChicken;
@@ -143,11 +145,20 @@ public class HttpRoleAuthorizationTest {
         products.saveAndFlush(product);
         var september = sales.saveAndFlush(new Sale(product, null, new BigDecimal("2.000"), PaymentMethod.CASH));
         var november = sales.saveAndFlush(new Sale(product, null, new BigDecimal("3.000"), PaymentMethod.GCASH));
-        var december = sales.saveAndFlush(new Sale(product, null, new BigDecimal("4.000"), PaymentMethod.CASH));
+        var customer = new Customer("Dashboard range customer", "dashboard-range");
+        entityManager.persist(customer);
+        var december = sales.saveAndFlush(new Sale(product, customer, new BigDecimal("4.000"), PaymentMethod.CREDIT));
+        var january = sales.saveAndFlush(new Sale(product, null, new BigDecimal("1.000"), PaymentMethod.CASH));
+        var repayment = new CreditPayment(customer, new BigDecimal("100.00"), PaymentMethod.CASH);
+        entityManager.persist(repayment);
         jdbc.update("update sale set business_date = ? where id = ?", LocalDate.of(2025, 9, 1), september.getId());
         jdbc.update("update sale set business_date = null, sold_at = ? where id = ?",
                 LocalDate.of(2025, 11, 30).atTime(23, 59), november.getId());
-        jdbc.update("update sale set business_date = ? where id = ?", LocalDate.of(2025, 12, 1), december.getId());
+        jdbc.update("update sale set business_date = ? where id = ?", LocalDate.of(2025, 12, 31), december.getId());
+        jdbc.update("update sale set business_date = null, sold_at = ? where id = ?",
+                LocalDate.of(2026, 1, 1).atStartOfDay(), january.getId());
+        jdbc.update("update credit_payment set business_date = null, paid_at = ? where id = ?",
+                LocalDate.of(2025, 12, 31).atTime(23, 59), repayment.getId());
         jdbc.update("insert into expense (category, amount, description, incurred_at) values (?, ?, ?, ?)",
                 "Transport", new BigDecimal("25.00"), "Closing delivery", LocalDate.of(2025, 11, 30).atTime(23, 59));
         entityManager.clear();
@@ -195,6 +206,8 @@ public class HttpRoleAuthorizationTest {
                         .param("date", "2025-11-29").param("revenueFrom", "2025-11").param("revenueTo", "2025-12"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("revenue", new BigDecimal("1400.00")))
+                .andExpect(model().attribute("collected", new BigDecimal("700.00")))
+                .andExpect(model().attribute("creditSales", new BigDecimal("800.00")))
                 .andExpect(content().string(containsString("id=\"trendChart\"")))
                 .andReturn();
         var fullTrend = (RevenueTrend) earlierReportDate.getModelAndView().getModel().get("revenueTrend");

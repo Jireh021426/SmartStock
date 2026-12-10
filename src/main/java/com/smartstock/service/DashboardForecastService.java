@@ -55,5 +55,15 @@ public class DashboardForecastService {
                            List<ProductForecast> products) {}
 
     public record ProductForecast(String productName, String sku, BigDecimal stockKg,
-                                  BigDecimal demandKg, BigDecimal shortfallKg) {}
+                                  BigDecimal demandKg, BigDecimal shortfallKg) {
+        public BigDecimal daysOfStock() {
+            return demandKg.signum() == 0 ? null
+                    : stockKg.multiply(BigDecimal.valueOf(FORECAST_DAYS)).divide(demandKg, 1, RoundingMode.HALF_UP);
+        }
+
+        public boolean possibleOverstock() {
+            return demandKg.signum() > 0
+                    && stockKg.multiply(BigDecimal.valueOf(FORECAST_DAYS)).compareTo(demandKg.multiply(BigDecimal.valueOf(30))) > 0;
+        }
+    }
 }
