@@ -971,6 +971,16 @@ details[open] > summary > .ss-chevron { transform: rotate(45deg); }
 }
 .ss-list-pages .page-button:is(:hover, [aria-current="page"]) { color: #004eab; }
 .ss-list-pages .page-button[aria-current="page"] { border-color: #004eab; }
+.ss-trend-chart { width: 100%; height: 240px; }
+.ss-trend-chart svg { display: block; width: 100%; height: 100%; }
+.ss-trend-chart .grid { stroke: var(--line); }
+.ss-trend-chart text { fill: var(--muted); font-size: 12px; }
+.ss-trend-chart .line { fill: none; stroke: url(#trendStroke); stroke-width: 3; stroke-linecap: round; }
+.ss-trend-chart .dot { fill: white; stroke: #0050ab; stroke-width: 2.5; }
+.ss-trend-chart .trend-hit-area { fill: transparent; }
+.ss-trend-chart .trend-hover { pointer-events: none; }
+.ss-trend-chart .trend-hover rect { fill: white; stroke: #e3e9f1; }
+.ss-trend-chart .trend-hover text { fill: #12213f; }
 @media (max-width: 700px) {
     .ss-plain-stats--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
