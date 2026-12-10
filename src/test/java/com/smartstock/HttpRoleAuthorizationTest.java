@@ -10,7 +10,7 @@ import com.smartstock.repository.ProductRepository;
 import com.smartstock.repository.SaleRepository;
 import com.smartstock.service.DashboardForecastService.Forecast;
 import com.smartstock.service.LegacyInventoryMigration;
-import com.smartstock.service.ReportService.RevenueMonth;
+import com.smartstock.service.ReportService.RevenuePoint;
 import com.smartstock.service.ReportService.RevenueTrend;
 import com.smartstock.service.ReportService.Kpi;
 
@@ -176,20 +176,20 @@ public class HttpRoleAuthorizationTest {
                 .andExpect(model().attribute("estimatedResult", new BigDecimal("225.00")))
                 .andExpect(content().string(containsString("₱1,000.00")))
                 .andExpect(content().string(containsString("data-revenue=\"0.00\"")))
-                .andExpect(content().string(containsString("action=\"/dashboard#revenue-trend\"")))
+                .andExpect(content().string(containsString("action=\"/dashboard\"")))
                 .andReturn();
         var trend = (RevenueTrend) result.getModelAndView().getModel().get("revenueTrend");
-        assertEquals(List.of("Sep 25", "Oct 25", "Nov 25"), trend.months().stream().map(RevenueMonth::label).toList());
+        assertEquals(List.of("Sep 25", "Oct 25", "Nov 25"), trend.points().stream().map(RevenuePoint::label).toList());
         assertEquals(List.of(new BigDecimal("400.00"), new BigDecimal("0.00"), new BigDecimal("600.00")),
-                trend.months().stream().map(RevenueMonth::amount).toList());
-        assertEquals(trend.months().stream().map(RevenueMonth::amount).reduce(BigDecimal.ZERO, BigDecimal::add),
+                trend.points().stream().map(RevenuePoint::amount).toList());
+        assertEquals(trend.points().stream().map(RevenuePoint::amount).reduce(BigDecimal.ZERO, BigDecimal::add),
                 trend.total());
 
         var octoberThroughDecember = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
                         .param("date", "2025-12-01").param("revenueFrom", "2025-10").param("revenueTo", "2025-12"))
                 .andExpect(status().isOk()).andReturn();
         var quarter = (RevenueTrend) octoberThroughDecember.getModelAndView().getModel().get("revenueTrend");
-        assertEquals(List.of("Oct 25", "Nov 25", "Dec 25"), quarter.months().stream().map(RevenueMonth::label).toList());
+        assertEquals(List.of("Oct 25", "Nov 25", "Dec 25"), quarter.points().stream().map(RevenuePoint::label).toList());
         assertEquals(new BigDecimal("1400.00"), quarter.total());
 
         var session = (MockHttpSession) result.getRequest().getSession(false);
@@ -197,11 +197,14 @@ public class HttpRoleAuthorizationTest {
         for (int attempt = 0; attempt < 2; attempt++) {
             var single = mvc.perform(get(singleMonth).session(session).with(user("admin").roles("ADMIN")))
                     .andExpect(status().isOk())
-                    .andExpect(content().string(containsString("name=\"revenueFrom\" value=\"2025-11\"")))
-                    .andExpect(content().string(containsString("name=\"revenueTo\" value=\"2025-11\"")))
+                    .andExpect(content().string(containsString("name=\"from\" value=\"2025-11-01\"")))
+                    .andExpect(content().string(containsString("name=\"to\" value=\"2025-11-30\"")))
                     .andReturn();
             var monthTrend = (RevenueTrend) single.getModelAndView().getModel().get("revenueTrend");
-            assertEquals(List.of(new RevenueMonth("Nov 25", new BigDecimal("600.00"), "₱600.00")), monthTrend.months());
+            assertTrue(monthTrend.daily());
+            assertEquals(30, monthTrend.points().size());
+            assertEquals(new RevenuePoint(LocalDate.of(2025, 11, 30), "30 Nov", new BigDecimal("600.00"), "₱600.00"),
+                    monthTrend.points().getLast());
         }
 
         var earlierReportDate = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
@@ -213,7 +216,7 @@ public class HttpRoleAuthorizationTest {
                 .andExpect(content().string(containsString("id=\"trendChart\"")))
                 .andReturn();
         var fullTrend = (RevenueTrend) earlierReportDate.getModelAndView().getModel().get("revenueTrend");
-        assertEquals(List.of("Nov 25", "Dec 25"), fullTrend.months().stream().map(RevenueMonth::label).toList());
+        assertEquals(List.of("Nov 25", "Dec 25"), fullTrend.points().stream().map(RevenuePoint::label).toList());
         assertEquals(new BigDecimal("1400.00"), fullTrend.total());
         var kpis = (List<?>) earlierReportDate.getModelAndView().getModel().get("dashboardKpis");
         assertEquals(new BigDecimal("250.0"), ((Kpi) kpis.getFirst()).change());
@@ -222,14 +225,59 @@ public class HttpRoleAuthorizationTest {
                         .param("revenueFrom", "2025-08").param("revenueTo", "2025-08"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("No sales recorded in this period")))
-                .andExpect(content().string(containsString("No recorded revenue for the selected months.")))
+                .andExpect(content().string(containsString("No recorded revenue for this range.")))
                 .andExpect(content().string(not(containsString("id=\"trendChart\""))));
+
+        var day = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
+                        .param("from", "2025-11-30").param("to", "2025-11-30"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("revenue", new BigDecimal("600.00")))
+                .andExpect(model().attribute("categoryTotal", new BigDecimal("600.00")))
+                .andExpect(model().attribute("expenses", new BigDecimal("25.00")))
+                .andExpect(content().string(containsString("Daily breakdown")))
+                .andReturn();
+        var dailyTrend = (RevenueTrend) day.getModelAndView().getModel().get("revenueTrend");
+        assertEquals(1, dailyTrend.points().size());
+        assertEquals("30 Nov", dailyTrend.points().getFirst().label());
+
+        var twoDays = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
+                        .param("from", "2025-11-29").param("to", "2025-11-30"))
+                .andExpect(status().isOk()).andReturn();
+        var dailyPoints = ((RevenueTrend) twoDays.getModelAndView().getModel().get("revenueTrend")).points();
+        assertEquals(List.of(new BigDecimal("0.00"), new BigDecimal("600.00")),
+                dailyPoints.stream().map(RevenuePoint::amount).toList());
+
+        mvc.perform(get("/dashboard/export").with(user("manager").roles("MANAGER"))
+                        .param("from", "2025-11-30").param("to", "2025-11-30"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/csv"))
+                .andExpect(content().string(containsString("Daily revenue,\"30 Nov\",600.00")))
+                .andExpect(content().string(containsString("Closing delivery")))
+                .andExpect(content().string(not(containsString("31 Dec"))));
 
         mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
                         .param("revenueFrom", "2025-11").param("revenueTo", "2025-09"))
                 .andExpect(status().isOk())
-                .andExpect(model().attributeExists("revenueRangeError"))
-                .andExpect(model().attribute("customRevenueRange", false));
+                .andExpect(model().attributeExists("revenueRangeError"));
+    }
+
+    @Test
+    void dashboardDefaultsToMonthToDateAndRejectsReversedDates() throws Exception {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Manila"));
+        mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("preset", "month"))
+                .andExpect(model().attribute("periodStart", today.withDayOfMonth(1)))
+                .andExpect(model().attribute("periodLastDay", today));
+        mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
+                        .param("from", "2025-12-02").param("to", "2025-12-01"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("From must be on or before To.")));
+        mvc.perform(get("/dashboard/export").with(user("admin").roles("ADMIN"))
+                        .param("from", "2025-12-02").param("to", "2025-12-01"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/dashboard/export").with(user("cashier").roles("CASHIER")))
+                .andExpect(status().isForbidden());
     }
 
     @Test

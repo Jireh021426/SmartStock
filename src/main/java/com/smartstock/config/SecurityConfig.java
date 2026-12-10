@@ -141,7 +141,8 @@ public class SecurityConfig {
                 .requestMatchers(
                         HttpMethod.GET,
                         "/",
-                        "/dashboard"
+                        "/dashboard",
+                        "/dashboard/export"
                 ).hasAnyRole("ADMIN", "MANAGER")
 
                 // General home and product catalog

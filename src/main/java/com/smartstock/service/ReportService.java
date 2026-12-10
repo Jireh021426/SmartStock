@@ -26,6 +26,8 @@ public class ReportService {
 
     private static final DateTimeFormatter REVENUE_MONTH_LABEL =
             DateTimeFormatter.ofPattern("MMM yy", Locale.ENGLISH);
+    private static final DateTimeFormatter REVENUE_DAY_LABEL =
+            DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
     private static final Locale PHILIPPINES = Locale.forLanguageTag("en-PH");
     private static final BigDecimal ZERO_REVENUE = BigDecimal.ZERO.setScale(2);
 
@@ -121,21 +123,23 @@ public class ReportService {
             throw new IllegalArgumentException(
                     "Report date is required");
         }
-        return report(date, date, date.plusDays(1));
+        return report(date, date.plusDays(1));
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> monthly(LocalDate date, YearMonth firstMonth, YearMonth lastMonth) {
-        return report(date, firstMonth.atDay(1), lastMonth.plusMonths(1).atDay(1));
+        return report(firstMonth.atDay(1), lastMonth.plusMonths(1).atDay(1));
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Object> dashboard(LocalDate date, LocalDate start, LocalDate end) {
+    public Map<String, Object> dashboard(LocalDate start, LocalDate end) {
         var inventoryLosses = inventoryLosses();
-        var current = financials(start, end, inventoryLosses);
+        var currentSales = salesInRange(start, end);
+        var current = financials(start, end, inventoryLosses, currentSales);
         long duration = ChronoUnit.DAYS.between(start, end);
-        var previous = financials(start.minusDays(duration), start, inventoryLosses);
-        addDetails(date, current);
+        var previousStart = start.minusDays(duration);
+        var previous = financials(previousStart, start, inventoryLosses, salesInRange(previousStart, start));
+        addDetails(currentSales, current);
         current.put("dashboardKpis", List.of(
                 kpi("Total sales", "revenue", current, previous, false, false),
                 kpi("Money collected", "collected", current, previous, false, false),
@@ -161,19 +165,20 @@ public class ReportService {
         return movements.findAllByOrderByRecordedAtDescIdDesc().stream().filter(this::isInventoryLoss).toList();
     }
 
-    private Map<String, Object> report(LocalDate date, LocalDate startDate, LocalDate endDate) {
-        var report = financials(startDate, endDate, inventoryLosses());
-        addDetails(date, report);
+    private Map<String, Object> report(LocalDate start, LocalDate end) {
+        var recordedSales = salesInRange(start, end);
+        var report = financials(start, end, inventoryLosses(), recordedSales);
+        addDetails(recordedSales, report);
         return report;
     }
 
-    private Map<String, Object> financials(LocalDate startDate, LocalDate endDate, List<StockMovement> inventoryLosses) {
+    private Map<String, Object> financials(LocalDate startDate, LocalDate endDate,
+                                          List<StockMovement> inventoryLosses, List<Sale> reportSales) {
         var start = startDate.atStartOfDay();
         var end = endDate.atStartOfDay();
 
         // Book sales and repayments on their business date. Legacy records
         // without that date use the original transaction timestamp.
-        List<Sale> reportSales = salesInRange(startDate, endDate);
         List<CreditPayment> reportPayments = new ArrayList<>(payments
                 .findByBusinessDateGreaterThanEqualAndBusinessDateLessThan(startDate, endDate));
         reportPayments.addAll(payments.findByBusinessDateIsNullAndPaidAtGreaterThanEqualAndPaidAtLessThan(start, end));
@@ -292,7 +297,7 @@ public class ReportService {
         return m;
     }
 
-    private void addDetails(LocalDate date, Map<String, Object> m) {
+    private void addDetails(List<Sale> recordedSales, Map<String, Object> m) {
         var catalog = products.findAll();
         // NOTE:
         // This is the CURRENT inventory value, not the
@@ -302,13 +307,10 @@ public class ReportService {
                         .map(Product::getStockCostValue)
                         .toList());
 
-        // Sales by category remains a seven-day view ending on the report date.
-        List<Sale> weekSales = salesInRange(date.minusDays(6), date.plusDays(1));
-
         Map<String, BigDecimal> byCategory =
                 new LinkedHashMap<>();
 
-        for (Sale s : weekSales) {
+        for (Sale s : recordedSales) {
 
             String category =
                     s.getProduct().getCategory();
@@ -362,7 +364,6 @@ public class ReportService {
                         })
                         .toList();
 
-        m.put("date", date);
         m.put("stockCostValue", stockCostValue);
         m.put("lowStockCount", catalog.stream().filter(Product::isLowStock).count());
         m.put("categorySales", categorySales);
@@ -378,27 +379,30 @@ public class ReportService {
     }
 
     private RevenueTrend revenueTrend(LocalDate start, LocalDate end, List<Sale> recordedSales) {
-        Map<YearMonth, BigDecimal> monthly = new LinkedHashMap<>();
-        YearMonth lastMonth = YearMonth.from(end.minusDays(1));
-        for (YearMonth month = YearMonth.from(start); !month.isAfter(lastMonth); month = month.plusMonths(1)) {
-            monthly.put(month, ZERO_REVENUE);
+        boolean daily = ChronoUnit.DAYS.between(start, end) <= 31;
+        Map<LocalDate, BigDecimal> buckets = new LinkedHashMap<>();
+        for (LocalDate point = daily ? start : start.withDayOfMonth(1);
+             point.isBefore(end); point = daily ? point.plusDays(1) : point.plusMonths(1)) {
+            buckets.put(point, ZERO_REVENUE);
         }
         for (Sale sale : recordedSales) {
-            monthly.merge(YearMonth.from(sale.getBusinessDate()), sale.getTotal(), BigDecimal::add);
+            LocalDate date = sale.getBusinessDate();
+            buckets.merge(daily ? date : date.withDayOfMonth(1), sale.getTotal(), BigDecimal::add);
         }
 
         NumberFormat pesos = NumberFormat.getCurrencyInstance(PHILIPPINES);
-        List<RevenueMonth> months = monthly.entrySet().stream()
-                .map(row -> new RevenueMonth(row.getKey().format(REVENUE_MONTH_LABEL),
+        var format = daily ? REVENUE_DAY_LABEL : REVENUE_MONTH_LABEL;
+        List<RevenuePoint> points = buckets.entrySet().stream()
+                .map(row -> new RevenuePoint(row.getKey(), row.getKey().format(format),
                         row.getValue(), pesos.format(row.getValue())))
                 .toList();
-        BigDecimal total = sum(monthly.values());
-        return new RevenueTrend(months, total, pesos.format(total));
+        BigDecimal total = sum(buckets.values());
+        return new RevenueTrend(daily, points, total, pesos.format(total));
     }
 
-    public record RevenueMonth(String label, BigDecimal amount, String formattedAmount) {}
+    public record RevenuePoint(LocalDate date, String label, BigDecimal amount, String formattedAmount) {}
 
-    public record RevenueTrend(List<RevenueMonth> months, BigDecimal total, String formattedTotal) {}
+    public record RevenueTrend(boolean daily, List<RevenuePoint> points, BigDecimal total, String formattedTotal) {}
 
     @Transactional
     public void addExpense(

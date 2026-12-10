@@ -23,27 +23,32 @@
         </div>
 
         <div class="heading-actions no-print">
-            <form id="dashboard-dates" th:action="@{/dashboard} + '#revenue-trend'" method="get"
-                  th:attr="data-custom-range=${customRevenueRange}">
-                <input type="hidden" name="date" th:value="${date}">
-                <label>Quick range
+            <form id="dashboard-dates" th:action="@{/dashboard}" method="get"
+                  th:attr="data-from=${periodStart},data-to=${periodLastDay}">
+                <label class="quick-range">Quick range
                     <select name="preset">
-                        <option value="">Custom months</option>
+                        <option value="today" th:selected="${preset == 'today'}">Today</option>
+                        <option value="yesterday" th:selected="${preset == 'yesterday'}">Yesterday</option>
+                        <option value="last7" th:selected="${preset == 'last7'}">Last 7 days</option>
                         <option value="month" th:selected="${preset == 'month'}">This month</option>
-                        <option value="last30" th:selected="${preset == 'last30'}">Last 30 days</option>
-                        <option value="quarter" th:selected="${preset == 'quarter'}">This quarter</option>
-                        <option value="ytd" th:selected="${preset == 'ytd'}">Year to date</option>
+                        <option value="last3months" th:selected="${preset == 'last3months'}">Last 3 months</option>
+                        <option value="last6months" th:selected="${preset == 'last6months'}">Last 6 months</option>
+                        <option value="" th:selected="${#strings.isEmpty(preset)}">Custom dates</option>
                     </select>
                 </label>
-                <label>From
-                    <input type="month" name="revenueFrom" th:value="${revenueFrom}" placeholder="YYYY-MM" required>
+                <label class="custom-dates" th:hidden="${!#strings.isEmpty(preset)}">From
+                    <input type="date" name="from" th:value="${inputFrom}" th:disabled="${!#strings.isEmpty(preset)}"
+                           aria-describedby="dashboard-range-error" required>
                 </label>
-                <label>To
-                    <input type="month" name="revenueTo" th:value="${revenueTo}" placeholder="YYYY-MM" required>
+                <label class="custom-dates" th:hidden="${!#strings.isEmpty(preset)}">To
+                    <input type="date" name="to" th:value="${inputTo}" th:disabled="${!#strings.isEmpty(preset)}"
+                           aria-describedby="dashboard-range-error" required>
                 </label>
                 <button class="button" type="submit">View</button>
-                <button class="button ghost" type="button" onclick="window.print()">Export</button>
+                <a class="button ghost" th:href="@{/dashboard/export(from=${periodStart},to=${periodLastDay})}">Export</a>
             </form>
+            <p id="dashboard-range-error" class="dashboard-range-error" role="alert"
+               th:hidden="${#strings.isEmpty(revenueRangeError)}" th:text="${revenueRangeError}"></p>
         </div>
     </div>
 
@@ -54,11 +59,12 @@
     <section class="dashboard-alerts" aria-label="Inventory and utang alerts"
              th:if="${lowStockCount > 0 or outstandingUtangCount > 0 or (forecast != null and forecast.productsWithShortfall > 0)}">
         <ul>
-            <li th:if="${lowStockCount > 0}"><a th:href="@{/products}" th:text="|${lowStockCount} low-stock products|"></a></li>
+            <li th:if="${lowStockCount > 0}"><a th:href="@{/products}"
+                    th:text="|${lowStockCount} low-stock product${lowStockCount == 1 ? '' : 's'}|"></a></li>
             <li th:if="${forecast != null and forecast.productsWithShortfall > 0}"><a href="#forecast-heading"
-                    th:text="|${forecast.productsWithShortfall} projected shortages|"></a></li>
+                    th:text="|${forecast.productsWithShortfall} projected shortage${forecast.productsWithShortfall == 1 ? '' : 's'}|"></a></li>
             <li th:if="${outstandingUtangCount > 0}"><a th:href="@{/customers}"
-                    th:text="|${outstandingUtangCount} customers with outstanding utang|"></a></li>
+                    th:text="|${outstandingUtangCount} customer${outstandingUtangCount == 1 ? '' : 's'} with outstanding utang|"></a></li>
         </ul>
     </section>
 
@@ -72,9 +78,10 @@
                     <p class="metric-label" th:text="${kpi.label}"></p>
                     <p class="metric-value" th:classappend="${!kpi.result or kpi.amount.signum() == 0 ? '' : (kpi.amount.signum() > 0 ? 'result-positive' : 'result-negative')}"
                        th:text="|&#8369;${#numbers.formatDecimal(kpi.amount, 1, 'COMMA', 2, 'POINT')}|"></p>
-                    <p class="metric-comparison" th:if="${kpi.change != null}"
-                       th:text="|${kpi.change.signum() > 0 ? '+' : ''}${kpi.change}% vs previous period|"></p>
-                    <p class="metric-comparison" th:if="${kpi.change == null}">No previous-period baseline</p>
+                    <p class="metric-comparison" th:if="${kpi.change != null}">
+                        <span th:classappend="${kpi.change.signum() > 0 ? 'comparison-positive' : (kpi.change.signum() < 0 ? 'comparison-negative' : '')}"
+                              th:text="|${kpi.change.signum() > 0 ? '+' : ''}${kpi.change}%|"></span> vs previous period
+                    </p>
                 </div>
             </article>
         </div>
@@ -83,22 +90,22 @@
     <section class="panel chart-panel" id="revenue-trend" aria-labelledby="revenue-heading">
         <div class="panel-head">
             <h3 id="revenue-heading">Revenue trend</h3>
-            <span class="panel-meta" th:text="|Monthly revenue · ${#temporals.format(periodStart, 'd MMM yyyy')} – ${#temporals.format(periodLastDay, 'd MMM yyyy')}|"></span>
+            <span class="panel-meta" th:text="|${revenueTrend.daily ? 'Daily' : 'Monthly'} revenue · ${#temporals.format(periodStart, 'd MMM yyyy')} – ${#temporals.format(periodLastDay, 'd MMM yyyy')}|"></span>
         </div>
-        <p class="error" th:if="${revenueRangeError}" th:text="${revenueRangeError}" role="alert"></p>
-        <p class="empty-state" th:if="${revenueTrend.months.?[amount.signum() != 0].isEmpty()}">No recorded revenue for the selected months.</p>
-        <div id="trendChart" class="trend-chart" th:unless="${revenueTrend.months.?[amount.signum() != 0].isEmpty()}"
-             th:attr="data-incomplete-month=${incompleteMonthIndex}"></div>
+        <p class="empty-state" th:if="${revenueTrend.points.?[amount.signum() != 0].isEmpty()}">No recorded revenue for this range.</p>
+        <div id="trendChart" class="trend-chart" th:unless="${revenueTrend.points.?[amount.signum() != 0].isEmpty()}"
+             th:attr="data-incomplete-month=${incompleteMonthIndex},data-daily=${revenueTrend.daily}"></div>
+        <p class="trend-note" hidden>Dashed line: month in progress</p>
         <details class="forecast-method dashboard-disclosure dashboard-disclosure--small">
-            <summary>Monthly breakdown <span class="panel-meta" th:text="${revenueTrend.formattedTotal}"></span></summary>
+            <summary><span th:text="${revenueTrend.daily ? 'Daily breakdown' : 'Monthly breakdown'}"></span> <span class="panel-meta" th:text="${revenueTrend.formattedTotal}"></span></summary>
             <div class="table-wrap">
-                <table aria-label="Monthly revenue breakdown">
-                    <thead><tr><th scope="col">Month</th><th scope="col" class="num">Revenue</th></tr></thead>
-                    <tbody id="revenue-months">
-                        <tr th:each="month, monthStatus : ${revenueTrend.months}"
-                            th:attr="data-revenue=${month.amount.toPlainString()},data-month-name=${#temporals.format(periodStart.plusMonths(monthStatus.index), 'MMMM yyyy')}">
-                            <th scope="row" th:text="${month.label}"></th>
-                            <td class="num" th:text="${month.formattedAmount}"></td>
+                <table th:aria-label="${revenueTrend.daily ? 'Daily revenue breakdown' : 'Monthly revenue breakdown'}">
+                    <thead><tr><th scope="col" th:text="${revenueTrend.daily ? 'Date' : 'Month'}"></th><th scope="col" class="num">Revenue</th></tr></thead>
+                    <tbody id="revenue-points">
+                        <tr th:each="point : ${revenueTrend.points}"
+                            th:attr="data-revenue=${point.amount.toPlainString()},data-point-name=${#temporals.format(point.date, revenueTrend.daily ? 'd MMMM yyyy' : 'MMMM yyyy')}">
+                            <th scope="row" th:text="${point.label}"></th>
+                            <td class="num" th:text="${point.formattedAmount}"></td>
                         </tr>
                     </tbody>
                     <tfoot>
@@ -106,7 +113,6 @@
                     </tfoot>
                 </table>
             </div>
-            <a class="link no-print" th:if="${customRevenueRange}" th:href="@{/dashboard(date=${date})}">Reset range</a>
         </details>
     </section>
 
@@ -177,20 +183,23 @@
             <div class="panel-head"><h3>Sales breakdown</h3></div>
             <dl class="figures">
                 <div>
-                    <dt><span class="swatch swatch--cash"></span>Cash sales</dt>
+                    <dt>Cash sales</dt>
                     <dd th:text="'₱' + ${cashSales}">₱0</dd>
                 </div>
                 <div>
-                    <dt><span class="swatch swatch--gcash"></span>GCash sales</dt>
+                    <dt>GCash sales</dt>
                     <dd th:text="'₱' + ${gcashSales}">₱0</dd>
                 </div>
                 <div>
-                    <dt><span class="swatch swatch--credit"></span>Utang sales</dt>
+                    <dt>Utang sales</dt>
                     <dd th:text="'₱' + ${creditSales}">₱0</dd>
                 </div>
+                <div>
+                    <dt>Paid at sale</dt>
+                    <dd id="paidAtSale"
+                        th:attr="data-cash=${cashSales},data-gcash=${gcashSales},data-credit=${creditSales}">—</dd>
+                </div>
             </dl>
-            <div class="donut" id="salesMix" hidden
-                 th:attr="data-cash=${cashSales},data-gcash=${gcashSales},data-credit=${creditSales}"></div>
         </div>
 
         <div class="dashboard-breakdown">
@@ -227,8 +236,8 @@
     </section>
 
     <details class="dashboard-disclosure">
-        <summary><h3>Sales by category</h3><span class="panel-meta" th:text="|Last 7 days · &#8369;${#numbers.formatDecimal(categoryTotal, 1, 'COMMA', 2, 'POINT')}|"></span></summary>
-        <div class="cat-list" aria-label="Sales by category in the last 7 days" th:if="${!#lists.isEmpty(categorySales)}">
+        <summary><h3>Sales by category</h3><span class="panel-meta" th:text="|${#temporals.format(periodStart, 'd MMM')} – ${#temporals.format(periodLastDay, 'd MMM')} · &#8369;${#numbers.formatDecimal(categoryTotal, 1, 'COMMA', 2, 'POINT')}|"></span></summary>
+        <div class="cat-list" aria-label="Sales by category for the selected range" th:if="${!#lists.isEmpty(categorySales)}">
             <div class="cat-row" th:each="c : ${categorySales}">
                 <div class="cat-meta">
                     <span class="cat-name" th:text="${c.name}"></span>
@@ -242,7 +251,7 @@
                 </div>
             </div>
         </div>
-        <p class="dashboard-empty" th:if="${#lists.isEmpty(categorySales)}">No sales in the last 7 days.</p>
+        <p class="dashboard-empty" th:if="${#lists.isEmpty(categorySales)}">No sales in this range.</p>
     </details>
 
     <section class="dashboard-expenses">
@@ -281,6 +290,8 @@
             aria-labelledby="expense-dialog-heading">
         <h3 id="expense-dialog-heading">Record operating expense</h3>
         <form class="expense-form" th:action="@{/expenses}" method="post">
+            <input type="hidden" name="from" th:value="${periodStart}">
+            <input type="hidden" name="to" th:value="${periodLastDay}">
             <label>
                 Category
                 <select name="category">
@@ -318,43 +329,6 @@
     </details>
 
 </main>
-
-<!-- Sales mix donut (plain SVG) -->
-<script>
-    (function () {
-        var el = document.getElementById('salesMix');
-        if (!el) return;
-
-        var cash = parseFloat(el.dataset.cash) || 0;
-        var gcash = parseFloat(el.dataset.gcash) || 0;
-        var credit = parseFloat(el.dataset.credit) || 0;
-        var total = cash + gcash + credit;
-        if (total <= 0) return;
-
-        var parts = Array.of([cash, 'cash'], [gcash, 'gcash'], [credit, 'credit']);
-
-        var svg = '<svg viewBox="0 0 42 42" role="img" aria-label="Share of sales by payment type">'
-            + '<circle class="donut-ring" cx="21" cy="21" r="15.915"/>';
-
-        var offset = 25;
-        parts.forEach(function (p) {
-            var pct = p[0] / total * 100;
-            if (pct <= 0) return;
-            svg += '<circle class="donut-seg donut-seg--' + p[1] + '" cx="21" cy="21" r="15.915"'
-                + ' stroke-dasharray="' + pct + ' ' + (100 - pct) + '"'
-                + ' stroke-dashoffset="' + offset + '"/>';
-            offset -= pct;
-        });
-        var paid = Math.round((cash + gcash) / total * 100);
-
-        svg += '</svg>'
-            + '<div class="donut-center"><strong>' + paid + '%' + '</strong>'
-            + '<span>paid at sale</span></div>';
-
-        el.innerHTML = svg;
-        el.hidden = false;
-    })();
-</script>
 
 <script th:src="@{/js/revenue-chart.js}" defer></script>
 
