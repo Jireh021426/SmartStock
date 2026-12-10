@@ -205,7 +205,7 @@
     </section>
 
     <details class="dashboard-disclosure">
-        <summary><h3>Sales by category</h3></summary>
+        <summary><h3>Sales by category</h3><span class="panel-meta">Last 7 days</span></summary>
         <div class="cat-list" aria-label="Sales by category in the last 7 days" th:if="${!#lists.isEmpty(categorySales)}">
             <div class="cat-row" th:each="c : ${categorySales}">
                 <div class="cat-meta">
@@ -225,21 +225,21 @@
 
     <section class="dashboard-expenses">
         <details class="dashboard-disclosure" th:classappend="${canRecordExpense} ? 'has-expense-action'">
-            <summary><h3>Expenses for selected date</h3></summary>
-            <p class="dashboard-empty" th:if="${#lists.isEmpty(dayExpenses)}">No expenses recorded for this date</p>
-            <div class="table-wrap" th:unless="${#lists.isEmpty(dayExpenses)}">
+            <summary><h3>Expenses for selected range</h3></summary>
+            <p class="dashboard-empty" th:if="${#lists.isEmpty(reportExpenses)}">No expenses recorded for this range</p>
+            <div class="table-wrap" th:unless="${#lists.isEmpty(reportExpenses)}">
                 <table>
                     <thead>
                         <tr>
-                            <th>Time</th>
+                            <th>Date and time</th>
                             <th>Category</th>
                             <th>Description</th>
                             <th class="num">Amount</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr th:each="e : ${dayExpenses}">
-                            <td th:text="${#temporals.format(e.incurredAt, 'HH:mm')}"></td>
+                        <tr th:each="e : ${reportExpenses}">
+                            <td th:text="${#temporals.format(e.incurredAt, 'd MMM yyyy, HH:mm')}"></td>
                             <td th:text="${e.category}"></td>
                             <td th:text="${e.description}"></td>
                             <td class="num" th:text="'₱' + ${e.amount}"></td>

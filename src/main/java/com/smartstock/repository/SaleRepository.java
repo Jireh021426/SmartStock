@@ -19,23 +19,6 @@ public interface SaleRepository extends JpaRepository<Sale,Long>{
  List<Sale> findBySoldAtGreaterThanEqualAndSoldAtLessThan(LocalDateTime start,LocalDateTime end);
 
  @Query("""
-         select coalesce(s.businessDate, cast(s.soldAt as LocalDate)) as effectiveDate,
-                sum(s.total) as revenue
-         from Sale s
-         where (s.businessDate >= :startDate and s.businessDate < :endDate)
-            or (s.businessDate is null and s.soldAt >= :startTime and s.soldAt < :endTime)
-         group by coalesce(s.businessDate, cast(s.soldAt as LocalDate))
-         """)
- List<DailyRevenue> sumRecordedRevenueByDate(
-         @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate,
-         @Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
-
- interface DailyRevenue {
-     LocalDate getEffectiveDate();
-     BigDecimal getRevenue();
- }
-
- @Query("""
          select p.name as productName, p.sku as sku, p.stockKg as stockKg,
                 sum(s.weightKg) as soldKg, sum(s.total) as salesTotal
          from Sale s join s.product p

@@ -92,7 +92,7 @@ public class ReportController {
             }
         }
 
-        model.addAllAttributes(reports.daily(selectedDate, firstMonth, lastMonth));
+        model.addAllAttributes(reports.monthly(selectedDate, firstMonth, lastMonth));
         model.addAttribute("revenueFrom", firstMonth);
         model.addAttribute("revenueTo", lastMonth);
         model.addAttribute("customRevenueRange", customRevenueRange);

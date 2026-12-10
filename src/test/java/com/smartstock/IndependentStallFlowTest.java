@@ -201,7 +201,7 @@ class IndependentStallFlowTest {
 
     private BigDecimal monthlyRevenue(LocalDate date) {
         var month = YearMonth.from(date);
-        var trend = (ReportService.RevenueTrend) reports.daily(date, month, month).get("revenueTrend");
+        var trend = (ReportService.RevenueTrend) reports.monthly(date, month, month).get("revenueTrend");
         return trend.total();
     }
 

@@ -120,55 +120,44 @@ public class ReportService {
             throw new IllegalArgumentException(
                     "Report date is required");
         }
-        YearMonth lastMonth = YearMonth.from(date);
-        return daily(date, lastMonth.minusMonths(5), lastMonth);
+        return report(date, date, date.plusDays(1));
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Object> daily(LocalDate date, YearMonth firstMonth, YearMonth lastMonth) {
+    public Map<String, Object> monthly(LocalDate date, YearMonth firstMonth, YearMonth lastMonth) {
+        return report(date, firstMonth.atDay(1), lastMonth.plusMonths(1).atDay(1));
+    }
 
-        var start = date.atStartOfDay();
-        var end = date.plusDays(1).atStartOfDay();
+    private Map<String, Object> report(LocalDate date, LocalDate startDate, LocalDate endDate) {
+        var start = startDate.atStartOfDay();
+        var end = endDate.atStartOfDay();
 
-        // Business dates determine revenue/collection day; recorded timestamps
-        // remain unmodified for audit. Legacy rows without business_date use
-        // their original timestamp date.
-        List<Sale> daySales = new ArrayList<>(sales.findByBusinessDate(date));
-        daySales.addAll(sales.findByBusinessDateIsNullAndSoldAtGreaterThanEqualAndSoldAtLessThan(start, end));
+        // Book sales and repayments on their business date. Legacy records
+        // without that date use the original transaction timestamp.
+        List<Sale> reportSales = salesInRange(startDate, endDate);
+        List<CreditPayment> reportPayments = new ArrayList<>(payments
+                .findByBusinessDateGreaterThanEqualAndBusinessDateLessThan(startDate, endDate));
+        reportPayments.addAll(payments.findByBusinessDateIsNullAndPaidAtGreaterThanEqualAndPaidAtLessThan(start, end));
 
-        List<CreditPayment> dayPayments = new ArrayList<>(payments.findByBusinessDate(date));
-        dayPayments.addAll(payments.findByBusinessDateIsNullAndPaidAtGreaterThanEqualAndPaidAtLessThan(start, end));
+        var reportExpenses = expenses
+                .findByIncurredAtGreaterThanEqualAndIncurredAtLessThanOrderByIncurredAtDesc(start, end);
 
-        var dayExpenses =
-                expenses.findByIncurredAtGreaterThanEqualAndIncurredAtLessThanOrderByIncurredAtDesc(
-                        start, end);
+        var lossMovements = movements.findAllByOrderByRecordedAtDescIdDesc().stream()
+                .filter(this::isInventoryLoss)
+                .filter(movement -> !movement.getBusinessDate().isBefore(startDate)
+                        && movement.getBusinessDate().isBefore(endDate))
+                .toList();
 
-        // IMPORTANT:
-        // Inventory movements use their business date.
-        // Existing historical movements with a null business date
-        // fall back to recordedAt through getBusinessDate().
-        //
-        // This does not change the actual recordedAt timestamp.
-        var dayMovements =
-                movements.findAllByOrderByRecordedAtDescIdDesc()
-                        .stream()
-                        .filter(movement ->
-                                date.equals(
-                                        movement.getBusinessDate()))
-                        .toList();
-
-        BigDecimal revenue = sum(
-                daySales.stream()
-                        .map(Sale::getTotal)
-                        .toList());
+        RevenueTrend revenueTrend = revenueTrend(startDate, endDate, reportSales);
+        BigDecimal revenue = revenueTrend.total();
 
         BigDecimal cost = sum(
-                daySales.stream()
+                reportSales.stream()
                         .map(Sale::getCostAtSale)
                         .toList());
 
         BigDecimal cashSales = sum(
-                daySales.stream()
+                reportSales.stream()
                         .filter(s ->
                                 s.getPaymentMethod()
                                         == PaymentMethod.CASH)
@@ -176,7 +165,7 @@ public class ReportService {
                         .toList());
 
         BigDecimal gcashSales = sum(
-                daySales.stream()
+                reportSales.stream()
                         .filter(s ->
                                 s.getPaymentMethod()
                                         == PaymentMethod.GCASH)
@@ -184,7 +173,7 @@ public class ReportService {
                         .toList());
 
         BigDecimal creditSales = sum(
-                daySales.stream()
+                reportSales.stream()
                         .filter(s ->
                                 s.getPaymentMethod()
                                         == PaymentMethod.CREDIT)
@@ -192,7 +181,7 @@ public class ReportService {
                         .toList());
 
         BigDecimal cashRepay = sum(
-                dayPayments.stream()
+                reportPayments.stream()
                         .filter(x ->
                                 x.getMethod()
                                         == PaymentMethod.CASH)
@@ -200,7 +189,7 @@ public class ReportService {
                         .toList());
 
         BigDecimal gcashRepay = sum(
-                dayPayments.stream()
+                reportPayments.stream()
                         .filter(x ->
                                 x.getMethod()
                                         == PaymentMethod.GCASH)
@@ -208,13 +197,9 @@ public class ReportService {
                         .toList());
 
         BigDecimal expenseTotal = sum(
-                dayExpenses.stream()
+                reportExpenses.stream()
                         .map(Expense::getAmount)
                         .toList());
-
-        var lossMovements = dayMovements.stream()
-                .filter(this::isInventoryLoss)
-                .toList();
 
         BigDecimal lossKg = sum(
                 lossMovements.stream()
@@ -246,22 +231,8 @@ public class ReportService {
                         .map(Product::getStockCostValue)
                         .toList());
 
-        // ========================================
-        // CHART 1: REVENUE TREND
-        // Includes both boundary months and any months without sales.
-        // ========================================
-
-        RevenueTrend revenueTrend = revenueTrend(date, firstMonth, lastMonth);
-
-        // ========================================
-        // CHART 2: SALES BY CATEGORY
-        // Last 7 days, ending on the selected date.
-        // ========================================
-
-        List<Sale> weekSales = new ArrayList<>(sales
-                .findByBusinessDateGreaterThanEqualAndBusinessDateLessThan(date.minusDays(6), date.plusDays(1)));
-        weekSales.addAll(sales.findByBusinessDateIsNullAndSoldAtGreaterThanEqualAndSoldAtLessThan(
-                date.minusDays(6).atStartOfDay(), end));
+        // Sales by category remains a seven-day view ending on the report date.
+        List<Sale> weekSales = salesInRange(date.minusDays(6), date.plusDays(1));
 
         Map<String, BigDecimal> byCategory =
                 new LinkedHashMap<>();
@@ -350,8 +321,7 @@ public class ReportService {
         m.put("estimatedResult", estimatedResult);
         m.put("stockCostValue", stockCostValue);
 
-        m.put("daySales", daySales);
-        m.put("dayExpenses", dayExpenses);
+        m.put("reportExpenses", reportExpenses);
 
         // Chart data
         m.put("revenueTrend", revenueTrend);
@@ -361,22 +331,22 @@ public class ReportService {
         return m;
     }
 
-    private RevenueTrend revenueTrend(LocalDate reportDate, YearMonth firstMonth, YearMonth lastMonth) {
-        LocalDate start = firstMonth.atDay(1);
-        LocalDate end = lastMonth.plusMonths(1).atDay(1);
-        if (reportDate.isBefore(lastMonth.atEndOfMonth())) {
-            end = reportDate.plusDays(1);
-        }
+    private List<Sale> salesInRange(LocalDate start, LocalDate end) {
+        List<Sale> recordedSales = new ArrayList<>(sales
+                .findByBusinessDateGreaterThanEqualAndBusinessDateLessThan(start, end));
+        recordedSales.addAll(sales.findByBusinessDateIsNullAndSoldAtGreaterThanEqualAndSoldAtLessThan(
+                start.atStartOfDay(), end.atStartOfDay()));
+        return recordedSales;
+    }
 
+    private RevenueTrend revenueTrend(LocalDate start, LocalDate end, List<Sale> recordedSales) {
         Map<YearMonth, BigDecimal> monthly = new LinkedHashMap<>();
-        for (YearMonth month = firstMonth; !month.isAfter(lastMonth); month = month.plusMonths(1)) {
+        YearMonth lastMonth = YearMonth.from(end.minusDays(1));
+        for (YearMonth month = YearMonth.from(start); !month.isAfter(lastMonth); month = month.plusMonths(1)) {
             monthly.put(month, ZERO_REVENUE);
         }
-        if (start.isBefore(end)) {
-            // A finalized delivery has a Sale row. Pending dispatches and credit collections do not.
-            for (var day : sales.sumRecordedRevenueByDate(start, end, start.atStartOfDay(), end.atStartOfDay())) {
-                monthly.merge(YearMonth.from(day.getEffectiveDate()), day.getRevenue(), BigDecimal::add);
-            }
+        for (Sale sale : recordedSales) {
+            monthly.merge(YearMonth.from(sale.getBusinessDate()), sale.getTotal(), BigDecimal::add);
         }
 
         NumberFormat pesos = NumberFormat.getCurrencyInstance(PHILIPPINES);

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 public interface CreditPaymentRepository extends JpaRepository<CreditPayment,Long>{
  Optional<CreditPayment> findByRequestId(String requestId);
- List<CreditPayment> findByBusinessDate(LocalDate businessDate);
+ List<CreditPayment> findByBusinessDateGreaterThanEqualAndBusinessDateLessThan(LocalDate start, LocalDate end);
  List<CreditPayment> findByBusinessDateIsNullAndPaidAtGreaterThanEqualAndPaidAtLessThan(LocalDateTime start, LocalDateTime end);
  List<CreditPayment> findByCustomerCustomerTypeAndCashierIsNullOrderByPaidAtDescIdDesc(com.smartstock.model.CustomerType customerType);
  List<CreditPayment> findAllByOrderByPaidAtDescIdDesc();
