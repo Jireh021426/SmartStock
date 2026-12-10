@@ -64,14 +64,38 @@ jobs:
           printf '%s\n' "${DCISM_SSH_KEY//$'\r'/}" > "$ssh_dir/key"
           printf '%s\n' "${DCISM_KNOWN_HOSTS//$'\r'/}" > "$ssh_dir/known_hosts"
           unset DCISM_SSH_KEY DCISM_KNOWN_HOSTS
-          ssh-keygen -F "[$DCISM_HOST]:$DCISM_PORT" -f "$ssh_dir/known_hosts" >/dev/null
+          if ! ssh-keygen -y -P '' -f "$ssh_dir/key" >"$ssh_dir/key.pub" 2>/dev/null ||
+              ! grep -q '^ssh-ed25519 ' "$ssh_dir/key.pub"; then
+            echo "::error::DCISM_SSH_KEY must contain the complete, unencrypted Ed25519 private key."
+            exit 1
+          fi
+          if ! ssh-keygen -F "[$DCISM_HOST]:$DCISM_PORT" -f "$ssh_dir/known_hosts" >/dev/null ||
+              ! ssh-keygen -lf "$ssh_dir/known_hosts" >/dev/null 2>&1; then
+            echo "::error::DCISM_KNOWN_HOSTS must contain a valid pinned key for the configured SSH host and port."
+            exit 1
+          fi
           ssh_options=(-F /dev/null -T -n -p "$DCISM_PORT" -i "$ssh_dir/key"
             -o BatchMode=yes -o IdentitiesOnly=yes -o PreferredAuthentications=publickey
             -o StrictHostKeyChecking=yes -o UpdateHostKeys=no
             -o UserKnownHostsFile="$ssh_dir/known_hosts" -o GlobalKnownHostsFile=/dev/null
             -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
-          if ! ssh "${ssh_options[@]}" "$DCISM_USERNAME@$DCISM_HOST" check >"$ssh_dir/check.log" 2>&1; then
-            echo "::error::SSH or server preflight failed. Verify the pinned host key, runner access, and private DCISM preflight logs."
+          check_status=0
+          LC_ALL=C ssh "${ssh_options[@]}" "$DCISM_USERNAME@$DCISM_HOST" check >"$ssh_dir/check.log" 2>&1 ||
+            check_status=$?
+          if (( check_status != 0 )); then
+            if (( check_status != 255 )); then
+              echo "::error::SSH ran the remote command, but it failed. Inspect the private DCISM preflight logs."
+            elif grep -Eiq 'host key verification failed|remote host identification has changed|no matching host key type' "$ssh_dir/check.log"; then
+              echo "::error::SSH host verification failed. Check DCISM_KNOWN_HOSTS against the independently verified DCISM host key."
+            elif grep -Eiq 'permission denied|too many authentication failures' "$ssh_dir/check.log"; then
+              echo "::error::DCISM rejected SSH authentication. Check that DCISM_SSH_KEY matches the dedicated authorized key."
+            elif grep -Eiq 'could not resolve hostname|temporary failure in name resolution' "$ssh_dir/check.log"; then
+              echo "::error::The runner could not resolve the DCISM SSH hostname."
+            elif grep -Eiq 'connection timed out|operation timed out|connection refused|network is unreachable|no route to host|connection reset|connection closed|kex_exchange_identification' "$ssh_dir/check.log"; then
+              echo "::error::The runner could not establish or maintain an SSH connection. Ask DCISM to check SSH and firewall logs for this run."
+            else
+              echo "::error::SSH failed before a remote exit status was received."
+            fi
             exit 1
           fi
           echo "SSH and server preflight passed."
