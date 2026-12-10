@@ -1,6 +1,8 @@
 (() => {
     const filters = document.getElementById('dashboard-dates');
-    const { preset, from, to } = filters.elements;
+    const preset = filters.querySelector('select[name="preset"]');
+    const from = filters.querySelector('input[name="from"]');
+    const to = filters.querySelector('input[name="to"]');
     const view = filters.querySelector('button[type="submit"]');
     const viewLabel = view.textContent;
     const error = document.getElementById('dashboard-range-error');
@@ -8,15 +10,41 @@
     // Keep bookmarked ranges fixed even when a relative preset was used.
     if (error.hidden) {
         const url = new URL(window.location.href);
+        const appliedPreset = url.searchParams.get('preset');
+        if (appliedPreset && Array.from(preset.options).some(option => option.value === appliedPreset)) {
+            preset.value = appliedPreset;
+        }
         url.search = new URLSearchParams({ from: filters.dataset.from, to: filters.dataset.to });
         window.history.replaceState(null, '', url);
+    }
+
+    function fillPresetDates() {
+        // Use Manila's calendar date, then do calendar arithmetic in UTC.
+        const parts = new Intl.DateTimeFormat('en', {
+            timeZone: 'Asia/Manila', year: 'numeric', month: 'numeric', day: 'numeric'
+        }).formatToParts(new Date());
+        const datePart = type => Number(parts.find(part => part.type === type).value);
+        const year = datePart('year');
+        const month = datePart('month') - 1;
+        const day = datePart('day');
+        const isoDate = (m, d) => new Date(Date.UTC(year, m, d)).toISOString().slice(0, 10);
+        const starts = {
+            today: [month, day],
+            yesterday: [month, day - 1],
+            last7: [month, day - 6],
+            month: [month, 1],
+            last3months: [month - 2, 1],
+            last6months: [month - 5, 1]
+        };
+        from.value = isoDate(...starts[preset.value]);
+        to.value = preset.value === 'yesterday' ? from.value : isoDate(month, day);
     }
 
     function syncPreset() {
         const custom = preset.value === '';
         [from, to].forEach(input => {
             input.closest('label').hidden = !custom;
-            input.disabled = !custom;
+            input.disabled = false;
         });
     }
 
@@ -32,7 +60,8 @@
     preset.addEventListener('change', () => {
         syncPreset();
         validateRange();
-        if (preset.value && !view.disabled) filters.requestSubmit(view);
+        if (preset.value) fillPresetDates();
+        else from.focus();
     });
     [from, to].forEach(input => input.addEventListener('change', validateRange));
     syncPreset();
@@ -106,10 +135,23 @@
             y: y(point.value)
         }));
 
+        const secants = points.slice(1).map((point, index) =>
+            (point.y - points[index].y) / (point.x - points[index].x));
+        const tangent = index => {
+            const left = secants[index - 1];
+            const right = secants[index];
+            if (left === undefined || right === undefined) return left ?? right;
+            if (left * right <= 0) return 0;
+            // Bound both control points so each cubic stays monotone between samples.
+            return Math.sign(left) * Math.min(
+                Math.abs(2 * left * right / (left + right)),
+                1.5 * Math.min(Math.abs(left), Math.abs(right))
+            );
+        };
         const segments = points.slice(1).map((point, index) => {
             const previous = points[index];
-            const midpoint = (point.x + previous.x) / 2;
-            return `C${midpoint} ${previous.y} ${midpoint} ${point.y} ${point.x} ${point.y}`;
+            const third = (point.x - previous.x) / 3;
+            return `C${previous.x + third} ${previous.y + tangent(index) * third} ${point.x - third} ${point.y - tangent(index + 1) * third} ${point.x} ${point.y}`;
         });
         const path = `M${points[0].x} ${points[0].y} ${segments.join(' ')}`;
         const dashIndex = incompleteMonth === 0 ? 0 : incompleteMonth - 1;
@@ -130,10 +172,9 @@
         const last = points[points.length - 1];
         const baseline = y(0);
         const area = `${path} L${last.x} ${baseline} L${points[0].x} ${baseline} Z`;
-        const tickCount = Math.min(points.length, daily ? 6 : points.length,
-            Math.max(2, Math.floor(plotWidth / (daily ? 60 : 78)) + 1));
-        const ticks = new Set(Array.from({ length: tickCount }, (_, index) =>
-            Math.round(index * (points.length - 1) / Math.max(1, tickCount - 1))));
+        const lastIndex = points.length - 1;
+        const tickStep = daily ? (points.length <= 14 ? 2 : 5)
+            : Math.max(1, Math.ceil(lastIndex / Math.max(1, Math.floor(plotWidth / 78))));
         chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${daily ? 'Daily' : 'Monthly'} revenue in Philippine pesos">
             <defs>
                 <linearGradient id="trendStroke" gradientUnits="userSpaceOnUse" x1="${layout.left}" x2="${width - layout.right}">
@@ -149,7 +190,7 @@
             <path d="${area}" fill="url(#trendFill)"/>
             ${strokes}
             ${points.map((point, index) => {
-                const label = ticks.has(index);
+                const label = index % tickStep === 0 || index === lastIndex;
                 const marker = index === points.length - 1 ? 'dot' : 'trend-hit-area';
                 const incomplete = index === incompleteMonth ? ' month--incomplete' : '';
                 return `<circle class="${marker}${incomplete}" cx="${point.x}" cy="${point.y}" r="${marker === 'dot' ? 4 : 9}"><title></title></circle>
