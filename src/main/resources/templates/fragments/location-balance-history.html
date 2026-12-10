@@ -2,7 +2,12 @@
          data-balance-pager aria-labelledby="balance-history-heading">
     <h3 id="balance-history-heading" th:text="|${historyLocation.name} · Balance history|"></h3>
     <form class="ss-filter-row" th:action="@{/locations} + '#balance-history'" method="get" data-history-filters>
-        <input type="hidden" name="history" th:value="${historyLocation.id}">
+        <label>Location
+            <select name="history">
+                <option th:each="location : ${locations}" th:value="${location.id}"
+                        th:selected="${location.id == historyLocation.id}" th:text="${location.name}"></option>
+            </select>
+        </label>
         <label>Quick range
             <select name="range">
                 <option value="last7" th:selected="${historyRange == 'last7'}">Last 7 days</option>
@@ -13,10 +18,10 @@
         </label>
         <div class="ss-filter-row location-history-dates" th:hidden="${historyRange != 'custom'}">
             <label>From
-                <input type="date" name="from" th:value="${historyFrom}" th:disabled="${historyRange != 'custom'}" required>
+                <input type="date" name="from" th:value="${historyFrom}" th:max="${historyToday}" th:disabled="${historyRange != 'custom'}" required>
             </label>
             <label>To
-                <input type="date" name="to" th:value="${historyTo}" th:disabled="${historyRange != 'custom'}" required>
+                <input type="date" name="to" th:value="${historyTo}" th:max="${historyToday}" th:disabled="${historyRange != 'custom'}" required>
             </label>
         </div>
         <label>Product
@@ -27,14 +32,20 @@
             </select>
         </label>
         <div class="ss-filter-actions">
-            <button type="submit" class="btn btn-primary">View</button>
-            <a class="button ghost" th:href="@{/locations/{id}/balance-history(id=${historyLocation.id},from=${historyFrom},to=${historyTo},productId=${historyProductId},format='csv')}">Export</a>
+            <noscript><button type="submit" class="btn btn-primary">Apply filters</button></noscript>
+            <a class="button ghost" th:href="@{/locations/{id}/balance-history(id=${historyLocation.id},from=${historyFrom},to=${historyTo},productId=${historyProductId},format='csv')}">Export daily balances (CSV)</a>
         </div>
     </form>
 
-    <div class="ss-trend-chart trend-chart" data-location-trend></div>
-    <p class="ss-list-secondary">Stock in includes transfers received. Counts that differ from the movement balance are flagged.</p>
+    <div class="ss-trend-chart trend-chart" th:if="${historyHasMovements}" data-location-trend></div>
+    <p class="ss-list-secondary" th:unless="${historyHasMovements}"
+       th:text="${historyChangedByCount ? 'No stock movements. A closing count changed the recorded balance.' :
+           'Balance unchanged at ' + #numbers.formatDecimal(historyDays.getFirst().closing, 1, 'COMMA', 3, 'POINT')
+           + ' kg from ' + #temporals.format(historyFrom, 'd MMM yyyy') + ' to ' + #temporals.format(historyTo, 'd MMM yyyy')}"></p>
+    <p class="ss-list-secondary" th:if="${historyHasMovements}">Stock in includes transfers received. Counts that differ from the movement balance are flagged.</p>
 
+    <details class="ss-disclosure history-daily-rows" th:open="${historyHasMovements}">
+        <summary th:hidden="${historyHasMovements}">Show daily rows</summary>
     <div class="ss-table-scroll" tabindex="0" role="region" aria-label="Daily balances">
         <table class="ss-list-table location-history-table" data-no-paginate>
             <thead>
@@ -51,12 +62,12 @@
                 <tr th:each="day : ${historyDays}" data-balance-row
                     th:attr="data-closing=${day.closing},data-tick=${#temporals.format(day.date, 'd MMM')}">
                     <td class="balance-date" th:text="${#temporals.format(day.date, 'd MMM yyyy')}"></td>
-                    <td class="ss-list-number" th:text="${#numbers.formatDecimal(day.opening, 1, 'COMMA', 3, 'POINT')}"></td>
-                    <td class="ss-list-number" th:text="${#numbers.formatDecimal(day.stockIn, 1, 'COMMA', 3, 'POINT')}"></td>
-                    <td class="ss-list-number" th:text="${#numbers.formatDecimal(day.sold, 1, 'COMMA', 3, 'POINT')}"></td>
-                    <td class="ss-list-number" th:text="${#numbers.formatDecimal(day.otherOut, 1, 'COMMA', 3, 'POINT')}"></td>
+                    <td class="ss-list-number" th:classappend="${day.opening.signum() == 0 ? 'balance-zero' : ''}" th:text="${#numbers.formatDecimal(day.opening, 1, 'COMMA', 3, 'POINT')}"></td>
+                    <td class="ss-list-number" th:classappend="${day.stockIn.signum() == 0 ? 'balance-zero' : ''}" th:text="${#numbers.formatDecimal(day.stockIn, 1, 'COMMA', 3, 'POINT')}"></td>
+                    <td class="ss-list-number" th:classappend="${day.sold.signum() == 0 ? 'balance-zero' : ''}" th:text="${#numbers.formatDecimal(day.sold, 1, 'COMMA', 3, 'POINT')}"></td>
+                    <td class="ss-list-number" th:classappend="${day.otherOut.signum() == 0 ? 'balance-zero' : ''}" th:text="${#numbers.formatDecimal(day.otherOut, 1, 'COMMA', 3, 'POINT')}"></td>
                     <td class="ss-list-number">
-                        <span th:text="${#numbers.formatDecimal(day.closing, 1, 'COMMA', 3, 'POINT')}"></span>
+                        <span th:classappend="${day.closing.signum() == 0 ? 'balance-zero' : ''}" th:text="${#numbers.formatDecimal(day.closing, 1, 'COMMA', 3, 'POINT')}"></span>
                         <small class="ss-list-secondary location-mismatch" th:if="${day.snapshotMismatch}">Count differs</small>
                     </td>
                 </tr>
@@ -74,4 +85,5 @@
             <button type="button" class="page-button" data-next>Next</button>
         </div>
     </nav>
+    </details>
 </section>

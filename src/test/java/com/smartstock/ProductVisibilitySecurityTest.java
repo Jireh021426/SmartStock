@@ -112,7 +112,7 @@ class ProductVisibilitySecurityTest {
         assertFalse(html.contains(PURCHASE_COST));
 
         assertFalse(html.contains(
-            "Estimated stock value (selling price)"
+            "Estimated stock value"
         ));
 
         assertFalse(html.contains("Price / kg"));
@@ -140,7 +140,7 @@ class ProductVisibilitySecurityTest {
         assertFalse(html.contains(PURCHASE_COST));
 
         assertFalse(html.contains(
-            "Estimated stock value (selling price)"
+            "Estimated stock value"
         ));
 
         assertTrue(html.contains("Price / kg"));
@@ -172,7 +172,7 @@ class ProductVisibilitySecurityTest {
         assertTrue(html.contains(PURCHASE_COST));
 
         assertTrue(html.contains(
-            "Estimated stock value (selling price)"
+            "Estimated stock value"
         ));
 
         assertTrue(html.contains("Price / kg"));

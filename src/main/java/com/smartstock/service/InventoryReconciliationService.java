@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -18,19 +19,22 @@ public class InventoryReconciliationService {
     private final ProductRepository products;
     private final StockTransferRepository transfers;
     private final TransferResolutionRepository resolutions;
+    private final PhysicalStockAuditRepository audits;
 
     public InventoryReconciliationService(
             StockLocationRepository locations,
             LocationInventoryRepository inventories,
             ProductRepository products,
             StockTransferRepository transfers,
-            TransferResolutionRepository resolutions) {
+            TransferResolutionRepository resolutions,
+            PhysicalStockAuditRepository audits) {
 
         this.locations = locations;
         this.inventories = inventories;
         this.products = products;
         this.transfers = transfers;
         this.resolutions = resolutions;
+        this.audits = audits;
     }
 
     public record LocationBalance(
@@ -49,7 +53,7 @@ public class InventoryReconciliationService {
             BigDecimal unresolvedKg,
             BigDecimal accountedKg,
             BigDecimal differenceKg,
-            boolean balanced) {
+            boolean balanced, LocalDateTime lastCounted) {
     }
 
     public record ReconciliationReport(
@@ -60,10 +64,17 @@ public class InventoryReconciliationService {
 
     @Transactional(readOnly = true)
     public ReconciliationReport generate() {
+        return generate(false);
+    }
+
+    @Transactional(readOnly = true)
+    public ReconciliationReport generate(boolean excludeLegacy) {
 
         List<StockLocation> allLocations = locations.findAll();
         List<Product> allProducts = products.findAll();
         List<LocationInventory> allInventories = inventories.findAll();
+        var lastCount = new HashMap<Long, LocalDateTime>();
+        audits.lastCountByProduct().forEach(count -> lastCount.put(count.getProductId(), count.getCountedAt()));
 
         List<StockTransfer> allTransfers =
                 transfers.findAllByOrderByDispatchedAtDescIdDesc();
@@ -99,6 +110,7 @@ public class InventoryReconciliationService {
         for (Product product : allProducts) {
 
             BigDecimal locationTotal = BigDecimal.ZERO;
+            BigDecimal excluded = BigDecimal.ZERO;
 
             for (StockLocation location : allLocations) {
 
@@ -119,7 +131,12 @@ public class InventoryReconciliationService {
                 ));
 
                 locationTotal = locationTotal.add(quantity);
+                if (excludeLegacy && "LEGACY".equalsIgnoreCase(location.getCode())) {
+                    excluded = excluded.add(quantity);
+                }
             }
+
+            locationTotal = locationTotal.subtract(excluded);
 
             BigDecimal inTransit = BigDecimal.ZERO;
             BigDecimal unresolved = BigDecimal.ZERO;
@@ -151,7 +168,7 @@ public class InventoryReconciliationService {
                     .add(inTransit)
                     .add(unresolved);
 
-            BigDecimal companyStock = product.getStockKg();
+            BigDecimal companyStock = product.getStockKg().subtract(excluded);
 
             BigDecimal difference =
                     companyStock.subtract(accounted);
@@ -171,7 +188,8 @@ public class InventoryReconciliationService {
                 unresolved,
                 accounted,
                 difference,
-                balanced
+                balanced,
+                lastCount.get(product.getId())
             ));
         }
 

@@ -1,4 +1,20 @@
 (() => {
+    document.querySelectorAll('[data-confirm-deactivate]').forEach(form => {
+        form.addEventListener('submit', event => {
+            if (!window.confirm('Deactivate this location?')) event.preventDefault();
+        });
+    });
+    const emptyToggle = document.querySelector('[data-toggle-location-zeros]');
+    if (emptyToggle) {
+        const emptyProducts = document.querySelectorAll('[data-zero-location-product]');
+        emptyToggle.hidden = false;
+        emptyToggle.addEventListener('click', () => {
+            const show = emptyToggle.getAttribute('aria-pressed') !== 'true';
+            emptyToggle.setAttribute('aria-pressed', String(show));
+            emptyProducts.forEach(product => { product.hidden = !show; });
+        });
+    }
+
     const filters = document.querySelector('[data-history-filters]');
     if (filters) {
         const range = filters.elements.namedItem('range');
@@ -10,8 +26,15 @@
             from.disabled = to.disabled = !custom;
             to.min = custom ? from.value : '';
         }
-        range.addEventListener('change', syncDates);
+        range.addEventListener('change', () => {
+            syncDates();
+            if (range.value === 'custom') from.focus();
+            else filters.requestSubmit();
+        });
         from.addEventListener('input', syncDates);
+        filters.addEventListener('change', event => {
+            if (event.target !== range) filters.requestSubmit();
+        });
         window.addEventListener('pageshow', syncDates);
         syncDates();
     }
@@ -26,7 +49,8 @@
             value: Number(row.dataset.closing),
             formatted: kg.format(Number(row.dataset.closing)) + ' kg'
         })), {
-            axisFormat: new Intl.NumberFormat('en-PH', { maximumFractionDigits: 3, notation: 'compact' }),
+            axisFormat: new Intl.NumberFormat('en-PH', { maximumFractionDigits: 3 }),
+            minimumStep: 0.001,
             description: 'Daily closing balance in kilograms',
             daily: true
         });
@@ -40,21 +64,17 @@
         const previous = footer.querySelector('[data-previous]');
         const next = footer.querySelector('[data-next]');
         const size = footer.querySelector('[data-page-size]');
-        const showEmpty = section.querySelector('[data-show-empty]');
-        const emptyMessage = section.querySelector('[data-empty-message]');
         let page = 1;
 
         function render(focusPage = false) {
-            const visible = rows.filter(row => row.dataset.empty !== 'true' || showEmpty?.checked);
             const perPage = Number(size?.value || 10);
-            const total = Math.max(1, Math.ceil(visible.length / perPage));
+            const total = Math.max(1, Math.ceil(rows.length / perPage));
             page = Math.max(1, Math.min(page, total));
             const start = (page - 1) * perPage;
-            rows.forEach(row => { row.hidden = true; });
-            visible.slice(start, start + perPage).forEach(row => { row.hidden = false; });
-            footer.hidden = visible.length === 0;
-            if (emptyMessage) emptyMessage.hidden = visible.length !== 0;
-            info.textContent = `Showing ${start + 1} to ${Math.min(start + perPage, visible.length)} of ${visible.length}`;
+            rows.forEach((row, index) => { row.hidden = index < start || index >= start + perPage; });
+            footer.hidden = rows.length <= 10;
+            previous.hidden = next.hidden = numbers.hidden = total === 1;
+            info.textContent = `Showing ${start + 1} to ${Math.min(start + perPage, rows.length)} of ${rows.length}`;
             previous.disabled = page === 1;
             next.disabled = page === total;
             numbers.replaceChildren();
@@ -76,7 +96,7 @@
 
         previous.addEventListener('click', () => { page--; render(true); });
         next.addEventListener('click', () => { page++; render(true); });
-        [size, showEmpty].forEach(control => control?.addEventListener('change', () => { page = 1; render(); }));
+        size?.addEventListener('change', () => { page = 1; render(); });
         render();
     });
 })();

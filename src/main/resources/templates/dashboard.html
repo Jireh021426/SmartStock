@@ -222,7 +222,12 @@
 
         <div class="dashboard-breakdown">
             <div class="panel-head"><h3>Inventory indicators</h3></div>
+            <small class="ss-list-secondary" th:if="${includesLegacyStock}">Includes unverified legacy stock</small>
             <dl class="figures">
+                <div>
+                    <dt>Current stock</dt>
+                    <dd th:text="|${#numbers.formatDecimal(currentStockKg, 1, 'COMMA', 3, 'POINT')} kg|"></dd>
+                </div>
                 <div>
                     <dt>Current stock value</dt>
                     <dd th:text="'₱' + ${stockCostValue}">₱0</dd>
@@ -334,7 +339,7 @@
 
 </main>
 
-<script th:src="@{/js/trend-chart.js}" defer></script>
+<script th:src="@{/js/trend-chart.js(v=2)}" defer></script>
 <script th:src="@{/js/revenue-chart.js(v='20261210-trend-5')}" defer></script>
 
 </body>

@@ -6,6 +6,8 @@ import com.smartstock.model.MovementType;
 import com.smartstock.model.StockMovement;
 import com.smartstock.repository.DailyStockClosingRepository;
 import com.smartstock.repository.StockMovementRepository;
+import com.smartstock.repository.LocationInventoryRepository;
+import com.smartstock.repository.StockLocationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,10 +22,15 @@ public class LocationBalanceHistory {
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(3);
     private final StockMovementRepository movements;
     private final DailyStockClosingRepository closings;
+    private final LocationInventoryRepository inventories;
+    private final StockLocationRepository locations;
 
-    public LocationBalanceHistory(StockMovementRepository movements, DailyStockClosingRepository closings) {
+    public LocationBalanceHistory(StockMovementRepository movements, DailyStockClosingRepository closings,
+                                  LocationInventoryRepository inventories, StockLocationRepository locations) {
         this.movements = movements;
         this.closings = closings;
+        this.inventories = inventories;
+        this.locations = locations;
     }
 
     public record Day(LocalDate date, BigDecimal opening, BigDecimal stockIn, BigDecimal sold,
@@ -50,7 +57,22 @@ public class LocationBalanceHistory {
     @Transactional(readOnly = true)
     public List<Day> read(Long locationId, Long productId, LocalDate from, LocalDate to) {
         var activity = new TreeMap<LocalDate, Map<Long, Activity>>();
-        for (var move : movements.locationBalanceMovements(locationId, productId, to, to.plusDays(1).atStartOfDay())) {
+        boolean legacy = locations.findByCode("LEGACY").filter(location -> locationId.equals(location.getId())).isPresent();
+        // LEGACY was seeded directly into LocationInventory. Recover its unlogged
+        // opening balance by removing the net effect of every subsequent movement.
+        var through = legacy ? LocalDate.now(MANILA) : to;
+        var balances = new HashMap<Long, BigDecimal>();
+        if (legacy) {
+            for (var balance : inventories.findByLocationId(locationId)) {
+                var id = balance.getProduct().getId();
+                if (productId == null || productId.equals(id)) balances.put(id, balance.getStockKg());
+            }
+        }
+        for (var move : movements.locationBalanceMovements(locationId, productId, through, through.plusDays(1).atStartOfDay())) {
+            if (legacy) {
+                var signed = move.getType() == MovementType.STOCK_IN ? move.getWeightKg() : move.getWeightKg().negate();
+                balances.merge(move.getProduct().getId(), signed.negate(), BigDecimal::add);
+            }
             entry(activity, move.getBusinessDate(), move.getProduct().getId()).add(move);
         }
         // Newer counts supersede older counts for that product and business date.
@@ -62,8 +84,7 @@ public class LocationBalanceHistory {
             }
         }
 
-        var balances = new HashMap<Long, BigDecimal>();
-        BigDecimal total = ZERO;
+        BigDecimal total = balances.values().stream().reduce(ZERO, BigDecimal::add);
         for (var before : activity.headMap(from).entrySet()) {
             total = apply(before.getKey(), before.getValue(), balances, total).closing();
         }

@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SmartStock | Stock Locations</title>
+    <title>SmartStock | Locations</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="stylesheet" th:href="@{/css/locations.css(v=2)}">
+    <link rel="stylesheet" th:href="@{/css/locations.css(v=5)}">
 
     <link rel="stylesheet" th:href="@{/css/locations-contrast-v1.css(v=20261123)}">
 </head>
@@ -16,25 +16,22 @@
 
 <main class="locations-page">
 
-    <div class="topbar">
+    <div class="ss-list-heading locations-heading">
         <div>
-            <h2 class="page-title">Stock Locations</h2>
-            <p class="page-sub" th:if="${isAdmin}">
-                Manage chicken stalls and storage locations.
-                Monitor stock balances and reconciliation.
-            </p>
-            <p class="page-sub" th:unless="${isAdmin}">
-                View registered locations, stock balances,
-                and company inventory reconciliation.
-            </p>
+            <h1 class="page-title">Locations</h1>
+            <p th:text="|Remaining stock today, ${#temporals.format(balanceDate, 'd MMM yyyy')}|"></p>
         </div>
-
-        <a class="btn btn-primary"
-           th:if="${isAdmin}"
-           th:href="@{/locations/new}">
-            + Add New Location
-        </a>
+        <button class="button ghost" type="button" th:if="${locationTab == 'overview'}" data-toggle-location-zeros aria-pressed="false" hidden>
+            Show empty balances
+        </button>
     </div>
+
+    <nav class="location-tabs" aria-label="Location views">
+        <a th:href="@{/locations}" th:aria-current="${locationTab == 'overview' ? 'page' : null}">Overview</a>
+        <a th:href="@{/locations(tab='history')}" th:aria-current="${locationTab == 'history' ? 'page' : null}">Balance history</a>
+        <a th:href="@{/locations(tab='manage')}" th:aria-current="${locationTab == 'manage' ? 'page' : null}">Manage locations</a>
+        <a th:href="@{/locations(tab='reconciliation')}" th:aria-current="${locationTab == 'reconciliation' ? 'page' : null}">Reconciliation</a>
+    </nav>
 
     <p class="error-msg"
        th:if="${error}"
@@ -44,41 +41,49 @@
        th:if="${success}"
        th:text="${success}"></p>
 
-    <section class="location-today" aria-labelledby="location-today-heading">
-        <h3 id="location-today-heading">Today's balance</h3>
-        <div class="ss-plain-stats location-stats">
-            <div th:each="stat : ${locationStats}">
-                <dl>
-                    <dt th:text="${stat.location.name}"></dt>
-                    <dd th:text="|${#numbers.formatDecimal(stat.total, 1, 'COMMA', 3, 'POINT')} kg|"></dd>
-                </dl>
-                <p class="ss-list-secondary" th:text="|As of ${balanceTime} today · Asia/Manila|"></p>
-                <details class="ss-disclosure">
-                    <summary>Product balances</summary>
-                    <dl class="location-product-balances">
-                        <div th:each="item : ${stat.products}">
-                            <dt th:text="${item.productName}"></dt>
-                            <dd th:text="|${#numbers.formatDecimal(item.stockKg, 1, 'COMMA', 3, 'POINT')} kg|"></dd>
-                        </div>
-                    </dl>
-                </details>
-                <a class="ss-text-action" th:href="@{/locations(history=${stat.location.id})} + '#balance-history'">View history</a>
+    <th:block th:if="${locationTab == 'overview'}">
+    <div class="location-sections">
+        <section class="location-stock ss-plain-stats" th:classappend="${stat.location.code == 'LEGACY' ? 'location-stock-legacy' : ''}" th:each="stat : ${locationStats}"
+                 th:attr="aria-labelledby=|location-heading-${stat.location.id}|">
+            <div class="ss-list-heading">
+                <h2 th:id="|location-heading-${stat.location.id}|" th:text="${stat.location.name}"></h2>
+                <a class="location-history-link" th:href="@{/locations(history=${stat.location.id})} + '#balance-history'"
+                   th:aria-label="|View history for ${stat.location.name}|">View history</a>
             </div>
-        </div>
-    </section>
+            <aside class="location-legacy-warning" th:if="${stat.location.code == 'LEGACY'}">
+                <strong>Test data, unverified</strong>
+                <details class="ss-disclosure">
+                    <summary>Why?</summary>
+                    <p>LEGACY holds historical test inventory. Do not treat it as verified physical stock.</p>
+                </details>
+            </aside>
+            <dl class="location-total">
+                <dt>Remaining today</dt>
+                <dd th:text="|${#numbers.formatDecimal(stat.total, 1, 'COMMA', 3, 'POINT')} kg|"></dd>
+            </dl>
+            <dl class="location-product-balances" th:unless="${#lists.isEmpty(stat.products)}">
+                <div th:each="item : ${stat.products}" th:hidden="${item.stockKg.signum() == 0}"
+                     th:attr="data-zero-location-product=${item.stockKg.signum() == 0 ? 'true' : null}">
+                    <dt th:text="${item.productName}"></dt>
+                    <dd class="ss-list-number"
+                        th:text="|${#numbers.formatDecimal(item.stockKg, 1, 'COMMA', 3, 'POINT')} kg|"></dd>
+                </div>
+            </dl>
+        </section>
+    </div>
+    <p class="ss-list-secondary" th:if="${#lists.isEmpty(locationStats)}">No active locations to display.</p>
+    </th:block>
 
     <th:block th:if="${historyLocation}">
         <section th:replace="~{fragments/location-balance-history :: history}"></section>
     </th:block>
 
-    <!-- Registered Locations -->
-    <div class="panel">
-        <div class="panel-head">
-            <h3>Registered Locations</h3>
-        </div>
+    <p class="ss-list-secondary" th:if="${locationTab == 'history' and historyLocation == null}">No locations available for balance history.</p>
 
-        <div class="table-wrap">
-            <table>
+    <section class="location-manage" th:if="${locationTab == 'manage'}" aria-label="Manage locations">
+        <a class="btn btn-primary location-add" th:if="${isAdmin}" th:href="@{/locations/new}">+ Add location</a>
+        <div class="ss-table-scroll" tabindex="0" role="region" aria-label="Registered locations">
+            <table class="ss-list-table">
                 <thead>
                     <tr>
                         <th>Code</th>
@@ -97,8 +102,10 @@
                         <td class="text-muted"
                             th:text="${loc.code}"></td>
 
-                        <td class="product-name"
-                            th:text="${loc.name}"></td>
+                        <td class="product-name">
+                            <span th:text="${loc.name}"></span>
+                            <small class="ss-list-secondary" th:if="${loc.code == 'LEGACY'}">System location</small>
+                        </td>
 
                         <td th:text="${loc.locationType}"></td>
 
@@ -120,13 +127,20 @@
 
                             <form th:if="${loc.active and loc.code != 'LEGACY'}"
                                   th:action="@{/locations/{id}/deactivate(id=${loc.id})}"
-                                  method="post"
+                                  method="post" data-confirm-deactivate
+                                  th:title="${locationsWithStock.contains(loc.id) ? 'Transfer stock out first' : null}"
                                   style="display:inline;">
                                 <button type="submit"
-                                        class="btn-action btn-danger">
+                                        class="btn-action location-deactivate"
+                                        th:disabled="${locationsWithStock.contains(loc.id)}"
+                                        th:aria-label="${locationsWithStock.contains(loc.id) ? 'Deactivate unavailable: Transfer stock out first' : null}">
                                     Deactivate
                                 </button>
                             </form>
+
+                            <small class="ss-list-secondary location-stock-helper"
+                                   th:if="${loc.active and loc.code != 'LEGACY' and locationsWithStock.contains(loc.id)}"
+                                   th:text="|Holds ${#numbers.formatDecimal(locationStockTotals.get(loc.id), 1, 'COMMA', 3, 'POINT')} kg, transfer out first|"></small>
 
                             <form th:if="${not loc.active and loc.code != 'LEGACY'}"
                                   th:action="@{/locations/{id}/activate(id=${loc.id})}"
@@ -149,115 +163,25 @@
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 
-    <!-- Location Inventory Balances -->
-    <div id="location-balances-section" data-balance-pager>
-
-        <div class="ss-list-heading">
-            <div>
-                <h3>Location Inventory Balances</h3>
-                <p class="ss-list-secondary location-balances-subtitle">Current recorded stock by product and location.</p>
-            </div>
-            <label class="location-empty-toggle"><input type="checkbox" data-show-empty> Show empty balances</label>
-        </div>
-
-        <div class="ss-table-scroll" tabindex="0" role="region" aria-label="Location inventory balances">
-            <table class="ss-list-table" data-no-paginate>
-                <thead>
-                    <tr>
-                        <th>Location Code</th>
-                        <th>Location</th>
-                        <th>Product</th>
-                        <th style="text-align: right;">
-                            Stock (kg)
-                        </th>
-                    </tr>
-                </thead>
-
-                <tbody id="location-balance-rows">
-
-                    <tr th:each="balance : ${reconciliation.balances}"
-                        data-balance-row th:attr="data-empty=${balance.stockKg.signum() == 0}"
-                        th:hidden="${balance.stockKg.signum() == 0}">
-
-                        <td class="text-muted"
-                            th:text="${balance.locationCode}"></td>
-
-                        <td th:text="${balance.locationName}"></td>
-
-                        <td class="product-name"
-                            th:text="${balance.productName}"></td>
-
-                        <td style="text-align: right;
-                                   font-weight: 700;
-                                   font-variant-numeric: tabular-nums;"
-                            th:text="${#numbers.formatDecimal(balance.stockKg, 1, 3)} + ' kg'">
-                        </td>
-                    </tr>
-
-                    <tr data-empty-message th:hidden="${reconciliation.balances.?[stockKg.signum() != 0].size() > 0}">
-                        <td colspan="4" class="empty-state">
-                            No inventory balances available.
-                        </td>
-                    </tr>
-
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Pagination -->
-        <nav class="ss-list-footer" data-pages
-             id="balance-pagination"
-             aria-label="Location inventory pagination"
-             hidden>
-
-            <span data-page-info
-                  id="balance-page-info"
-                  aria-live="polite">
-            </span>
-
-            <div class="ss-list-footer-controls ss-list-pages">
-
-                <button type="button"
-                        class="page-button"
-                        id="balance-prev" data-previous>
-                    Previous
-                </button>
-
-                <div class="ss-list-pages" data-page-numbers
-                     id="balance-page-numbers">
-                </div>
-
-                <button type="button"
-                        class="page-button"
-                        id="balance-next" data-next>
-                    Next
-                </button>
-
-            </div>
-        </nav>
-
-    </div>
-
-    <!-- Company Inventory Reconciliation -->
-    <div class="panel">
+    <section th:if="${locationTab == 'reconciliation'}" class="panel location-reconciliation">
         <div class="panel-head">
             <h3>Company Inventory Reconciliation</h3>
 
-            <span class="text-muted" style="font-size: 12px;">
-                Compare company-wide inventory against
-                location balances, stock in transit,
-                and unresolved discrepancies.
-            </span>
+            <nav class="ss-segmented location-reconciliation-scope" aria-label="Stock included in reconciliation">
+                <a th:href="@{/locations(tab='reconciliation',excludeLegacy=true)}"
+                   th:aria-current="${excludeLegacy ? 'page' : null}">Excluding LEGACY</a>
+                <a th:href="@{/locations(tab='reconciliation',excludeLegacy=false)}"
+                   th:aria-current="${!excludeLegacy ? 'page' : null}">Including LEGACY</a>
+            </nav>
         </div>
 
-        <div style="padding: 16px 24px 0;">
+        <div class="location-reconciliation-summary">
 
-            <p class="notice-msg"
-               style="margin-bottom: 16px;"
+            <p class="location-balanced-line"
                th:if="${reconciliation.allBalanced}">
-                BALANCED - All product quantities reconcile.
+                All recorded quantities reconcile.
             </p>
 
             <p class="error-msg"
@@ -292,6 +216,7 @@
                         <th style="text-align: right;">
                             Difference
                         </th>
+                        <th>Last counted</th>
                         <th>Status</th>
                     </tr>
                 </thead>
@@ -335,17 +260,18 @@
                             th:text="${#numbers.formatDecimal(item.differenceKg, 1, 3)}">
                         </td>
 
-                        <td>
+                        <td th:text="${item.lastCounted == null ? 'Not counted' : #temporals.format(item.lastCounted, 'd MMM yyyy, HH:mm')}"></td>
+                        <td th:with="stale=${item.lastCounted != null and item.lastCounted.isBefore(staleCountBefore)}">
                             <span class="status-badge"
-                                  th:classappend="${item.balanced} ? 'status-in' : 'status-out'"
-                                  th:text="${item.balanced ? 'BALANCED' : 'MISMATCH'}">
+                                  th:classappend="${!item.balanced ? 'status-out' : (item.lastCounted == null ? 'location-count-neutral' : (stale ? 'status-low' : 'status-in'))}"
+                                  th:text="${!item.balanced ? 'Mismatch' : (item.lastCounted == null ? 'Balanced, not counted' : (stale ? 'Count stale' : 'Balanced'))}">
                             </span>
                         </td>
 
                     </tr>
 
                     <tr th:if="${#lists.isEmpty(reconciliation.products)}">
-                        <td colspan="8" class="empty-state">
+                        <td colspan="9" class="empty-state">
                             No products available for reconciliation.
                         </td>
                     </tr>
@@ -353,7 +279,7 @@
             </table>
         </div>
 
-        <div class="form-note" style="margin: 24px;">
+        <div class="location-formula-note">
             <p>
                 <strong>Accounted Total</strong>
                 = Location Stock + In Transit + Unresolved.
@@ -370,25 +296,11 @@
                 physical stock has been counted.
             </p>
         </div>
-    </div>
-
-    <div class="form-note"
-         style="background: rgba(251,191,36,.05);
-                border-color: rgba(251,191,36,.2);
-                color: var(--warn);">
-
-        <p>
-            <strong>Important:</strong>
-            LEGACY contains historical test inventory.
-            Do not treat it as verified physical stock.
-            Locations holding stock cannot be deactivated.
-        </p>
-    </div>
-
+        </section>
 </main>
 
-<script th:src="@{/js/trend-chart.js}" defer></script>
-<script th:src="@{/js/location-balances.js}" defer></script>
+<script th:src="@{/js/trend-chart.js(v=2)}" defer></script>
+<script th:src="@{/js/location-balances.js(v=3)}" defer></script>
 
 </body>
 </html>

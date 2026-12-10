@@ -75,6 +75,8 @@ class InventoryVisibilitySecurityTest {
 
     private static final String PURCHASE_COST = "8765.43";
     private static final String TOTAL_PURCHASE = "43827.15";
+    private static final String DISPLAY_PURCHASE_COST = "8,765.43";
+    private static final String DISPLAY_TOTAL_PURCHASE = "43,827.15";
     private static final String AVERAGE_COST = "8765.43";
 
     @BeforeEach
@@ -183,15 +185,17 @@ class InventoryVisibilitySecurityTest {
         assertTrue(html.contains(productName));
         assertTrue(html.contains(movementReason));
 
-        assertFalse(html.contains("Purchase Cost / kg"));
-        assertFalse(html.contains("Total Purchase Cost"));
-        assertFalse(html.contains("Average Cost After"));
-        assertFalse(html.contains("Inventory Loss"));
+        assertFalse(html.contains("Purchase cost / kg"));
+        assertFalse(html.contains("Total purchase cost"));
+        assertFalse(html.contains("Average cost after"));
+        assertFalse(html.contains("Inventory loss"));
 
         assertFalse(html.contains(PURCHASE_COST));
         assertFalse(html.contains(TOTAL_PURCHASE));
+        assertFalse(html.contains(DISPLAY_PURCHASE_COST));
+        assertFalse(html.contains(DISPLAY_TOTAL_PURCHASE));
 
-        assertFalse(html.contains("+ Record Movement"));
+        assertFalse(html.contains("+ Record movement"));
         assertFalse(html.contains("href=\"/inventory/new\""));
 
         assertFalse(html.contains("Inventory Accounting"));
@@ -202,13 +206,13 @@ class InventoryVisibilitySecurityTest {
         assertTrue(html.contains(productName));
         assertTrue(html.contains(movementReason));
 
-        assertTrue(html.contains("Purchase Cost / kg"));
-        assertTrue(html.contains("Total Purchase Cost"));
-        assertTrue(html.contains("Average Cost After"));
-        assertTrue(html.contains("Inventory Loss"));
+        assertTrue(html.contains("Purchase cost / kg"));
+        assertTrue(html.contains("Total purchase cost"));
+        assertTrue(html.contains("Average cost after"));
+        assertTrue(html.contains("Inventory loss"));
 
-        assertTrue(html.contains(PURCHASE_COST));
-        assertTrue(html.contains(TOTAL_PURCHASE));
+        assertTrue(html.contains(DISPLAY_PURCHASE_COST));
+        assertTrue(html.contains(DISPLAY_TOTAL_PURCHASE));
     }
 
     private void assertRestrictedModel(String role)
@@ -323,7 +327,7 @@ class InventoryVisibilitySecurityTest {
 
         assertAuthorizedHtml(html);
 
-        assertTrue(html.contains("+ Record Movement"));
+        assertTrue(html.contains("+ Record movement"));
         assertTrue(html.contains("href=\"/inventory/new\""));
     }
 
@@ -354,7 +358,7 @@ class InventoryVisibilitySecurityTest {
 
         assertAuthorizedHtml(html);
 
-        assertFalse(html.contains("+ Record Movement"));
+        assertFalse(html.contains("+ Record movement"));
         assertFalse(html.contains("href=\"/inventory/new\""));
     }
 
@@ -376,7 +380,7 @@ class InventoryVisibilitySecurityTest {
 
         assertAuthorizedHtml(html);
 
-        assertFalse(html.contains("+ Record Movement"));
+        assertFalse(html.contains("+ Record movement"));
         assertFalse(html.contains("href=\"/inventory/new\""));
     }
 

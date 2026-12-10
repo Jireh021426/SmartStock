@@ -21,8 +21,11 @@ public class DashboardForecastService {
 
     private final SaleRepository sales;
 
-    public DashboardForecastService(SaleRepository sales) {
+    private final DashboardStock dashboardStock;
+
+    public DashboardForecastService(SaleRepository sales, DashboardStock dashboardStock) {
         this.sales = sales;
+        this.dashboardStock = dashboardStock;
     }
 
     @Transactional(readOnly = true)
@@ -30,12 +33,14 @@ public class DashboardForecastService {
         LocalDate today = LocalDate.now(BUSINESS_ZONE);
         LocalDate historyStart = today.minusWeeks(HISTORY_WEEKS);
         var totals = sales.forecastSales(historyStart, today, historyStart.atStartOfDay(), today.atStartOfDay());
+        var excluded = dashboardStock.excludedBySku();
 
         List<ProductForecast> products = totals.stream().map(total -> {
             BigDecimal demand = total.getSoldKg().divide(WEEKS, 3, RoundingMode.HALF_UP);
-            BigDecimal shortfall = demand.subtract(total.getStockKg()).max(BigDecimal.ZERO);
+            BigDecimal stock = total.getStockKg().subtract(excluded.getOrDefault(total.getSku(), BigDecimal.ZERO));
+            BigDecimal shortfall = demand.subtract(stock).max(BigDecimal.ZERO);
             return new ProductForecast(total.getProductName(), total.getSku(),
-                    total.getStockKg(), demand, shortfall);
+                    stock, demand, shortfall);
         }).sorted(Comparator.comparing(ProductForecast::shortfallKg).reversed()
                 .thenComparing(ProductForecast::productName, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ProductForecast::sku)).toList();

@@ -23,8 +23,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/locations")
@@ -56,6 +57,8 @@ public class StockLocationController {
                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                         @RequestParam(required = false) Long productId,
+                        @RequestParam(defaultValue = "") String tab,
+                        @RequestParam(defaultValue = "true") boolean excludeLegacy,
                         @RequestParam(defaultValue = "last7") String range) {
 
         boolean isAdmin = authentication != null
@@ -67,30 +70,69 @@ public class StockLocationController {
         model.addAttribute("isAdmin", isAdmin);
 
         var allLocations = locations.findAll();
-        var report = reconciliation.generate();
+        var report = reconciliation.generate(excludeLegacy);
         var now = ZonedDateTime.now(LocationBalanceHistory.MANILA);
         model.addAttribute("locations", allLocations);
         model.addAttribute("reconciliation", report);
         var byLocation = report.balances().stream().collect(
-                java.util.stream.Collectors.groupingBy(InventoryReconciliationService.LocationBalance::locationId));
-        model.addAttribute("locationStats", allLocations.stream().filter(StockLocation::isActive).map(location -> {
+                Collectors.groupingBy(InventoryReconciliationService.LocationBalance::locationId));
+        model.addAttribute("locationsWithStock", report.balances().stream()
+                .filter(item -> item.stockKg().signum() != 0)
+                .map(InventoryReconciliationService.LocationBalance::locationId).collect(Collectors.toSet()));
+        var allStats = allLocations.stream().map(location -> {
             var items = byLocation.getOrDefault(location.getId(), List.of());
             return new LocationStat(location, items.stream().map(InventoryReconciliationService.LocationBalance::stockKg)
                     .reduce(BigDecimal.ZERO, BigDecimal::add), items);
-        }).toList());
-        model.addAttribute("balanceTime", now.format(DateTimeFormatter.ofPattern("HH:mm")));
+        }).toList();
+        model.addAttribute("locationStockTotals", allStats.stream().collect(
+                Collectors.toMap(stat -> stat.location().getId(), LocationStat::total)));
+        var stats = allStats.stream().filter(stat -> isLegacy(stat.location())
+                ? stat.products().stream().anyMatch(item -> item.stockKg().signum() != 0)
+                : stat.location().isActive())
+                .sorted(Comparator.comparingInt((LocationStat stat) -> displayOrder(stat.location()))
+                        .thenComparing(stat -> stat.location().getName(), String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(stat -> stat.location().getId()))
+                .toList();
+        model.addAttribute("locationStats", stats);
+        model.addAttribute("balanceDate", now.toLocalDate());
+        model.addAttribute("staleCountBefore", now.toLocalDateTime().minusDays(7));
+        String selectedTab = history != null ? "history" : switch (tab) {
+            case "history", "manage", "reconciliation" -> tab;
+            default -> "overview";
+        };
+        model.addAttribute("locationTab", selectedTab);
+        model.addAttribute("excludeLegacy", excludeLegacy);
+        if (history == null && "history".equals(selectedTab) && !stats.isEmpty()) {
+            history = stats.getFirst().location().getId();
+        }
         if (history != null) {
             var selection = dates(from, to, range, now.toLocalDate());
             model.addAttribute("historyLocation", historyLocation(history));
+            requireProduct(productId);
             model.addAttribute("historyProducts", products.findAll());
             model.addAttribute("historyProductId", productId);
             model.addAttribute("historyRange", selection.preset());
             model.addAttribute("historyFrom", selection.from());
             model.addAttribute("historyTo", selection.to());
-            model.addAttribute("historyDays", balances.read(history, productId, selection.from(), selection.to()).reversed());
+            model.addAttribute("historyToday", now.toLocalDate());
+            var days = balances.read(history, productId, selection.from(), selection.to()).reversed();
+            model.addAttribute("historyDays", days);
+            model.addAttribute("historyHasMovements", days.stream().anyMatch(day -> day.stockIn().signum() != 0
+                    || day.sold().signum() != 0 || day.otherOut().signum() != 0));
+            model.addAttribute("historyChangedByCount", days.stream().anyMatch(LocationBalanceHistory.Day::snapshotMismatch));
         }
 
         return "locations";
+    }
+
+    private static boolean isLegacy(StockLocation location) {
+        return "LEGACY".equalsIgnoreCase(location.getCode());
+    }
+
+    private static int displayOrder(StockLocation location) {
+        if (isLegacy(location)) return 3;
+        if ("STALL".equals(location.getLocationType())) return 0;
+        return "Main Storage".equalsIgnoreCase(location.getName()) ? 2 : 1;
     }
 
     @GetMapping("/{id}/balance-history")
@@ -102,6 +144,7 @@ public class StockLocationController {
             @RequestParam(required = false) Long productId,
             @RequestParam(defaultValue = "json") String format) {
         historyLocation(id);
+        requireProduct(productId);
         var range = dates(from, to, "last7", LocalDate.now(LocationBalanceHistory.MANILA));
         var days = balances.read(id, productId, range.from(), range.to());
         if (!"csv".equals(format)) return ResponseEntity.ok(days);
@@ -121,6 +164,12 @@ public class StockLocationController {
             return locations.findById(id);
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Stock location not found");
+        }
+    }
+
+    private void requireProduct(Long id) {
+        if (id != null && !products.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
         }
     }
 

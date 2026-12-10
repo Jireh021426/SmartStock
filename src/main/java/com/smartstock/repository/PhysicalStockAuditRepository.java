@@ -10,11 +10,20 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 public interface PhysicalStockAuditRepository
         extends JpaRepository<PhysicalStockAudit, Long> {
 
     List<PhysicalStockAudit> findAllByOrderByCountedAtDescIdDesc();
+
+    interface LastCount {
+        Long getProductId();
+        LocalDateTime getCountedAt();
+    }
+
+    @Query("select a.product.id as productId, max(a.countedAt) as countedAt from PhysicalStockAudit a group by a.product.id")
+    List<LastCount> lastCountByProduct();
 
     long countByStatus(PhysicalStockAudit.Status status);
 

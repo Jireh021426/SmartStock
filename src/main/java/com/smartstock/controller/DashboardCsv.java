@@ -35,6 +35,8 @@ final class DashboardCsv {
         row(csv, "Collections breakdown", "Cash collected", report.get("cashCollected"), "PHP", "");
         row(csv, "Collections breakdown", "GCash collected", report.get("gcashCollected"), "PHP", "");
         row(csv, "Inventory indicators", "Current stock value", report.get("stockCostValue"), "PHP", "Current snapshot");
+        row(csv, "Inventory indicators", "Current stock", report.get("currentStockKg"), "kg",
+                Boolean.TRUE.equals(report.get("includesLegacyStock")) ? "Includes unverified legacy stock" : "Excludes LEGACY");
         row(csv, "Inventory indicators", "Non-sale stock out", report.get("lossKg"), "kg", "");
         row(csv, "Inventory indicators", "Estimated stock cost loss", report.get("estimatedLossCost"), "PHP", "");
 

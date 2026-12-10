@@ -34,6 +34,7 @@ public interface LocationInventoryRepository
     );
 
     List<LocationInventory> findByLocationId(Long locationId);
+    List<LocationInventory> findByLocationCodeIgnoreCase(String code);
 
     List<LocationInventory> findByProductId(Long productId);
 

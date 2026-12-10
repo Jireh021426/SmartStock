@@ -6,6 +6,12 @@ import com.smartstock.model.Customer;
 import com.smartstock.model.PaymentMethod;
 import com.smartstock.model.Sale;
 import com.smartstock.model.WholeChicken;
+import com.smartstock.model.LocationInventory;
+import com.smartstock.model.StockLocation;
+import com.smartstock.model.StockMovement;
+import com.smartstock.model.MovementType;
+import com.smartstock.repository.StockLocationRepository;
+import com.smartstock.service.LocationBalanceHistory;
 import com.smartstock.repository.ProductRepository;
 import com.smartstock.repository.SaleRepository;
 import com.smartstock.service.DashboardForecastService.Forecast;
@@ -76,6 +82,8 @@ public class HttpRoleAuthorizationTest {
     @Autowired private SaleRepository sales;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private EntityManager entityManager;
+    @Autowired private StockLocationRepository locations;
+    @Autowired private LocationBalanceHistory balanceHistory;
 
     @MockBean
     private LegacyInventoryMigration legacyInventoryMigration;
@@ -94,6 +102,56 @@ public class HttpRoleAuthorizationTest {
                     "Unsafe database URL: " + url
             );
         }
+    }
+
+    @Test
+    @Transactional
+    void legacyHistoryUsesTheUnloggedOpeningBalanceAndMatchesTheCard() throws Exception {
+        var legacy = locations.findByCode("LEGACY").orElseGet(() ->
+                locations.save(new StockLocation("LEGACY", "Legacy / Unassigned Inventory", "STORAGE")));
+        var product = products.save(new WholeChicken("LEGACY_HISTORY", "Legacy balance chicken",
+                new BigDecimal("200.00"), new BigDecimal("5.000")));
+        product.changeStock(new BigDecimal("472.050"));
+        product.setCostPerKg(new BigDecimal("100.00"));
+        var balance = new LocationInventory(legacy, product);
+        balance.changeStock(new BigDecimal("89.250"));
+        entityManager.persist(balance);
+        var movement = new StockMovement(product, MovementType.STOCK_OUT, new BigDecimal("10.750"), "Transfer out");
+        movement.assignLocation(legacy);
+        entityManager.persist(movement);
+        var today = LocalDate.now(LocationBalanceHistory.MANILA);
+
+        var days = balanceHistory.read(legacy.getId(), product.getId(), today.minusDays(6), today);
+        assertEquals(new BigDecimal("100.000"), days.getFirst().opening());
+        assertEquals(new BigDecimal("100.000"), days.get(5).closing());
+        assertEquals(days.get(5).closing(), days.getLast().opening());
+        assertEquals(balance.getStockKg(), days.getLast().closing());
+        assertEquals(new BigDecimal("10.750"), days.getLast().otherOut());
+        var sale = new Sale(product, null, new BigDecimal("40.000"), PaymentMethod.CASH);
+        sales.saveAndFlush(sale);
+        jdbc.update("update sale set business_date = ? where id = ?", today.minusDays(1), sale.getId());
+        mvc.perform(get("/locations").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("89.250 kg")));
+        mvc.perform(get("/locations").with(user("manager").roles("MANAGER"))
+                        .param("history", legacy.getId().toString()).param("from", today.minusDays(6).toString())
+                        .param("to", today.minusDays(1).toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Balance unchanged at 100.000 kg")))
+                .andExpect(content().string(containsString("Show daily rows")))
+                .andExpect(content().string(not(containsString("data-location-trend"))));
+        mvc.perform(get("/locations").with(user("admin").roles("ADMIN"))
+                        .param("tab", "reconciliation").param("excludeLegacy", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Excluding LEGACY")))
+                .andExpect(content().string(containsString("Last counted")));
+        var dashboard = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("currentStockKg", new BigDecimal("382.800")))
+                .andExpect(model().attribute("stockCostValue", new BigDecimal("38280.00")))
+                .andReturn();
+        var forecast = (Forecast) dashboard.getModelAndView().getModel().get("forecast");
+        assertEquals(new BigDecimal("382.800"), forecast.products().stream()
+                .filter(item -> item.sku().equals(product.getSku())).findFirst().orElseThrow().stockKg());
     }
 
     @Test

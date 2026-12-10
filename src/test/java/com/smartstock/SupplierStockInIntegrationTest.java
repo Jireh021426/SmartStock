@@ -274,7 +274,8 @@ class SupplierStockInIntegrationTest {
         for (String term : new String[]{searched.getSku(), searched.getName()}) {
             mvc.perform(get("/inventory").param("product", term).with(user("admin").roles("ADMIN")))
                     .andExpect(status().isOk()).andExpect(content().string(containsString(searched.getName())))
-                    .andExpect(content().string(containsString("View details")));
+                    .andExpect(content().string(containsString("<summary class=\"history-grid\">")))
+                    .andExpect(content().string(containsString("class=\"ss-chevron\"")));
             var search = new InventoryHistoryService.Filters(null, null, null, supplier.getId(), null, term, null);
             var matching = history.search(search, true, true, 0, 10);
             assertEquals(2, matching.records());

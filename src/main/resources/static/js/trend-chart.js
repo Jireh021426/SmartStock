@@ -1,4 +1,4 @@
-window.renderStockTrend = function (chart, series, { axisFormat, description, daily, trendNote }) {
+window.renderStockTrend = function (chart, series, { axisFormat, description, daily, trendNote, minimumStep = 0 }) {
     if (!series.length) return;
 
     const minimum = Math.min(0, ...series.map(point => point.value));
@@ -7,7 +7,8 @@ window.renderStockTrend = function (chart, series, { axisFormat, description, da
     if (!Number.isFinite(roughStep)) return;
 
     const magnitude = 10 ** Math.floor(Math.log10(roughStep));
-    const step = [1, 2, 2.5, 5, 10].find(factor => factor * magnitude >= roughStep) * magnitude;
+    const tickFactors = minimumStep ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10];
+    const step = Math.max(minimumStep, tickFactors.find(factor => factor * magnitude >= roughStep) * magnitude);
     const bottom = Math.floor(minimum / step);
     const top = Math.ceil(maximum / step) || (minimum === 0 ? 1 : 0);
     const layout = { left: 66, right: 33, top: 14, bottom: 30 };

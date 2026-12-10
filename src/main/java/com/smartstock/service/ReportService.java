@@ -36,19 +36,21 @@ public class ReportService {
     private final ExpenseRepository expenses;
     private final ProductRepository products;
     private final StockMovementRepository movements;
+    private final DashboardStock dashboardStock;
 
     public ReportService(
             SaleRepository sales,
             CreditPaymentRepository payments,
             ExpenseRepository expenses,
             ProductRepository products,
-            StockMovementRepository movements) {
+            StockMovementRepository movements, DashboardStock dashboardStock) {
 
         this.sales = sales;
         this.payments = payments;
         this.expenses = expenses;
         this.products = products;
         this.movements = movements;
+        this.dashboardStock = dashboardStock;
     }
 
     private static BigDecimal sum(
@@ -139,7 +141,8 @@ public class ReportService {
         long duration = ChronoUnit.DAYS.between(start, end);
         var previousStart = start.minusDays(duration);
         var previous = financials(previousStart, start, inventoryLosses, salesInRange(previousStart, start));
-        addDetails(currentSales, current);
+        addDetails(currentSales, current, dashboardStock.excludedBySku());
+        current.put("includesLegacyStock", dashboardStock.includeLegacy());
         current.put("dashboardKpis", List.of(
                 kpi("Total sales", "revenue", current, previous, false, false),
                 kpi("Money collected", "collected", current, previous, false, false),
@@ -168,7 +171,7 @@ public class ReportService {
     private Map<String, Object> report(LocalDate start, LocalDate end) {
         var recordedSales = salesInRange(start, end);
         var report = financials(start, end, inventoryLosses(), recordedSales);
-        addDetails(recordedSales, report);
+        addDetails(recordedSales, report, Map.of());
         return report;
     }
 
@@ -297,14 +300,17 @@ public class ReportService {
         return m;
     }
 
-    private void addDetails(List<Sale> recordedSales, Map<String, Object> m) {
+    private void addDetails(List<Sale> recordedSales, Map<String, Object> m, Map<String, BigDecimal> excluded) {
         var catalog = products.findAll();
+        var stock = catalog.stream().collect(java.util.stream.Collectors.toMap(Product::getSku,
+                product -> product.getStockKg().subtract(excluded.getOrDefault(product.getSku(), BigDecimal.ZERO))));
         // NOTE:
         // This is the CURRENT inventory value, not the
         // historical closing inventory value for 'date'.
         BigDecimal stockCostValue = sum(
                 catalog.stream()
-                        .map(Product::getStockCostValue)
+                        .map(product -> stock.get(product.getSku()).multiply(product.getCostPerKg())
+                                .setScale(2, RoundingMode.HALF_UP))
                         .toList());
 
         Map<String, BigDecimal> byCategory =
@@ -365,7 +371,9 @@ public class ReportService {
                         .toList();
 
         m.put("stockCostValue", stockCostValue);
-        m.put("lowStockCount", catalog.stream().filter(Product::isLowStock).count());
+        m.put("currentStockKg", sum(stock.values()));
+        m.put("lowStockCount", catalog.stream()
+                .filter(product -> stock.get(product.getSku()).compareTo(product.getLowStockKg()) <= 0).count());
         m.put("categorySales", categorySales);
         m.put("categoryTotal", categoryTotal);
     }
