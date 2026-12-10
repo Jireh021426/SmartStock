@@ -1,8 +1,17 @@
 
 package com.smartstock;
 
+import com.smartstock.model.PaymentMethod;
+import com.smartstock.model.Sale;
+import com.smartstock.model.WholeChicken;
+import com.smartstock.repository.ProductRepository;
+import com.smartstock.repository.SaleRepository;
+import com.smartstock.service.DashboardForecastService.Forecast;
 import com.smartstock.service.LegacyInventoryMigration;
+import com.smartstock.service.ReportService.RevenueMonth;
+import com.smartstock.service.ReportService.RevenueTrend;
 
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,15 +22,24 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
 
 import org.springframework.security.core.userdetails.UserDetailsService;
 
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.math.BigDecimal;
 import java.sql.Connection;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -31,6 +49,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.MOCK,
@@ -49,6 +69,11 @@ public class HttpRoleAuthorizationTest {
     @Autowired
     private DataSource dataSource;
 
+    @Autowired private ProductRepository products;
+    @Autowired private SaleRepository sales;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private EntityManager entityManager;
+
     @MockBean
     private LegacyInventoryMigration legacyInventoryMigration;
 
@@ -66,6 +91,116 @@ public class HttpRoleAuthorizationTest {
                     "Unsafe database URL: " + url
             );
         }
+    }
+
+    @Test
+    @Transactional
+    void adminDashboardForecastUsesCompletedBusinessDaysAndCurrentStock() throws Exception {
+        var product = new WholeChicken("FORECAST_TEST", "Forecast chicken",
+                new BigDecimal("200.00"), new BigDecimal("5.000"));
+        product.setCostPerKg(new BigDecimal("150.00"));
+        product.changeStock(new BigDecimal("12.000"));
+        products.saveAndFlush(product);
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Manila"));
+
+        var backdated = sales.saveAndFlush(new Sale(product, null, new BigDecimal("40.000"), PaymentMethod.CASH));
+        var legacy = sales.saveAndFlush(new Sale(product, null, new BigDecimal("40.000"), PaymentMethod.CASH));
+        var outside = sales.saveAndFlush(new Sale(product, null, new BigDecimal("100.000"), PaymentMethod.CASH));
+        sales.saveAndFlush(new Sale(product, null, new BigDecimal("100.000"), PaymentMethod.CASH));
+        jdbc.update("update sale set business_date = ? where id = ?", today.minusDays(28), backdated.getId());
+        jdbc.update("update sale set business_date = null, sold_at = ? where id = ?",
+                today.minusDays(1).atStartOfDay(), legacy.getId());
+        jdbc.update("update sale set business_date = ? where id = ?", today.minusDays(29), outside.getId());
+
+        var result = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
+                        .param("date", today.minusMonths(2).toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Next 7 days forecast")))
+                .andExpect(content().string(containsString("Cebu time (PHT)")))
+                .andExpect(content().string(containsString("Forecast chicken")))
+                .andExpect(content().string(containsString("8.000 kg short")))
+                .andReturn();
+        var forecast = (Forecast) result.getModelAndView().getModel().get("forecast");
+        assertEquals(today.plusDays(1), forecast.start());
+        assertEquals(today.plusDays(7), forecast.end());
+        assertEquals(new BigDecimal("4000.00"), forecast.projectedSales());
+        assertEquals(new BigDecimal("20.000"), forecast.projectedDemandKg());
+        assertEquals(1, forecast.productsWithShortfall());
+        assertEquals(new BigDecimal("8.000"), forecast.products().getFirst().shortfallKg());
+
+        mvc.perform(get("/dashboard").with(user("manager").roles("MANAGER")))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeDoesNotExist("forecast"))
+                .andExpect(content().string(not(containsString("Next 7 days forecast"))));
+    }
+
+    @Test
+    @Transactional
+    void revenueRangeIncludesFullBoundaryMonthsAndLeavesDailyFiguresOnSelectedDate() throws Exception {
+        var product = new WholeChicken("REVENUE_RANGE", "Revenue range chicken",
+                new BigDecimal("200.00"), new BigDecimal("5.000"));
+        product.setCostPerKg(new BigDecimal("150.00"));
+        products.saveAndFlush(product);
+        var september = sales.saveAndFlush(new Sale(product, null, new BigDecimal("2.000"), PaymentMethod.CASH));
+        var november = sales.saveAndFlush(new Sale(product, null, new BigDecimal("3.000"), PaymentMethod.GCASH));
+        var december = sales.saveAndFlush(new Sale(product, null, new BigDecimal("4.000"), PaymentMethod.CASH));
+        jdbc.update("update sale set business_date = ? where id = ?", LocalDate.of(2025, 9, 1), september.getId());
+        jdbc.update("update sale set business_date = null, sold_at = ? where id = ?",
+                LocalDate.of(2025, 11, 30).atTime(23, 59), november.getId());
+        jdbc.update("update sale set business_date = ? where id = ?", LocalDate.of(2025, 12, 1), december.getId());
+        entityManager.clear();
+
+        var result = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
+                        .param("date", "2025-12-01").param("revenueFrom", "2025-09").param("revenueTo", "2025-11"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("revenue", new BigDecimal("800.00")))
+                .andExpect(content().string(containsString("₱1,000.00")))
+                .andExpect(content().string(containsString("data-revenue=\"0.00\"")))
+                .andExpect(content().string(containsString("action=\"/dashboard#revenue-trend\"")))
+                .andReturn();
+        var trend = (RevenueTrend) result.getModelAndView().getModel().get("revenueTrend");
+        assertEquals(List.of("Sep 25", "Oct 25", "Nov 25"), trend.months().stream().map(RevenueMonth::label).toList());
+        assertEquals(List.of(new BigDecimal("400.00"), new BigDecimal("0.00"), new BigDecimal("600.00")),
+                trend.months().stream().map(RevenueMonth::amount).toList());
+        assertEquals(trend.months().stream().map(RevenueMonth::amount).reduce(BigDecimal.ZERO, BigDecimal::add),
+                trend.total());
+
+        var octoberThroughDecember = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
+                        .param("date", "2025-12-01").param("revenueFrom", "2025-10").param("revenueTo", "2025-12"))
+                .andExpect(status().isOk()).andReturn();
+        var quarter = (RevenueTrend) octoberThroughDecember.getModelAndView().getModel().get("revenueTrend");
+        assertEquals(List.of("Oct 25", "Nov 25", "Dec 25"), quarter.months().stream().map(RevenueMonth::label).toList());
+        assertEquals(new BigDecimal("1400.00"), quarter.total());
+
+        var session = (MockHttpSession) result.getRequest().getSession(false);
+        var singleMonth = "/dashboard?revenueFrom=2025-11&revenueTo=2025-11";
+        for (int attempt = 0; attempt < 2; attempt++) {
+            var single = mvc.perform(get(singleMonth).session(session).with(user("admin").roles("ADMIN")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("name=\"revenueFrom\" value=\"2025-11\"")))
+                    .andExpect(content().string(containsString("name=\"revenueTo\" value=\"2025-11\"")))
+                    .andReturn();
+            var monthTrend = (RevenueTrend) single.getModelAndView().getModel().get("revenueTrend");
+            assertEquals(List.of(new RevenueMonth("Nov 25", new BigDecimal("600.00"), "₱600.00")), monthTrend.months());
+        }
+
+        var cutoff = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
+                        .param("date", "2025-11-29").param("revenueFrom", "2025-11").param("revenueTo", "2025-12"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("₱0.00")))
+                .andExpect(content().string(containsString("No recorded revenue for the selected months.")))
+                .andExpect(content().string(not(containsString("id=\"trendChart\""))))
+                .andExpect(content().string(not(containsString("₱null"))))
+                .andReturn();
+        var emptyTrend = (RevenueTrend) cutoff.getModelAndView().getModel().get("revenueTrend");
+        assertEquals(List.of("Nov 25", "Dec 25"), emptyTrend.months().stream().map(RevenueMonth::label).toList());
+        assertEquals(new BigDecimal("0.00"), emptyTrend.total());
+
+        mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
+                        .param("revenueFrom", "2025-11").param("revenueTo", "2025-09"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("revenueRangeError"))
+                .andExpect(model().attribute("customRevenueRange", false));
     }
 
     // Checks that security does not reject the request.

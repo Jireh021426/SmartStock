@@ -4,6 +4,7 @@ import com.smartstock.model.Employee;
 import com.smartstock.repository.EmployeeRepository;
 import com.smartstock.security.EmployeePrincipal;
 import com.smartstock.security.CredentialFingerprint;
+import com.smartstock.security.GoogleEmployeePrincipal;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -58,6 +59,8 @@ public class EmployeeSessionValidationFilter extends OncePerRequestFilter {
                     "ROLE_" + employee.getRole().name();
 
             valid = employee.isActive()
+                    && (!(principal instanceof GoogleEmployeePrincipal google)
+                            || google.getIdToken().getSubject().equals(employee.getGoogleSubject()))
                     && employee.getUsername()
                             .equals(principal.getUsername())
                     && principal.getCredentialFingerprint().equals(

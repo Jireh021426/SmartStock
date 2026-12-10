@@ -25,6 +25,8 @@ public interface EmployeeRepository
     @EntityGraph(attributePaths = {"assignedLocation", "assignedIndependentStall"})
     Optional<Employee> findByUsername(String username);
 
+    Optional<Employee> findByGoogleSubjectAndActiveTrue(String googleSubject);
+
     // Lock the cashier row for financial transactions.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @EntityGraph(attributePaths = {"assignedLocation"})

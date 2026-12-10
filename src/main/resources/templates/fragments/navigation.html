@@ -5,7 +5,7 @@
 
 <body>
 
-<header th:fragment="siteHeader">
+<header class="ss-shell no-print" th:fragment="siteHeader">
 
     <!-- Shared icon sprite -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -34,6 +34,11 @@
 
     <!-- SmartStock top navigation -->
     <div class="smart-topbar no-print">
+        <button class="ss-menu-toggle" type="button" aria-controls="ss-nav-drawer" aria-expanded="false">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <span class="ss-visually-hidden">Open navigation</span>
+        </button>
+        <div class="ss-wordmark ss-mobile-wordmark" aria-label="SmartStock"><span>Smart</span>Stock</div>
         <div class="topbar-left">
             <details class="topbar-quick-add">
                 <summary aria-label="Quick add" title="Quick add">
@@ -149,125 +154,126 @@
         </div>
     </div>
 
-    <div class="brand">
-        <span class="brand-mark">
-            <svg class="ico"><use href="#i-box"/></svg>
-        </span>
-        <div class="brand-text">
-            <h1>SmartStock</h1>
-            <span>Chicken Stall &amp; Storage Management</span>
+    <div class="ss-sidebar">
+        <div class="ss-sidebar-heading">
+            <div class="ss-wordmark" aria-label="SmartStock"><span>Smart</span>Stock</div>
+            <button class="ss-drawer-close" type="button" aria-label="Close navigation">&times;</button>
         </div>
+        <nav aria-label="Main navigation">
+
+            <a th:if="${nav.admin or nav.manager}"
+               th:href="@{/dashboard}">
+                <svg class="ico"><use href="#i-grid"/></svg>
+                <span>Dashboard</span>
+            </a>
+
+            <details class="ss-nav-group" open>
+                <summary>Inventory</summary>
+
+                <a th:href="@{/products}">
+                    <svg class="ico"><use href="#i-box"/></svg>
+                    <span>Products</span>
+                </a>
+
+                <a th:if="${nav.admin or nav.manager or nav.auditor or nav.sender or nav.receiver}"
+                   th:href="@{/inventory}">
+                    <svg class="ico"><use href="#i-clock"/></svg>
+                    <span>Stock History</span>
+                </a>
+
+                <a th:if="${nav.admin}"
+                   th:href="@{/inventory/new}">
+                    <svg class="ico"><use href="#i-swap"/></svg>
+                    <span>Stock In/Out</span>
+                </a>
+
+                <a th:if="${nav.canViewLocations}"
+                   th:href="@{/locations}">
+                    <svg class="ico"><use href="#i-pin"/></svg>
+                    <span>Locations</span>
+                </a>
+
+                <a th:if="${nav.canViewTransfers}"
+                   th:href="@{/transfers}">
+                    <svg class="ico"><use href="#i-truck"/></svg>
+                    <span>Transfers</span>
+                </a>
+
+                <a th:if="${nav.canViewAudits}"
+                   th:href="@{/audits}">
+                    <svg class="ico"><use href="#i-clipboard"/></svg>
+                    <span>Audits</span>
+                </a>
+
+                <a th:if="${nav.admin or nav.manager or nav.auditor}"
+                   th:href="@{/daily-closing}">
+                    <svg class="ico"><use href="#i-clipboard"/></svg>
+                    <span>Daily Closing</span>
+                </a>
+
+                <a th:if="${nav.admin or nav.manager or nav.auditor}"
+                   th:href="@{/historical-reconciliation}">
+                    <svg class="ico"><use href="#i-clipboard"/></svg>
+                    <span>Historical Reconciliation</span>
+                </a>
+
+            </details>
+
+            <details class="ss-nav-group" th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor or nav.canViewRemittances}" open>
+                <summary>Sales</summary>
+
+                <a th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor}"
+                   th:href="@{/sales}">
+                    <svg class="ico"><use href="#i-receipt"/></svg>
+                    <span>Sales</span>
+                </a>
+
+                <a th:if="${nav.admin or nav.cashier}"
+                   th:href="@{/sales/new}">
+                    <svg class="ico"><use href="#i-cart"/></svg>
+                    <span>New Sale</span>
+                </a>
+
+                <a th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor}"
+                   th:href="@{/customers}">
+                    <svg class="ico"><use href="#i-users"/></svg>
+                    <span>Customers / Utang</span>
+                </a>
+
+                <a th:if="${nav.admin or nav.manager}"
+                   th:href="@{/independent-stalls}">
+                    <svg class="ico"><use href="#i-truck"/></svg>
+                    <span>Independent Stalls</span>
+                </a>
+
+                <a th:if="${nav.canViewRemittances}"
+                   th:href="@{/remittances}">
+                    <svg class="ico"><use href="#i-wallet"/></svg>
+                    <span>Remittances</span>
+                </a>
+
+            </details>
+
+            <details class="ss-nav-group" th:if="${nav.admin}" open>
+                <summary>Admin</summary>
+
+                <a th:if="${nav.admin}"
+                   th:href="@{/suppliers}">
+                    <svg class="ico"><use href="#i-truck"/></svg>
+                    <span>Suppliers</span>
+                </a>
+
+                <a th:if="${nav.admin}"
+                   th:href="@{/employees}">
+                    <svg class="ico"><use href="#i-briefcase"/></svg>
+                    <span>Employees</span>
+                </a>
+
+            </details>
+        </nav>
     </div>
 
-    <nav>
-
-        <a th:if="${nav.admin or nav.manager}"
-           th:href="@{/dashboard}">
-            <svg class="ico"><use href="#i-grid"/></svg>
-            <span>Dashboard</span>
-        </a>
-
-        <div class="nav-label">Inventory</div>
-
-        <a th:href="@{/products}">
-            <svg class="ico"><use href="#i-box"/></svg>
-            <span>Products</span>
-        </a>
-
-        <a th:if="${nav.admin or nav.manager or nav.auditor or nav.sender or nav.receiver}"
-           th:href="@{/inventory}">
-            <svg class="ico"><use href="#i-clock"/></svg>
-            <span>Stock History</span>
-        </a>
-
-        <a th:if="${nav.admin}"
-           th:href="@{/inventory/new}">
-            <svg class="ico"><use href="#i-swap"/></svg>
-            <span>Stock In/Out</span>
-        </a>
-
-        <a th:if="${nav.canViewLocations}"
-           th:href="@{/locations}">
-            <svg class="ico"><use href="#i-pin"/></svg>
-            <span>Locations</span>
-        </a>
-
-        <a th:if="${nav.canViewTransfers}"
-           th:href="@{/transfers}">
-            <svg class="ico"><use href="#i-truck"/></svg>
-            <span>Transfers</span>
-        </a>
-
-        <a th:if="${nav.canViewAudits}"
-           th:href="@{/audits}">
-            <svg class="ico"><use href="#i-clipboard"/></svg>
-            <span>Audits</span>
-        </a>
-
-        <a th:if="${nav.admin or nav.manager or nav.auditor}"
-           th:href="@{/daily-closing}">
-            <svg class="ico"><use href="#i-clipboard"/></svg>
-            <span>Daily Closing</span>
-        </a>
-
-        <a th:if="${nav.admin or nav.manager or nav.auditor}"
-           th:href="@{/historical-reconciliation}">
-            <svg class="ico"><use href="#i-clipboard"/></svg>
-            <span>Historical Reconciliation</span>
-        </a>
-
-        <div class="nav-label"
-             th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor or nav.canViewRemittances}">
-            Sales
-        </div>
-
-        <a th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor}"
-           th:href="@{/sales}">
-            <svg class="ico"><use href="#i-receipt"/></svg>
-            <span>Sales</span>
-        </a>
-
-        <a th:if="${nav.admin or nav.cashier}"
-           th:href="@{/sales/new}">
-            <svg class="ico"><use href="#i-cart"/></svg>
-            <span>New Sale</span>
-        </a>
-
-        <a th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor}"
-           th:href="@{/customers}">
-            <svg class="ico"><use href="#i-users"/></svg>
-            <span>Customers / Utang</span>
-        </a>
-
-        <a th:if="${nav.admin or nav.manager}"
-           th:href="@{/independent-stalls}">
-            <svg class="ico"><use href="#i-truck"/></svg>
-            <span>Independent Stalls</span>
-        </a>
-
-        <a th:if="${nav.canViewRemittances}"
-           th:href="@{/remittances}">
-            <svg class="ico"><use href="#i-wallet"/></svg>
-            <span>Remittances</span>
-        </a>
-
-        <div class="nav-label" th:if="${nav.admin}">
-            Admin
-        </div>
-
-        <a th:if="${nav.admin}"
-           th:href="@{/suppliers}">
-            <svg class="ico"><use href="#i-truck"/></svg>
-            <span>Suppliers</span>
-        </a>
-
-        <a th:if="${nav.admin}"
-           th:href="@{/employees}">
-            <svg class="ico"><use href="#i-briefcase"/></svg>
-            <span>Employees</span>
-        </a>
-
-    </nav>
+    <dialog id="ss-nav-drawer" class="ss-nav-drawer" aria-label="SmartStock navigation"></dialog>
 
     <script th:src="@{/js/navigation-search.js}" defer></script>
     <link rel="stylesheet" th:href="@{/css/enhancements.css}">
@@ -275,32 +281,8 @@
     <script th:src="@{/js/enhancements.js(v=3)}" defer></script>
     <script th:src="@{/js/pagination-unified.js}" defer></script>
 
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const currentPath = window.location.pathname;
-            const links = document.querySelectorAll("header nav a");
-
-            let activeLink = null;
-
-            links.forEach(function (link) {
-                const linkPath = new URL(link.href).pathname;
-
-                if (currentPath === linkPath) {
-                    activeLink = link;
-                } else if (
-                    currentPath.startsWith(linkPath + "/") &&
-                    (!activeLink || linkPath.length > new URL(activeLink.href).pathname.length)
-                ) {
-                    activeLink = link;
-                }
-            });
-
-            if (activeLink) {
-                activeLink.classList.add("active");
-                activeLink.setAttribute("aria-current", "page");
-            }
-        });
-    </script>
+    <link rel="stylesheet" th:href="@{/css/simple-light.css}">
+    <script th:src="@{/js/simple-light.js}" defer></script>
 
 </header>
 

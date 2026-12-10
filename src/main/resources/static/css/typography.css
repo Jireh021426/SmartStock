@@ -1,0 +1,54 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;800&display=swap");
+
+:root {
+    --ss-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ss-regular: 400;
+    --ss-medium: 500;
+    --ss-bold: 800;
+    --ss-heading-tracking: -.04em;
+    --ss-value-tracking: -.03em;
+    --ss-page-title: clamp(1.75rem, 1.3rem + 1.5vw, 2.75rem);
+    --ss-section-title: clamp(1.125rem, 1.05rem + .4vw, 1.5rem);
+    --ss-value-size: clamp(1.25rem, .95rem + 1.2vw, 2rem);
+    --ss-navy: #14213d;
+    --ss-charcoal: #404040;
+    --ss-blue: #004aad;
+    --ss-cyan: #5de0e6;
+    --ss-gradient: linear-gradient(90deg, #5DE0E6, #004AAD);
+}
+
+body {
+    font-family: var(--ss-font);
+    font-weight: var(--ss-regular);
+    letter-spacing: normal;
+    font-synthesis: none;
+}
+
+:where(button, input, select, textarea) { font-family: inherit; }
+
+body :is(h1, h2, h3, h4, h5, h6, .ss-wordmark) {
+    font-weight: var(--ss-bold) !important;
+    letter-spacing: var(--ss-heading-tracking) !important;
+}
+
+body :is(button, label, thead th, .button, .btn, .btn-action, .login-google, .link, .emx-btn, .hr-btn, .page-button, summary) {
+    font-weight: var(--ss-medium) !important;
+    letter-spacing: normal;
+}
+
+body :is(p, input, select, textarea, td, tbody th, dt, .metric-label, .panel-meta) {
+    font-weight: var(--ss-regular) !important;
+    letter-spacing: normal;
+}
+
+body :is(table, input[type="number"], .ss-num, .num, .amount, .quantity) {
+    font-variant-numeric: tabular-nums;
+}
+
+body :is(.metric-value, .forecast-summary dd, .revenue-total dd, .figures dd, .sumrow-value,
+         .tile-value, .donut-center strong, .kpi-value, .stat-value, .dc-kpi h2,
+         .rem-kpi h2, .rem-kpi strong, .receipt-total strong) {
+    font-weight: var(--ss-bold) !important;
+    letter-spacing: var(--ss-value-tracking) !important;
+    font-variant-numeric: tabular-nums;
+}

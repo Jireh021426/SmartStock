@@ -5,8 +5,12 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 import com.smartstock.repository.EmployeeRepository;
 import com.smartstock.service.EmployeeUserDetailsService;
+import com.smartstock.service.GoogleEmployeeLoginService;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,6 +21,7 @@ import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -26,12 +31,33 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 
 import java.util.List;
 
 @Configuration
 public class SecurityConfig {
+
+    @Bean
+    @ConditionalOnProperty(name = {"SMARTSTOCK_GOOGLE_CLIENT_ID", "SMARTSTOCK_GOOGLE_CLIENT_SECRET"})
+    public ClientRegistrationRepository googleClientRegistration(
+            @Value("${SMARTSTOCK_GOOGLE_CLIENT_ID}") String clientId,
+            @Value("${SMARTSTOCK_GOOGLE_CLIENT_SECRET}") String clientSecret) {
+        var registration = CommonOAuth2Provider.GOOGLE.getBuilder("google")
+                .clientId(clientId)
+                .clientSecret(clientSecret)
+                .issuerUri("https://accounts.google.com")
+                .scope("openid", "email")
+                .build();
+        return new InMemoryClientRegistrationRepository(registration);
+    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -87,12 +113,15 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             AuthenticationManager authenticationManager,
-            EmployeeRepository employeeRepository)
+            EmployeeRepository employeeRepository,
+            @Qualifier("googleClientRegistration") ObjectProvider<ClientRegistrationRepository> registrations,
+            GoogleEmployeeLoginService googleLogin)
             throws Exception {
 
-        http.authenticationManager(authenticationManager)
+        http.getSharedObject(AuthenticationManagerBuilder.class)
+                .parentAuthenticationManager(authenticationManager);
 
-            .addFilterBefore(
+        http.addFilterBefore(
                     new EmployeeSessionValidationFilter(employeeRepository),
                     AuthorizationFilter.class
             )
@@ -386,32 +415,7 @@ public class SecurityConfig {
 
             .formLogin(form -> form
                 .loginPage("/login")
-                .successHandler((request, response, authentication) -> {
-
-                    boolean isReceiver = authentication.getAuthorities().stream()
-                            .anyMatch(authority -> authority.getAuthority().equals("ROLE_RECEIVER"));
-
-                    if (isReceiver) {
-                        response.sendRedirect(request.getContextPath() + "/transfers");
-                        return;
-                    }
-
-                    boolean isAdminOrManager =
-                            authentication.getAuthorities()
-                                    .stream()
-                                    .anyMatch(authority ->
-                                            authority.getAuthority().equals("ROLE_ADMIN")
-                                            || authority.getAuthority().equals("ROLE_MANAGER")
-                                    );
-
-                    String destination = isAdminOrManager
-                            ? "/dashboard"
-                            : "/products";
-
-                    response.sendRedirect(
-                            request.getContextPath() + destination
-                    );
-                })
+                .successHandler(employeeLanding())
                 .permitAll()
             )
 
@@ -420,6 +424,38 @@ public class SecurityConfig {
                     .permitAll()
             );
 
+        var clients = registrations.getIfAvailable();
+        if (clients != null) {
+            http.oauth2Login(oauth -> oauth
+                    .clientRegistrationRepository(clients)
+                    .authorizedClientRepository(new HttpSessionOAuth2AuthorizedClientRepository())
+                    .loginPage("/login")
+                    .userInfoEndpoint(userInfo -> userInfo.oidcUserService(googleLogin))
+                    .successHandler(employeeLanding())
+                    .failureHandler((request, response, failure) -> {
+                        boolean denied = failure instanceof OAuth2AuthenticationException oauthFailure
+                                && "google_account_not_authorized".equals(oauthFailure.getError().getErrorCode());
+                        new SimpleUrlAuthenticationFailureHandler(denied ? "/login?googleDenied" : "/login?googleError")
+                                .onAuthenticationFailure(request, response, failure);
+                    })
+                    .permitAll());
+        }
+
         return http.build();
+    }
+
+    private AuthenticationSuccessHandler employeeLanding() {
+        return (request, response, authentication) -> {
+            var roles = authentication.getAuthorities().stream()
+                    .map(authority -> authority.getAuthority())
+                    .toList();
+            String destination = "/products";
+            if (roles.contains("ROLE_RECEIVER")) {
+                destination = "/transfers";
+            } else if (roles.contains("ROLE_ADMIN") || roles.contains("ROLE_MANAGER")) {
+                destination = "/dashboard";
+            }
+            response.sendRedirect(request.getContextPath() + destination);
+        };
     }
 }

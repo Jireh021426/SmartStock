@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.UUID;
 
@@ -105,6 +106,8 @@ class IndependentStallFlowTest {
         employees.save(otherReceiver);
 
         String requestId = UUID.randomUUID().toString();
+        LocalDate receiptDate = LocalDate.now(ZoneId.of("Asia/Manila"));
+        BigDecimal revenueBeforeDispatch = monthlyRevenue(receiptDate);
         mvc.perform(post("/transfers/dispatch").with(csrf()).with(user(sender.getUsername()).roles("SENDER"))
                 .param("productId", productId.toString()).param("destinationId", "-" + customerId)
                 .param("weightKg", "10").param("creditPrice", "180").param("creditRequestId", requestId))
@@ -114,6 +117,7 @@ class IndependentStallFlowTest {
                 .filter(d -> d.getCustomer().getId().equals(customerId)).findFirst().orElseThrow();
         String id = dispatch.getId().toString();
         assertFalse(sales.existsByDeliveryRequestId(requestId));
+        assertEquals(revenueBeforeDispatch, monthlyRevenue(receiptDate));
         assertEquals(0, customers.findById(customerId).orElseThrow().getBalance().signum());
         assertEquals(0, products.findById(productId).orElseThrow().getStockKg().compareTo(new BigDecimal("190")));
         var login = mvc.perform(post("/login").with(csrf())
@@ -149,6 +153,7 @@ class IndependentStallFlowTest {
                 .andExpect(flash().attributeExists("error"));
 
         assertTrue(sales.existsByDeliveryRequestId(requestId));
+        assertEquals(revenueBeforeDispatch.add(new BigDecimal("1800.00")), monthlyRevenue(receiptDate));
         assertEquals(0, customers.findById(customerId).orElseThrow().getBalance().compareTo(new BigDecimal("1800")));
         assertEquals(0, inventories.findByLocationIdAndProductId(locationId, productId)
                 .orElseThrow().getStockKg().compareTo(new BigDecimal("190")));
@@ -176,12 +181,14 @@ class IndependentStallFlowTest {
     void partialPaymentReducesDebtAndCountsOnBusinessDateNotRecordedDay() {
         BigDecimal previousCollections = (BigDecimal) reports.daily(businessDate).get("collected");
         service.recordDelivery(delivery("100.000"));
+        BigDecimal revenueBeforePayment = monthlyRevenue(businessDate);
         IndependentPaymentForm payment = new IndependentPaymentForm();
         payment.setCustomerId(customerId);
         payment.setAmount(new BigDecimal("12000.00"));
         payment.setMethod(PaymentMethod.CASH);
         payment.setBusinessDate(businessDate);
         service.recordPayment(payment);
+        assertEquals(revenueBeforePayment, monthlyRevenue(businessDate));
         assertEquals(0, customers.findById(customerId).orElseThrow().getBalance().compareTo(new BigDecimal("6000.00")));
         CreditPayment saved = payments.findByRequestId(payment.getRequestId()).orElseThrow();
         assertNull(saved.getCashier());
@@ -190,6 +197,12 @@ class IndependentStallFlowTest {
                 .subtract(previousCollections).compareTo(new BigDecimal("12000.00")));
         assertThrows(IllegalArgumentException.class, () -> service.recordPayment(payment));
         assertEquals(0, customers.findById(customerId).orElseThrow().getBalance().compareTo(new BigDecimal("6000.00")));
+    }
+
+    private BigDecimal monthlyRevenue(LocalDate date) {
+        var month = YearMonth.from(date);
+        var trend = (ReportService.RevenueTrend) reports.daily(date, month, month).get("revenueTrend");
+        return trend.total();
     }
 
     @Test

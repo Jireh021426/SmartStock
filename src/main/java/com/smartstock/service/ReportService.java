@@ -11,7 +11,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.format.TextStyle;
+import java.text.NumberFormat;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -21,6 +22,11 @@ import java.util.Map;
 
 @Service
 public class ReportService {
+
+    private static final DateTimeFormatter REVENUE_MONTH_LABEL =
+            DateTimeFormatter.ofPattern("MMM yy", Locale.ENGLISH);
+    private static final Locale PHILIPPINES = Locale.forLanguageTag("en-PH");
+    private static final BigDecimal ZERO_REVENUE = BigDecimal.ZERO.setScale(2);
 
     private final SaleRepository sales;
     private final CreditPaymentRepository payments;
@@ -110,11 +116,16 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> daily(LocalDate date) {
-
         if (date == null) {
             throw new IllegalArgumentException(
                     "Report date is required");
         }
+        YearMonth lastMonth = YearMonth.from(date);
+        return daily(date, lastMonth.minusMonths(5), lastMonth);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> daily(LocalDate date, YearMonth firstMonth, YearMonth lastMonth) {
 
         var start = date.atStartOfDay();
         var end = date.plusDays(1).atStartOfDay();
@@ -237,46 +248,10 @@ public class ReportService {
 
         // ========================================
         // CHART 1: REVENUE TREND
-        // Last 6 calendar months, ending with the
-        // month of the selected report date.
+        // Includes both boundary months and any months without sales.
         // ========================================
 
-        YearMonth lastMonth = YearMonth.from(date);
-        YearMonth firstMonth = lastMonth.minusMonths(5);
-
-        LocalDate trendStart = firstMonth.atDay(1);
-        LocalDate trendEnd = lastMonth.plusMonths(1).atDay(1);
-        List<Sale> trendSales = new ArrayList<>(
-                sales.findByBusinessDateGreaterThanEqualAndBusinessDateLessThan(trendStart, trendEnd));
-        trendSales.addAll(sales.findByBusinessDateIsNullAndSoldAtGreaterThanEqualAndSoldAtLessThan(
-                trendStart.atStartOfDay(), trendEnd.atStartOfDay()));
-
-        Map<YearMonth, BigDecimal> monthly =
-                new LinkedHashMap<>();
-
-        for (int i = 0; i < 6; i++) {
-            monthly.put(
-                    firstMonth.plusMonths(i),
-                    BigDecimal.ZERO);
-        }
-
-        for (Sale s : trendSales) {
-            monthly.merge(
-                    YearMonth.from(s.getBusinessDate()),
-                    s.getTotal(),
-                    BigDecimal::add);
-        }
-
-        List<String> trendLabels = new ArrayList<>();
-        List<BigDecimal> trendValues = new ArrayList<>();
-
-        monthly.forEach((month, total) -> {
-            trendLabels.add(
-                    month.getMonth().getDisplayName(
-                            TextStyle.SHORT,
-                            Locale.ENGLISH));
-            trendValues.add(total);
-        });
+        RevenueTrend revenueTrend = revenueTrend(date, firstMonth, lastMonth);
 
         // ========================================
         // CHART 2: SALES BY CATEGORY
@@ -379,13 +354,43 @@ public class ReportService {
         m.put("dayExpenses", dayExpenses);
 
         // Chart data
-        m.put("trendLabels", trendLabels);
-        m.put("trendValues", trendValues);
+        m.put("revenueTrend", revenueTrend);
         m.put("categorySales", categorySales);
         m.put("categoryTotal", categoryTotal);
 
         return m;
     }
+
+    private RevenueTrend revenueTrend(LocalDate reportDate, YearMonth firstMonth, YearMonth lastMonth) {
+        LocalDate start = firstMonth.atDay(1);
+        LocalDate end = lastMonth.plusMonths(1).atDay(1);
+        if (reportDate.isBefore(lastMonth.atEndOfMonth())) {
+            end = reportDate.plusDays(1);
+        }
+
+        Map<YearMonth, BigDecimal> monthly = new LinkedHashMap<>();
+        for (YearMonth month = firstMonth; !month.isAfter(lastMonth); month = month.plusMonths(1)) {
+            monthly.put(month, ZERO_REVENUE);
+        }
+        if (start.isBefore(end)) {
+            // A finalized delivery has a Sale row. Pending dispatches and credit collections do not.
+            for (var day : sales.sumRecordedRevenueByDate(start, end, start.atStartOfDay(), end.atStartOfDay())) {
+                monthly.merge(YearMonth.from(day.getEffectiveDate()), day.getRevenue(), BigDecimal::add);
+            }
+        }
+
+        NumberFormat pesos = NumberFormat.getCurrencyInstance(PHILIPPINES);
+        List<RevenueMonth> months = monthly.entrySet().stream()
+                .map(row -> new RevenueMonth(row.getKey().format(REVENUE_MONTH_LABEL),
+                        row.getValue(), pesos.format(row.getValue())))
+                .toList();
+        BigDecimal total = sum(monthly.values());
+        return new RevenueTrend(months, total, pesos.format(total));
+    }
+
+    public record RevenueMonth(String label, BigDecimal amount, String formattedAmount) {}
+
+    public record RevenueTrend(List<RevenueMonth> months, BigDecimal total, String formattedTotal) {}
 
     @Transactional
     public void addExpense(

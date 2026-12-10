@@ -12,7 +12,8 @@ import java.time.LocalDateTime;
             name = "uk_employee_username",
             columnNames = "username"
         )
-    }
+    },
+    indexes = @Index(name = "uk_employee_google_subject", columnList = "google_subject", unique = true)
 )
 public class Employee {
 
@@ -28,6 +29,10 @@ public class Employee {
 
     @Column(nullable = false, length = 255)
     private String passwordHash;
+
+    // An administrator provisions this link independently of employee edits.
+    @Column(name = "google_subject", length = 255, insertable = false, updatable = false)
+    private String googleSubject;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -119,6 +124,10 @@ public class Employee {
 
     public String getPasswordHash() {
         return passwordHash;
+    }
+
+    public String getGoogleSubject() {
+        return googleSubject;
     }
 
     public EmployeeRole getRole() {

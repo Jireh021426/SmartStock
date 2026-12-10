@@ -5,7 +5,7 @@ import com.smartstock.model.Employee;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.userdetails.User;
 
-public final class EmployeePrincipal extends User {
+public sealed class EmployeePrincipal extends User permits GoogleEmployeePrincipal {
 
     private static final long serialVersionUID = 1L;
 

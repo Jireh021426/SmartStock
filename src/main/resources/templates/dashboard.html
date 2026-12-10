@@ -20,23 +20,25 @@
 
     <div class="heading">
         <div>
-            <span class="dashboard-eyebrow">OVERVIEW</span>
             <h2>Dashboard</h2>
-            <p>Sales, collections, costs and stock at a glance.</p>
         </div>
 
         <div class="heading-actions no-print">
-            <form th:action="@{/dashboard}" method="get">
-                <label>
-                    Report date
+            <form id="dashboard-dates" th:action="@{/dashboard} + '#revenue-trend'" method="get"
+                  th:attr="data-custom-range=${customRevenueRange}">
+                <label>Report date
                     <input type="date" name="date" th:value="${date}">
                 </label>
+                <label>From
+                    <input type="month" name="revenueFrom" th:value="${revenueFrom}" placeholder="YYYY-MM" required>
+                </label>
+                <label>To
+                    <input type="month" name="revenueTo" th:value="${revenueTo}" placeholder="YYYY-MM" required>
+                </label>
                 <button class="button" type="submit">View</button>
+                <button class="button ghost" type="button" onclick="window.print()">Export</button>
+                <a class="link" th:if="${customRevenueRange}" th:href="@{/dashboard(date=${date})}">Reset range</a>
             </form>
-
-            <button class="button ghost" type="button" onclick="window.print()">
-                Export
-            </button>
         </div>
     </div>
 
@@ -44,44 +46,133 @@
 
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
 
-    <!-- Six real financial KPIs; no invented comparison data. -->
     <section class="metrics-grid" aria-label="Business performance">
         <article class="metric-card">
-            <div class="metric-symbol metric-symbol--teal"><svg class="ico" aria-hidden="true"><use href="#i-peso"/></svg></div>
-            <div class="metric-copy"><p class="metric-label">Total sales</p><p class="metric-value" th:text="'₱' + ${revenue}">₱0</p><p class="metric-note">Including utang</p></div>
+            <div class="metric-copy"><p class="metric-label">Total sales</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(revenue, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p><p class="metric-note">Including utang</p></div>
         </article>
         <article class="metric-card">
-            <div class="metric-symbol metric-symbol--blue"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg></div>
-            <div class="metric-copy"><p class="metric-label">Money collected</p><p class="metric-value" th:text="'₱' + ${collected}">₱0</p><p class="metric-note">Payments received</p></div>
+            <div class="metric-copy"><p class="metric-label">Money collected</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(collected, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p><p class="metric-note">Payments received</p></div>
         </article>
         <article class="metric-card">
-            <div class="metric-symbol metric-symbol--violet"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg></div>
-            <div class="metric-copy"><p class="metric-label">Gross profit</p><p class="metric-value" th:text="'₱' + ${gross}">₱0</p><p class="metric-note">Before operating costs</p></div>
+            <div class="metric-copy"><p class="metric-label">Gross profit</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(gross, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p><p class="metric-note">Before operating costs</p></div>
         </article>
         <article class="metric-card">
-            <div class="metric-symbol metric-symbol--amber"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div>
-            <div class="metric-copy"><p class="metric-label">Cost of goods sold</p><p class="metric-value" th:text="'₱' + ${cost}">₱0</p><p class="metric-note">Cost of sold stock</p></div>
+            <div class="metric-copy"><p class="metric-label">Cost of goods sold</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(cost, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p><p class="metric-note">Cost of sold stock</p></div>
         </article>
         <article class="metric-card">
-            <div class="metric-symbol metric-symbol--red"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg></div>
-            <div class="metric-copy"><p class="metric-label">Operating expenses</p><p class="metric-value" th:text="'₱' + ${expenses}">₱0</p><p class="metric-note">Recorded for this date</p></div>
+            <div class="metric-copy"><p class="metric-label">Operating expenses</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(expenses, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p><p class="metric-note">Recorded for this date</p></div>
         </article>
         <article class="metric-card" th:classappend="${estimatedResult != null and estimatedResult.toString().startsWith('-')} ? 'metric--negative'">
-            <div class="metric-symbol metric-symbol--green"><svg class="ico" aria-hidden="true"><use href="#i-card"/></svg></div>
-            <div class="metric-copy"><p class="metric-label">Estimated result</p><p class="metric-value" th:text="'₱' + ${estimatedResult}">₱0</p><p class="metric-note">Gross profit minus expenses</p></div>
+            <div class="metric-copy"><p class="metric-label">Estimated result</p><p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(estimatedResult, 1, 'COMMA', 2, 'POINT')}|">₱0.00</p><p class="metric-note">Gross profit minus expenses</p></div>
         </article>
     </section>
 
-    <!-- Charts -->
-    <div class="charts">
-        <div class="panel chart-panel">
-            <div class="panel-head">
-                <h3>Revenue trend</h3>
-                <span class="panel-meta">Last 6 months</span>
+    <section class="panel chart-panel" id="revenue-trend" aria-labelledby="revenue-heading">
+        <div class="panel-head">
+            <h3 id="revenue-heading">Revenue trend</h3>
+            <span class="panel-meta" th:text="|${revenueTrend.months[0].label} – ${revenueTrend.months[revenueTrend.months.size() - 1].label}|"></span>
+        </div>
+        <p class="error" th:if="${revenueRangeError}" th:text="${revenueRangeError}" role="alert"></p>
+        <dl class="revenue-total">
+            <dt>Revenue for selected months</dt>
+            <dd th:text="${revenueTrend.formattedTotal}"></dd>
+        </dl>
+        <p class="panel-note" th:text="|Sales recorded through the report date, ${#temporals.format(date, 'd MMM yyyy')}.|"></p>
+        <p class="empty-state" th:if="${revenueTrend.months.?[amount.signum() != 0].isEmpty()}">No recorded revenue for the selected months.</p>
+        <div id="trendChart" class="trend-chart" th:unless="${revenueTrend.months.?[amount.signum() != 0].isEmpty()}"></div>
+        <details class="forecast-method">
+            <summary>Monthly breakdown</summary>
+            <div class="table-wrap">
+                <table aria-label="Monthly revenue breakdown">
+                    <thead><tr><th scope="col">Month</th><th scope="col" class="num">Revenue</th></tr></thead>
+                    <tbody id="revenue-months">
+                        <tr th:each="month : ${revenueTrend.months}" th:attr="data-revenue=${month.amount.toPlainString()}">
+                            <th scope="row" th:text="${month.label}"></th>
+                            <td class="num" th:text="${month.formattedAmount}"></td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-            <div id="trendChart" class="trend-chart"></div>
+        </details>
+    </section>
+
+    <section class="panel forecast-panel" th:if="${forecast != null}" aria-labelledby="forecast-heading">
+        <div class="forecast-header">
+            <div>
+                <h3 id="forecast-heading">Next 7 days forecast</h3>
+            </div>
+            <div class="forecast-period">
+                <strong>
+                    <time th:datetime="${forecast.start}" th:text="${#temporals.format(forecast.start, 'd MMM')}"></time>
+                    –
+                    <time th:datetime="${forecast.end}" th:text="${#temporals.format(forecast.end, 'd MMM yyyy')}"></time>
+                </strong>
+                <span>Cebu time (PHT)</span>
+            </div>
         </div>
 
+        <div class="forecast-empty" th:if="${#lists.isEmpty(forecast.products)}">
+            <strong>No recent sales to forecast</strong>
+            <p>A forecast appears when there are sales in the last 28 completed business days.</p>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(forecast.products)}">
+            <dl class="forecast-summary">
+                <div>
+                    <dt>Projected sales</dt>
+                    <dd th:text="|&#8369;${#numbers.formatDecimal(forecast.projectedSales, 1, 'COMMA', 2, 'POINT')}|"></dd>
+                </div>
+                <div>
+                    <dt>Projected demand</dt>
+                    <dd th:text="|${forecast.projectedDemandKg} kg|"></dd>
+                </div>
+                <div th:classappend="${forecast.productsWithShortfall > 0} ? 'forecast-summary-alert'">
+                    <dt>Shortages</dt>
+                    <dd th:text="${forecast.productsWithShortfall}"></dd>
+                </div>
+            </dl>
+            <div class="table-wrap forecast-table-wrap" tabindex="0" role="region" aria-label="Product stock outlook">
+                <table class="forecast-table" aria-label="Seven-day product demand and stock outlook">
+                    <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col" class="num">Demand (kg)</th>
+                            <th scope="col" class="num">Stock (kg)</th>
+                            <th scope="col" class="num">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="product : ${forecast.products}">
+                            <th scope="row">
+                                <strong th:text="${product.productName}"></strong>
+                                <small th:text="${product.sku}"></small>
+                            </th>
+                            <td class="num" th:text="${product.demandKg}"></td>
+                            <td class="num" th:text="${product.stockKg}"></td>
+                            <td class="num">
+                                <span class="forecast-status forecast-status--short"
+                                      th:if="${product.shortfallKg.signum() > 0}"
+                                      th:text="|${product.shortfallKg} kg short|"></span>
+                                <span class="forecast-status" th:unless="${product.shortfallKg.signum() > 0}">Covered</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <details class="forecast-method">
+                <summary>How this forecast is calculated</summary>
+                <p>
+                    The forecast uses average weekly sales from 28 completed business days in Cebu time
+                    (<span th:text="${#temporals.format(forecast.historyStart, 'd MMM')}"></span>
+                    to <span th:text="${#temporals.format(forecast.historyEnd, 'd MMM yyyy')}"></span>).
+                    Shortages compare projected demand with current company stock before future replenishment.
+                    Only products with sales in this period appear.
+                </p>
+            </details>
+        </div>
+    </section>
+
+    <div class="charts">
         <div class="panel chart-panel">
             <div class="panel-head">
                 <h3>Sales by category</h3>
@@ -270,83 +361,7 @@
     })();
 </script>
 
-<!-- Revenue trend line chart (plain SVG) -->
-<script th:inline="javascript">
-    (function () {
-        var el = document.getElementById('trendChart');
-        if (!el) return;
-        try {
-        var labels = /*[[${trendLabels}]]*/ ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
-        var values = /*[[${trendValues}]]*/ [0, 0, 0, 0, 0, 0];
-        var salesUrl = /*[[@{/sales}]]*/ '/sales';
-        values = values.map(Number);
-
-        if (values.length === 0 || values.every(function (value) { return value === 0; })) {
-            el.innerHTML = '<div class="empty-state" role="status">'
-                + '<p>No revenue in the last 6 months.</p>'
-                + '<a class="button ghost" href="' + salesUrl + '">Go to sales</a>'
-                + '</div>';
-            return;
-        }
-
-        var W = 640, H = 280, L = 54, R = 16, T = 14, B = 34;
-        var pw = W - L - R, ph = H - T - B;
-
-        var max = Math.max.apply(null, values.concat([0]));
-        var step = 250;
-        if (max > 0) {
-            var raw = max / 4;
-            var mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
-            var n = raw / mag;
-            step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
-        }
-        var top = step * 4;
-
-        function x(i) { return values.length === 1 ? L + pw / 2 : L + i * pw / (values.length - 1); }
-        function y(v) { return T + ph * (1 - v / top); }
-        function short(v) { return v >= 1000 ? (v / 1000) + 'k' : String(v); }
-        function money(v) { return '₱' + v.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-
-        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Revenue trend, last 6 months">';
-        // Area fill follows the theme's accent colour
-        svg += '<defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">'
-            + '<stop offset="0%" style="stop-color:var(--d-accent);stop-opacity:.25"/>'
-            + '<stop offset="100%" style="stop-color:var(--d-accent);stop-opacity:0"/>'
-            + '</linearGradient></defs>';
-
-        for (var k = 0; k <= 4; k++) {
-            var gv = step * k, gy = y(gv);
-            svg += '<line class="grid" x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '"/>';
-            svg += '<text x="' + (L - 10) + '" y="' + (gy + 4) + '" text-anchor="end">' + short(gv) + '</text>';
-        }
-
-        var d = '';
-        for (var i = 0; i < values.length; i++) {
-            if (i === 0) {
-                d += 'M' + x(0) + ' ' + y(values[0]);
-            } else {
-                var cx = (x(i - 1) + x(i)) / 2;
-                d += ' C' + cx + ' ' + y(values[i - 1]) + ' ' + cx + ' ' + y(values[i]) + ' ' + x(i) + ' ' + y(values[i]);
-            }
-        }
-        var last = values.length - 1;
-        svg += '<path d="' + d + ' L' + x(last) + ' ' + y(0) + ' L' + x(0) + ' ' + y(0) + ' Z" fill="url(#trendFill)"/>';
-        svg += '<path class="line" d="' + d + '"/>';
-
-        for (var j = 0; j < values.length; j++) {
-            svg += '<circle class="dot" cx="' + x(j) + '" cy="' + y(values[j]) + '" r="4">'
-                + '<title>' + labels[j] + ': ' + money(values[j]) + '</title></circle>';
-            svg += '<text x="' + x(j) + '" y="' + (H - 10) + '" text-anchor="middle">' + labels[j] + '</text>';
-        }
-
-        svg += '</svg>';
-        el.innerHTML = svg;
-
-        } catch (err) {
-            el.innerHTML = '<p class="chart-empty" style="color:var(--d-bad)">Chart could not be drawn: ' + err.message + '</p>';
-        }
-    })();
-</script>
+<script th:src="@{/js/revenue-chart.js}" defer></script>
 
 </body>
 </html>

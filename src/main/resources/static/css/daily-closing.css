@@ -24,7 +24,6 @@
     gap: 24px;
     min-width: 0;
     color: var(--dc-txt);
-    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
 }
 
 :root[data-theme="dark"] .daily-closing-page {

@@ -1,9 +1,8 @@
-/* SmartStock — persisted light/dark mode, Gentelella layout edition. */
+/* SmartStock theme preference. Simple Light is the default. */
 (function () {
     'use strict';
     var root = document.documentElement;
-    var STORAGE_KEY = 'smartstock-theme';
-    var EDITION_KEY = 'smartstock-theme-gentelella-v1';
+    var STORAGE_KEY = 'smartstock-simple-light-theme';
 
     function read(key) {
         try { return window.localStorage.getItem(key); } catch (e) { return null; }
@@ -12,14 +11,7 @@
         try { window.localStorage.setItem(key, value); } catch (e) { /* optional */ }
     }
     function initialTheme() {
-        // The first install switches to the requested dark dashboard. Subsequent
-        // visits respect the user's choice and never silently reset the theme.
-        if (read(EDITION_KEY) !== 'ready') {
-            save(EDITION_KEY, 'ready');
-            save(STORAGE_KEY, 'dark');
-            return 'dark';
-        }
-        return read(STORAGE_KEY) === 'light' ? 'light' : 'dark';
+        return read(STORAGE_KEY) === 'dark' ? 'dark' : 'light';
     }
     function apply(theme) {
         var value = theme === 'light' ? 'light' : 'dark';
