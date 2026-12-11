@@ -1,0 +1,27 @@
+@media screen {
+.transfers-page {--tr-surface:#fff;--tr-text:#0f1b33;--tr-subtle:#5b6577;--tr-border:#e3e9f0;--tr-soft:#fafcfe;gap:24px!important;min-width:0;}
+.transfers-page .page-title{font-size:36px!important;font-weight:800!important;letter-spacing:-1px;}
+.transfers-page .page-sub{font-size:14px!important;line-height:1.5;}
+.transfers-page .panel{padding:0!important;border:1px solid #e3e9f0!important;border-radius:16px!important;box-shadow:none!important;min-width:0;}
+.transfers-page .panel-head{padding:20px 24px!important;gap:12px;border-bottom:1px solid #edf1f5!important;}
+.transfers-page .panel-head h3{font-size:20px!important;font-weight:700!important;}
+.transfers-page .panel-head .text-muted{font-size:14px!important;}
+.transfers-page .panel-body{padding:20px 24px 24px!important;}
+.transfers-page .form-hint{font-size:14px!important;}
+.transfers-page .table-wrap{overflow-x:auto!important;max-width:100%;margin:0!important;}
+.transfers-page .transfer-history-panel table{min-width:1100px;}
+.transfers-page .investigation-history-panel table{min-width:780px;}
+.transfers-page table th{background:#fafcfe!important;color:#5b6577!important;font-size:13px!important;font-weight:600!important;letter-spacing:.05em;padding:12px 16px!important;white-space:nowrap;}
+.transfers-page table td{padding:16px!important;font-size:14px!important;border-bottom:1px solid #edf1f5!important;vertical-align:middle;}
+.transfers-page table td.text-muted{color:#5b6577!important;}
+.transfers-page table td.text-danger{color:#be123c!important;}
+.transfers-page table td.empty-state{text-align:center!important;padding:48px 16px!important;background:#fafcfe!important;color:#5b6577!important;}
+.transfers-page .status-badge{padding:4px 10px!important;font-size:11px!important;border:1px solid currentColor;border-radius:999px!important;}
+.transfers-page .form-note{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:20px!important;border-radius:16px!important;font-size:14px!important;}
+.transfers-page .form-note p{margin:0!important;}
+.transfers-page .form-grid{gap:20px!important;}
+.transfers-page .form-grid label{font-size:14px!important;font-weight:500!important;}
+.transfers-page input:not([type=hidden]),.transfers-page select{min-height:46px!important;}
+.transfers-page .btn-primary{background:#1746a2!important;color:white!important;min-height:46px;}
+@media(max-width:768px){.transfers-page .page-title{font-size:28px!important;}.transfers-page .panel-head,.transfers-page .panel-body,.transfers-page .nova-form{padding:16px!important;}.transfers-page .form-note,.transfers-page .form-grid{grid-template-columns:1fr!important;}.transfers-page .form-actions .btn{width:100%;}}
+}

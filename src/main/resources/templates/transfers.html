@@ -15,6 +15,7 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
+<link rel="stylesheet" th:href="@{/css/transfers-reference.css(v=1)}">
 <main class="transfers-page">
 
     <div class="topbar">
@@ -225,7 +226,7 @@
     </div>
 
     <!-- TRANSFER HISTORY -->
-    <div class="panel">
+    <div class="panel transfer-history-panel">
         <div class="panel-head">
             <h3>Transfer History</h3>
         </div>
@@ -288,7 +289,7 @@
                         <td th:text="${t.destinationLocationName}"></td>
                         <td style="text-align: right; font-variant-numeric: tabular-nums;" th:text="${t.dispatchedKg} + ' kg'"></td>
                         <td style="text-align: right; font-variant-numeric: tabular-nums;" th:text="${t.receivedKg != null ? t.receivedKg + ' kg' : '-'}"></td>
-                        <td style="text-align: right; font-variant-numeric: tabular-nums; font-weight: 600;" th:classappend="${t.discrepancyKg != null} ? 'text-danger' : ''" th:text="${t.discrepancyKg != null ? t.discrepancyKg + ' kg' : '-'}"></td>
+                        <td style="text-align: right; font-variant-numeric: tabular-nums; font-weight: 600;" th:classappend="${t.discrepancyKg != null and t.discrepancyKg > 0} ? 'text-danger' : ''" th:text="${t.discrepancyKg != null ? t.discrepancyKg + ' kg' : '-'}"></td>
                         <td th:text="${t.senderName}"></td>
                         <td th:text="${t.receiverName != null ? t.receiverName : '-'}"></td>
                         
@@ -320,7 +321,7 @@
     </div>
 
     <!-- INVESTIGATION AUDIT HISTORY -->
-    <div class="panel">
+    <div class="panel investigation-history-panel">
         <div class="panel-head">
             <h3>Investigation Audit History</h3>
         </div>
