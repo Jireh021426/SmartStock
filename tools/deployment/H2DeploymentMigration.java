@@ -122,6 +122,10 @@ public class H2DeploymentMigration {
             // JDBC error messages can contain row data or credentials. Only print messages defined here.
             if (failure instanceof NoSuchFileException missing) {
                 System.err.println("Missing filesystem input: " + safePath(missing.getFile()));
+                if (missing.getFile() != null) {
+                    System.err.println("Resolved filesystem input: " +
+                            safePath(Path.of(missing.getFile()).toAbsolutePath().normalize().toString()));
+                }
                 System.err.println("Java working directory: " + safePath(System.getProperty("user.dir")));
                 for (StackTraceElement frame : missing.getStackTrace()) {
                     System.err.println("  at " + frame);

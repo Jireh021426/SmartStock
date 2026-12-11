@@ -246,6 +246,11 @@ verify_execution_files() {
             return 1
         fi
     done
+    local actual
+    actual=$(sha256sum < "$migration_sql_path") && [[ "${actual%% *}" == "$migration_hash" ]] || return 1
+    actual=$(sha256sum < "$schema_contract") && [[ "${actual%% *}" == "$contract_hash" ]] || return 1
+    actual=$(sha256sum < "$migration_tool") && [[ "${actual%% *}" == "$tool_hash" ]] || return 1
+    actual=$(sha256sum < "$h2_jar") && [[ "${actual%% *}" == "$h2_driver_hash" ]] || return 1
 }
 
 run_h2_migration() (
@@ -468,7 +473,9 @@ for app in "$backup/application.jar" "$candidate"; do
     ' || fail "Both JARs must bundle exactly H2 2.2.224."
 done
 (cd "$build" && jar xf "$candidate" "$h2_entry" && mv -- "$h2_entry" h2-2.2.224.jar && rmdir BOOT-INF/lib BOOT-INF)
-h2_jar="$build/h2-2.2.224.jar"
+readonly h2_jar="$build/h2-2.2.224.jar"
+actual=$(sha256sum < "$h2_jar")
+readonly h2_driver_hash="${actual%% *}"
 
 # Reproduce the reported attempt while the live service remains running.
 reported="$state/install-backup.r8gtfD"
@@ -586,7 +593,7 @@ process=$!
 if wait "$process"; then
     grep -Fx 'SMARTSTOCK_AUTOMATED_PREFLIGHT_V1' "$log"
 else
-    grep -E '^\[(stage|failed)\]|^Failed stage:' "$log" >&2 || true
+    grep -E '^\[(stage|failed)\]|^Failed stage:|^Missing filesystem input:|^Resolved filesystem input:|^Java working directory:|^  at ' "$log" >&2 || true
     printf 'Installation stopped. Inspect the private log on DCISM.\n' >&2
     exit 1
 fi
