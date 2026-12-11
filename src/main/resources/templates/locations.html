@@ -16,6 +16,7 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
+<link rel="stylesheet" th:href="@{/css/locations-reference.css(v=1)}">
 <main class="locations-page">
 
     <div class="ss-list-heading locations-heading">
@@ -72,18 +73,18 @@
                 </div>
             </dl>
         </section>
-    </div>
-    <p class="ss-list-secondary" th:if="${#lists.isEmpty(locationStats)}">No active company stock locations to display.</p>
-    <section th:if="${canViewIndependentStalls}" style="margin-top:24px;background:#fff;border:1px solid #e3e9f0;border-radius:16px;padding:24px">
-      <h3>Independent stalls</h3>
+    <p class="ss-list-secondary location-empty" th:if="${#lists.isEmpty(locationStats)}">No active company stock locations to display.</p>
+    <section th:if="${canViewIndependentStalls}" class="location-independent">
+      <h2>Independent stalls</h2>
       <p>Credit accounts — excluded from company stock totals.</p>
       <p th:if="${#lists.isEmpty(independentStalls)}">No independent stalls registered.</p>
-      <div th:each="stall : ${independentStalls}" style="padding:16px 0;border-bottom:1px solid #edf1f5">
+      <div th:each="stall : ${independentStalls}" class="location-independent-row">
         <strong th:text="${stall.name}"></strong>
         <p th:text="|Outstanding credit: ₱${stall.balance}|" ></p>
       </div>
       <a class="button ghost" th:href="@{/independent-stalls}">Manage independent stalls</a>
     </section>
+    </div>
     </th:block>
 
     <th:block th:if="${historyLocation}">
@@ -93,7 +94,8 @@
     <p class="ss-list-secondary" th:if="${locationTab == 'history' and historyLocation == null}">No locations available for balance history.</p>
 
     <section class="location-manage" th:if="${locationTab == 'manage'}" aria-label="Manage locations">
-        <a class="btn btn-primary location-add" th:if="${isAdmin}" th:href="@{/locations/new}">+ Add location</a>
+        <div class="location-manage-head"><h2>All Locations</h2>
+        <a class="btn btn-primary location-add" th:if="${isAdmin}" th:href="@{/locations/new}">+ Add location</a></div>
         <div class="ss-table-scroll" tabindex="0" role="region" aria-label="Registered locations">
             <table class="ss-list-table">
                 <thead>
