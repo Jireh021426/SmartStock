@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SmartStock | Link Google account</title>
+    <link rel="stylesheet" th:href="@{/css/login.css}">
+</head>
+<body class="login-body">
+<main class="login-layout">
+    <section class="login-hero" aria-labelledby="smartstock-title">
+        <h1 id="smartstock-title" class="login-wordmark"><span class="login-wordmark-smart">Smart</span><span class="login-wordmark-stock">Stock</span></h1>
+    </section>
+    <section class="login-panel" aria-labelledby="google-link-title">
+        <div class="login-content">
+            <h2 id="google-link-title">Link a Google account</h2>
+            <p th:if="${linked}" class="login-message" role="status">
+                Your Google account is linked. You can use it the next time you sign in.
+            </p>
+            <p th:if="${failed}" class="login-message login-error" role="alert">
+                Google linking could not be completed. Check that the invitation is current and choose a verified Google account that is available to link.
+            </p>
+            <form th:if="${canLink and !linked}" th:action="@{/google-link}" method="post" class="login-form">
+                <div>
+                    <label for="invitation-code">Invitation code</label>
+                    <input id="invitation-code" name="invitationCode" type="text" required maxlength="64"
+                           autocomplete="off" autocapitalize="none" spellcheck="false">
+                </div>
+                <button type="submit" class="login-submit">Continue with Google</button>
+            </form>
+            <p th:if="${!canLink and !linked}">Google linking requires an invitation and a SmartStock employee password session.</p>
+            <p><a th:href="@{/products}">Return to SmartStock</a></p>
+        </div>
+    </section>
+</main>
+</body>
+</html>

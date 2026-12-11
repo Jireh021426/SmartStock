@@ -30,7 +30,9 @@ Username: cashier.demo
    | Environment | Authorized redirect URI |
    | --- | --- |
    | Local default port | `http://localhost:8080/login/oauth2/code/google` |
+   | Local Google linking | `http://localhost:8080/google-link/oauth2/code/google` |
    | Production | `https://YOUR-PUBLIC-SMARTSTOCK-HOST/login/oauth2/code/google` |
+   | Production Google linking | `https://YOUR-PUBLIC-SMARTSTOCK-HOST/google-link/oauth2/code/google` |
 
    Replace the production host with the actual public host. The server-side flow needs no Authorized JavaScript origin. If production terminates TLS at a reverse proxy, forward the public HTTPS scheme and host from the trusted proxy. The cloud profile already enables Spring's forwarded-header handling.
 3. Set `SMARTSTOCK_GOOGLE_CLIENT_ID` and `SMARTSTOCK_GOOGLE_CLIENT_SECRET` in the SmartStock process environment and restart the application. Store the secret in your deployment's secret manager or inject it into the local process environment. Keep it out of source files, shell history, and logs. Leave both variables unset for password-only operation.
@@ -39,16 +41,16 @@ See [Google's OpenID Connect setup](https://developers.google.com/identity/openi
 
 ### Apply the migration and approve accounts
 
-Before starting the new build against PostgreSQL, apply [the employee Google subject migration](database/migrations/2026-12-10_employee_google_subject.sql) through the normal deployment migration process. The cloud profile validates the schema. The local H2 profile adds the nullable column and uniqueness rule at startup via Hibernate, or you can run the same SQL against H2 through your usual migration process before startup. Existing employees start unlinked.
+Before starting the new build against PostgreSQL, apply [the employee Google subject migration](database/migrations/2026-12-10_employee_google_subject.sql) if needed, followed by [the Google linking migration](database/migrations/2026-12-11_employee_google_link.sql). The cloud profile validates the schema. The local H2 profile manages the schema via Hibernate. Existing links are retained.
 
-A SmartStock administrator must verify the employee's identity and ownership of the Google account before authorizing the link. Obtain the case-sensitive `sub` from a Google ID token verified with trusted organizational identity tooling. Verify the signature, issuer, audience, expiry, and verified email. Use the subject from that authenticated identity and confirm the target employee ID in the Employees list or database. A database operator can then run the following parameterized statement, binding the approved subject and employee ID in that order. Confirm exactly one row was updated.
+For the DCISM file-backed H2 installation, confirm the effective launcher uses `ddl-auto=update` if Hibernate will perform the upgrade. With the existing schema, Hibernate adds the linking columns and audit table at startup. A launcher using `validate` or `none` needs the SQL migrations applied to the closed, backed-up H2 database before the candidate starts. The deployment worker backs up and restores the JAR and H2 file as a pair. If the candidate accepted traffic before a rollback, retain its database and reconcile writes, including Google revocations, before reopening access. [DCISM deployment and recovery procedures](tools/deployment/README.md#backup-and-recovery)
 
-```sql
-UPDATE employee
-SET google_subject = ?
-WHERE id = ? AND active = TRUE AND google_subject IS NULL;
-```
+For a proxied DCISM installation, verify both callback URIs against the public HTTPS origin in Google Cloud and the deployed authorization redirects. The H2 profile leaves forwarded-header processing to the launcher. If the launcher uses `SERVER_FORWARD_HEADERS_STRATEGY=framework`, the trusted proxy must strip client-supplied forwarding headers and set the public scheme and host itself. Keep OAuth request payload and header tracing disabled, and configure proxy access logs to omit query strings on both callback routes.
 
-A Google subject can belong to only one employee. To revoke Google access, set that employee's `google_subject` to `NULL`. The employee's Google-authenticated session will expire on its next request. The employee's password, role, and assignment are retained. The emergency environment-based admin login has no employee record to link.
+1. As a SmartStock administrator, open **Employees** and select **Invite to link** for the intended active employee. Share the displayed code privately with that employee. The code expires after 30 minutes. **Replace invite** and **Cancel invite** invalidate the previous code.
+2. The employee signs in with their SmartStock username and password, opens `/google-link`, enters the code, and chooses the Google account to link. SmartStock validates Google's ID token and saves the verified subject when the invitation is redeemed. A Google subject can belong to only one employee.
+3. The employee can now use **Sign in with Google** from `/login` with their existing SmartStock role and assignment.
 
-Once configured, open `/login` and complete Google sign-in for an approved account. Confirm its role-based landing page and sign out, then repeat with an unapproved account to confirm the rejection message.
+Use **Unlink Google** in Employees to revoke Google access. Existing Google sessions expire on their next request, even if the same account has already been linked again. Password sessions can continue. The environment-based emergency admin can issue invitations but has no employee record to link.
+
+The `employee_google_link_event` audit table records invitation issuance and cancellation, successful linking, and unlinking. A successful link records the employee and authorizing administrator. The audit stores neither invitation codes nor Google identity claims.

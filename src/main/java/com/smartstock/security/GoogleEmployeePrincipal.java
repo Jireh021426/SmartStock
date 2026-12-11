@@ -11,11 +11,17 @@ public final class GoogleEmployeePrincipal extends EmployeePrincipal implements 
 
     private static final long serialVersionUID = 1L;
     private final OidcUser googleUser;
+    private final long googleLinkVersion;
 
     public GoogleEmployeePrincipal(Employee employee, OidcUser googleUser) {
         super(employee);
         this.googleUser = googleUser;
+        this.googleLinkVersion = employee.getGoogleLinkVersion();
         eraseCredentials();
+    }
+
+    public long getGoogleLinkVersion() {
+        return googleLinkVersion;
     }
 
     @Override

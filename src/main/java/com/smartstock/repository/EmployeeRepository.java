@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -26,6 +27,13 @@ public interface EmployeeRepository
     Optional<Employee> findByUsername(String username);
 
     Optional<Employee> findByGoogleSubjectAndActiveTrue(String googleSubject);
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            UPDATE employee SET google_invite_hash = NULL, google_invite_expires_at = NULL,
+                                google_invited_by = NULL WHERE id = :id AND google_invite_hash IS NOT NULL
+            """, nativeQuery = true)
+    void cancelGoogleInvitation(@Param("id") Long id);
 
     // Lock the cashier row for financial transactions.
     @Lock(LockModeType.PESSIMISTIC_WRITE)

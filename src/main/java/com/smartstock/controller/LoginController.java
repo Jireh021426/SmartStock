@@ -1,5 +1,6 @@
 package com.smartstock.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
@@ -20,8 +21,10 @@ public class LoginController {
     // Serves templates/login.html for /login and any
     // /login?something address (error, logout, session...).
     @GetMapping("/login")
-    public String login(Model model) {
+    public String login(HttpServletRequest request, Model model) {
         model.addAttribute("googleEnabled", registrations.getIfAvailable() != null);
+        model.addAttribute("googleDenied", request.getParameterMap().containsKey("googleDenied"));
+        model.addAttribute("googleError", request.getParameterMap().containsKey("googleError"));
         return "login";
     }
 }

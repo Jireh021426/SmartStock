@@ -7,6 +7,8 @@ import com.smartstock.repository.EmployeeRepository;
 import com.smartstock.service.EmployeeUserDetailsService;
 import com.smartstock.service.GoogleEmployeeLoginService;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,14 +38,16 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.web.DefaultRedirectStrategy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
-import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 
 import java.util.List;
 
 @Configuration
 public class SecurityConfig {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(SecurityConfig.class);
 
     @Bean
     @ConditionalOnProperty(name = {"SMARTSTOCK_GOOGLE_CLIENT_ID", "SMARTSTOCK_GOOGLE_CLIENT_SECRET"})
@@ -127,6 +131,11 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
+
+                .requestMatchers(HttpMethod.GET, "/login").permitAll()
+
+                .requestMatchers(HttpMethod.GET, "/google-link").authenticated()
+                .requestMatchers(HttpMethod.POST, "/google-link").authenticated()
 
                 // Public static resources and error handling
                 .requestMatchers(
@@ -428,6 +437,7 @@ public class SecurityConfig {
 
         var clients = registrations.getIfAvailable();
         if (clients != null) {
+            var redirectStrategy = new DefaultRedirectStrategy();
             http.oauth2Login(oauth -> oauth
                     .clientRegistrationRepository(clients)
                     .authorizedClientRepository(new HttpSessionOAuth2AuthorizedClientRepository())
@@ -437,8 +447,10 @@ public class SecurityConfig {
                     .failureHandler((request, response, failure) -> {
                         boolean denied = failure instanceof OAuth2AuthenticationException oauthFailure
                                 && "google_account_not_authorized".equals(oauthFailure.getError().getErrorCode());
-                        new SimpleUrlAuthenticationFailureHandler(denied ? "/login?googleDenied" : "/login?googleError")
-                                .onAuthenticationFailure(request, response, failure);
+                        LOGGER.warn("Google sign-in failed: {}",
+                                denied ? "employee authorization denied" : "OAuth callback failed");
+                        redirectStrategy.sendRedirect(request, response,
+                                denied ? "/login?googleDenied" : "/login?googleError");
                     })
                     .permitAll());
         }

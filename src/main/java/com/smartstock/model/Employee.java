@@ -2,6 +2,7 @@
 package com.smartstock.model;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Entity
@@ -33,6 +34,19 @@ public class Employee {
     // An administrator provisions this link independently of employee edits.
     @Column(name = "google_subject", length = 255, insertable = false, updatable = false)
     private String googleSubject;
+
+    @Column(name = "google_link_version", nullable = false, insertable = false, updatable = false)
+    @org.hibernate.annotations.ColumnDefault("0")
+    private long googleLinkVersion;
+
+    @Column(name = "google_invite_hash", length = 64, insertable = false, updatable = false)
+    private String googleInviteHash;
+
+    @Column(name = "google_invite_expires_at", insertable = false, updatable = false)
+    private Instant googleInviteExpiresAt;
+
+    @Column(name = "google_invited_by", length = 50, insertable = false, updatable = false)
+    private String googleInvitedBy;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -128,6 +142,14 @@ public class Employee {
 
     public String getGoogleSubject() {
         return googleSubject;
+    }
+
+    public long getGoogleLinkVersion() {
+        return googleLinkVersion;
+    }
+
+    public boolean hasGoogleLinkInvitation() {
+        return googleInviteExpiresAt != null && googleInviteExpiresAt.isAfter(Instant.now());
     }
 
     public EmployeeRole getRole() {

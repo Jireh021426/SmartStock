@@ -60,7 +60,8 @@ public class EmployeeSessionValidationFilter extends OncePerRequestFilter {
 
             valid = employee.isActive()
                     && (!(principal instanceof GoogleEmployeePrincipal google)
-                            || google.getIdToken().getSubject().equals(employee.getGoogleSubject()))
+                            || (google.getIdToken().getSubject().equals(employee.getGoogleSubject())
+                                    && google.getGoogleLinkVersion() == employee.getGoogleLinkVersion()))
                     && employee.getUsername()
                             .equals(principal.getUsername())
                     && principal.getCredentialFingerprint().equals(

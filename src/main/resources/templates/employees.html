@@ -9,7 +9,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/employees.css(v=reference-1)}">
     <!-- Redesign layer: loads last so it wins over employees.css -->
-    <link rel="stylesheet" th:href="@{/css/employees-modern.css(v=2)}">
+    <link rel="stylesheet" th:href="@{/css/employees-modern.css(v=3)}">
     <link rel="stylesheet" th:href="@{/css/employees-contrast-v2.css(v=20261123b)}">
 </head>
 
@@ -33,6 +33,17 @@
 
     <p class="error-msg" th:if="${error}" th:text="${error}"></p>
     <p class="notice-msg" th:if="${notice}" th:text="${notice}"></p>
+    <section class="panel emx-card emx-google-invitation" th:if="${googleInvitationCode}"
+             aria-labelledby="google-invitation-title">
+        <h3 id="google-invitation-title">Google invitation for <span th:text="${googleInvitationEmployee}"></span></h3>
+        <p>Share this code privately with the employee. It expires in 30 minutes and is shown here once.</p>
+        <label class="emx-field" for="google-invitation-code">
+            <span>Invitation code</span>
+            <input id="google-invitation-code" type="text" readonly th:value="${googleInvitationCode}">
+        </label>
+        <p>Ask the employee to sign in with their SmartStock password, then open
+            <a th:href="@{/google-link}">the Google linking page</a> and enter the code.</p>
+    </section>
 
     <!-- Employee list -->
     <section class="panel emx-card" id="employee-list" aria-labelledby="employees-list-title">
@@ -110,6 +121,30 @@
                                 <span class="emx-status-dot" aria-hidden="true"></span>
                                 <span th:text="${employee.active ? 'Active' : 'Inactive'}">Active</span>
                             </span>
+                            <div class="emx-google-status">
+                                <span>Google</span>
+                                <strong th:text="${employee.googleSubject != null ? 'Linked' : 'Not Linked'}">Not Linked</strong>
+                            </div>
+                            <div class="emx-google-actions">
+                                <form th:if="${googleLinkEnabled and employee.active and employee.googleSubject == null}"
+                                      th:action="@{/employees/google-link/invite}" method="post">
+                                    <input type="hidden" name="employeeId" th:value="${employee.id}">
+                                    <input type="hidden" name="page" th:value="${currentPage}">
+                                    <input type="hidden" name="size" th:value="${pageSize}">
+                                    <input type="hidden" name="q" th:value="${searchQuery}">
+                                    <button type="submit" class="emx-btn emx-btn--ghost"
+                                            th:text="${employee.hasGoogleLinkInvitation() ? 'Replace invite' : 'Invite to link'}">Invite to link</button>
+                                </form>
+                                <form th:if="${employee.googleSubject != null or employee.hasGoogleLinkInvitation()}"
+                                      th:action="@{/employees/google-link/revoke}" method="post">
+                                    <input type="hidden" name="employeeId" th:value="${employee.id}">
+                                    <input type="hidden" name="page" th:value="${currentPage}">
+                                    <input type="hidden" name="size" th:value="${pageSize}">
+                                    <input type="hidden" name="q" th:value="${searchQuery}">
+                                    <button type="submit" class="emx-btn emx-btn--ghost"
+                                            th:text="${employee.googleSubject != null ? 'Unlink Google' : 'Cancel invite'}">Unlink Google</button>
+                                </form>
+                            </div>
                         </td>
 
                         <td class="emx-col-action">

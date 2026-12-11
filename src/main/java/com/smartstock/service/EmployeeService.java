@@ -187,6 +187,7 @@ public class EmployeeService {
         }
 
         employee.deactivate();
+        employeeRepository.cancelGoogleInvitation(id);
     }
 
     @Transactional

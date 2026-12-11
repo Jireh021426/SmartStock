@@ -1,10 +1,12 @@
 
 package com.smartstock.controller;
 
+import com.smartstock.config.GoogleLinkOAuth;
 import com.smartstock.model.Employee;
 import com.smartstock.model.EmployeeRole;
 import com.smartstock.repository.StockLocationRepository;
 import com.smartstock.service.EmployeeService;
+import com.smartstock.service.EmployeeGoogleLinkService;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,10 +24,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
-import java.net.URLEncoder;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.IntStream;
 
 @Controller
@@ -35,15 +38,21 @@ public class EmployeeController {
 
     private final EmployeeService employeeService;
     private final StockLocationRepository locationRepository;
+    private final EmployeeGoogleLinkService googleLinks;
+    private final GoogleLinkOAuth googleOAuth;
     @org.springframework.beans.factory.annotation.Autowired
     private com.smartstock.repository.CustomerRepository customers;
 
     public EmployeeController(
             EmployeeService employeeService,
-            StockLocationRepository locationRepository) {
+            StockLocationRepository locationRepository,
+            EmployeeGoogleLinkService googleLinks,
+            GoogleLinkOAuth googleOAuth) {
 
         this.employeeService = employeeService;
         this.locationRepository = locationRepository;
+        this.googleLinks = googleLinks;
+        this.googleOAuth = googleOAuth;
     }
 
     private static final List<Integer> PAGE_SIZES = List.of(5, 10, 20, 50);
@@ -61,7 +70,7 @@ public class EmployeeController {
     private static String returnUrl(int page, int size, String query) {
         return "redirect:/employees?page=" + Math.max(0, page)
                 + "&size=" + allowedPageSize(size)
-                + "&q=" + URLEncoder.encode(normalizedQuery(query), StandardCharsets.UTF_8);
+                + "&q=" + UriUtils.encode(normalizedQuery(query), StandardCharsets.UTF_8);
     }
 
     @GetMapping
@@ -94,6 +103,7 @@ public class EmployeeController {
         int windowEnd = Math.min(totalPages, windowStart + 7);
 
         model.addAttribute("employees", employeePage.getContent());
+        model.addAttribute("googleLinkEnabled", googleOAuth.isEnabled());
         model.addAttribute("searchQuery", searchQuery);
         model.addAttribute("currentPage", safePage);
         model.addAttribute("totalPages", totalPages);
@@ -113,6 +123,46 @@ public class EmployeeController {
         model.addAttribute("roles", EmployeeRole.values());
 
         return "employees";
+    }
+
+    @PostMapping("/google-link/invite")
+    public String inviteGoogleLink(
+            @RequestParam Long employeeId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "") String q,
+            Authentication authentication, RedirectAttributes redirect) {
+        try {
+            if (!googleOAuth.isEnabled()) {
+                throw new IllegalArgumentException("Google linking is unavailable.");
+            }
+            var employee = employeeService.findById(employeeId);
+            String code = googleLinks.invite(employeeId, authentication.getName());
+            redirect.addFlashAttribute("googleInvitationCode", code);
+            redirect.addFlashAttribute("googleInvitationEmployee", employee.getFullName());
+            // Keep each code tied to its own redirect when an administrator has multiple tabs open.
+            return returnUrl(page, size, q) + "&invitation=" + UUID.randomUUID();
+        } catch (IllegalArgumentException failure) {
+            redirect.addFlashAttribute("error", failure.getMessage());
+            return returnUrl(page, size, q);
+        }
+    }
+
+    @PostMapping("/google-link/revoke")
+    public String revokeGoogleLink(
+            @RequestParam Long employeeId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "") String q,
+            Authentication authentication, RedirectAttributes redirect) {
+        try {
+            boolean linked = googleLinks.revoke(employeeId, authentication.getName());
+            redirect.addFlashAttribute("notice", linked
+                    ? "Google account unlinked." : "Google linking invitation cancelled.");
+        } catch (IllegalArgumentException failure) {
+            redirect.addFlashAttribute("error", failure.getMessage());
+        }
+        return returnUrl(page, size, q);
     }
 
     // Admin-only export: every matching record, not just the visible 10-row page.
