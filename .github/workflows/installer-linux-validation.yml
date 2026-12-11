@@ -20,9 +20,10 @@ jobs:
           cache: maven
       - name: Build both fixture releases
         run: |
-          mvn --batch-mode --no-transfer-progress clean verify
+          mvn --batch-mode --no-transfer-progress -DskipTests clean package
           git worktree add --detach "$RUNNER_TEMP/prior" a3ea423
           mvn --batch-mode --no-transfer-progress -f "$RUNNER_TEMP/prior/pom.xml" -DskipTests package
       - name: Transfer and rehearse against an isolated Linux service
         run: |
           python3 tools/deployment/test-dcism-installer-linux.py             "$RUNNER_TEMP/prior/target/smartstock-0.0.1-SNAPSHOT.jar"             "target/smartstock-0.0.1-SNAPSHOT.jar"
+

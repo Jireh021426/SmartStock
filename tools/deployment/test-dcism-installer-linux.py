@@ -235,7 +235,9 @@ def test(prior, candidate):
                     assert not (home / "dispatches").exists()
                     assert (libexec / "smartstock-deploy").read_bytes() == old_worker
                     if scenario == "collision":
-                        assert "Missing filesystem input: false" in output and "Java working directory:" in output
+                        assert "Missing filesystem input: false" in output
+                        assert f"Java working directory: {home / 'unrelated working directory'}" in output
+                        assert f"Resolved filesystem input: {home / 'unrelated working directory' / 'false'}" in output
                     else:
                         assert "cannot open verified input" in output and "google-link.sql" in output
                 else:

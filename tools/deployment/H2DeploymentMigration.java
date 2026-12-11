@@ -94,6 +94,8 @@ public class H2DeploymentMigration {
                     Files.isSameFile(backup, target) || Files.mismatch(backup, target) != -1) {
                 throw new IllegalStateException("Target must be a separate, byte-identical closed snapshot.");
             }
+            stage = "opening and validating versioned migration SQL";
+            var statements = readMigrationStatements(Path.of(args[3]));
             String user = required("SMARTSTOCK_DB_USER");
             String password = required("SMARTSTOCK_DB_PASSWORD");
             stage = "opening backup and migration target";
@@ -104,7 +106,7 @@ public class H2DeploymentMigration {
                 var before = fingerprints(original, tables);
                 var existingStructure = applicationSchema(original);
                 stage = "additive Google schema migration";
-                migrate(database, Path.of(args[3]));
+                migrate(database, statements);
                 stage = "post-migration preservation of existing data and schema";
                 if (!applicationSchema(database).containsAll(existingStructure)) {
                     throw new IllegalStateException("An existing table, column, index, or key was removed.");
@@ -178,7 +180,10 @@ public class H2DeploymentMigration {
     }
 
     static void migrate(Connection database, Path script) throws Exception {
-        var statements = readMigrationStatements(script);
+        migrate(database, readMigrationStatements(script));
+    }
+
+    private static void migrate(Connection database, List<Ddl> statements) throws SQLException {
         database.setSchema("PUBLIC");
         var retiring = legacyActionChecks(database);
         try (var table = database.getMetaData().getTables(null, "PUBLIC", EVENT, new String[]{"BASE TABLE"})) {

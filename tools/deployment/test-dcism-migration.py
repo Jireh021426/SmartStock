@@ -34,13 +34,13 @@ def main():
     directory = Path(__file__).resolve().parent
     migration = directory.parent.parent / "database/migrations/2026-12-12_dcism_h2_google_link.sql"
     contract = directory / "dcism-h2-candidate-schema.txt"
-    command = [args.java, "-cp", str(args.h2_jar), str(directory / "H2DeploymentMigration.java")]
+    command = [args.java, "-cp", str(args.h2_jar.resolve()), str(directory / "H2DeploymentMigration.java")]
     for credential in ("SMARTSTOCK_DB_USER", "SMARTSTOCK_DB_PASSWORD"):
         if not os.environ.get(credential):
             parser.error(f"Set {credential} for the synthetic fixture.")
 
-    def run(*values, expected=0):
-        result = subprocess.run([*command, *map(str, values)], capture_output=True, text=True, timeout=90)
+    def run(*values, expected=0, cwd=None):
+        result = subprocess.run([*command, *map(str, values)], capture_output=True, text=True, timeout=90, cwd=cwd)
         if result.returncode != expected:
             raise AssertionError(result.stdout + result.stderr)
         return result.stdout + result.stderr
@@ -59,7 +59,14 @@ def main():
         assert {line.removeprefix(prefix) for line in before.splitlines() if line.startswith(prefix)} == MISSING
 
         shutil.copyfile(original, target)
-        applied = run("migrate", original, target, migration)
+        unrelated = work / "unrelated working directory"
+        unrelated.mkdir()
+        missing = run("migrate", original, target, "false", expected=1, cwd=unrelated)
+        assert "Missing filesystem input: false" in missing
+        assert "Resolved filesystem input:" in missing and str(unrelated) in missing
+        assert "NoSuchFileException" in missing and "readMigrationStatements" in missing
+        assert hashlib.sha256(target.read_bytes()).digest() == initial
+        applied = run("migrate", original, target, migration, cwd=unrelated)
         assert applied.count("Applied or already present: statement") == 14
         assert "Verified original record counts and values" in applied
         run("contract", target, contract)
@@ -82,7 +89,7 @@ def main():
         assert "SQL state " in error and "missing_regression_table" not in error
         assert hashlib.sha256(original.read_bytes()).digest() == initial
         print("Reproduced all 18 reported gaps. Baseline inventory passed, migration preserved rows, "
-              "and the candidate contract passed on both migration runs.")
+              "and the candidate contract passed on both migration runs. Missing SQL and unrelated cwd were verified.")
 
 
 if __name__ == "__main__":
