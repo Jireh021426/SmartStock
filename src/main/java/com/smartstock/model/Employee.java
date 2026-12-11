@@ -14,7 +14,10 @@ import java.time.LocalDateTime;
             columnNames = "username"
         )
     },
-    indexes = @Index(name = "uk_employee_google_subject", columnList = "google_subject", unique = true)
+    indexes = {
+        @Index(name = "uk_employee_google_subject", columnList = "google_subject", unique = true),
+        @Index(name = "uk_employee_google_email", columnList = "google_email", unique = true)
+    }
 )
 public class Employee {
 
@@ -34,6 +37,20 @@ public class Employee {
     // An administrator provisions this link independently of employee edits.
     @Column(name = "google_subject", length = 255, insertable = false, updatable = false)
     private String googleSubject;
+
+    @Column(name = "google_email", length = 254, insertable = false, updatable = false)
+    private String googleEmail;
+
+    @Column(name = "google_linked_at", insertable = false, updatable = false)
+    private Instant googleLinkedAt;
+
+    public String getGoogleEmail() {
+        return googleEmail;
+    }
+
+    public Instant getGoogleLinkedAt() {
+        return googleLinkedAt;
+    }
 
     @Column(name = "google_link_version", nullable = false, insertable = false, updatable = false)
     @org.hibernate.annotations.ColumnDefault("0")
@@ -166,6 +183,13 @@ public class Employee {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public void rename(String fullName) {
+        if (fullName == null || fullName.isBlank() || fullName.trim().length() > 100) {
+            throw new IllegalArgumentException("Enter a valid employee name.");
+        }
+        this.fullName = fullName.trim();
     }
 
     public void changePassword(String passwordHash) {

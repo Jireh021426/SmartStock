@@ -20,6 +20,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -213,7 +214,8 @@ public class EmployeeController {
             @RequestParam String password,
             @RequestParam EmployeeRole role,
             @RequestParam(required = false) Long locationId,
-            RedirectAttributes redirect) {
+            @RequestParam(required = false) String googleEmail,
+            Authentication authentication, RedirectAttributes redirect) {
 
         try {
             employeeService.createEmployee(
@@ -221,7 +223,7 @@ public class EmployeeController {
                     username,
                     password,
                     role,
-                    locationId
+                    locationId, googleEmail, authentication.getName()
             );
 
             redirect.addFlashAttribute(
@@ -229,14 +231,49 @@ public class EmployeeController {
                     "Employee account created successfully."
             );
 
+        } catch (EmployeeGoogleLinkService.EmailError ex) {
+            redirect.addFlashAttribute("createGoogleError", ex.getMessage());
+            redirect.addFlashAttribute("draftName", fullName);
+            redirect.addFlashAttribute("draftUsername", username);
+            redirect.addFlashAttribute("draftRole", role);
+            redirect.addFlashAttribute("draftLocation", locationId);
+            redirect.addFlashAttribute("draftGoogleEmail", googleEmail);
         } catch (IllegalArgumentException ex) {
-            redirect.addFlashAttribute(
-                    "error",
-                    ex.getMessage()
-            );
+            redirect.addFlashAttribute("error", ex.getMessage());
         }
 
         return "redirect:/employees";
+    }
+
+    @PostMapping("/{id}/edit")
+    public String edit(@PathVariable Long id, @RequestParam String fullName,
+                       @RequestParam(required = false) String password,
+                       @RequestParam(required = false) String googleEmail,
+                       @RequestParam(defaultValue = "0") int page,
+                       @RequestParam(defaultValue = "10") int size,
+                       @RequestParam(defaultValue = "") String q,
+                       Authentication authentication, RedirectAttributes redirect) {
+        try {
+            employeeService.editEmployee(id, fullName, password, googleEmail, authentication.getName());
+            redirect.addFlashAttribute("notice", "Employee account updated.");
+        } catch (EmployeeGoogleLinkService.EmailError ex) {
+            redirect.addFlashAttribute("editGoogleError", ex.getMessage());
+            redirect.addFlashAttribute("editEmployeeId", id);
+            redirect.addFlashAttribute("draftName", fullName);
+            redirect.addFlashAttribute("draftGoogleEmail", googleEmail);
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return returnUrl(page, size, q);
+    }
+
+    @PostMapping("/{id}/google/unlink")
+    public String unlinkGoogle(@PathVariable Long id,
+                               @RequestParam(defaultValue = "0") int page,
+                               @RequestParam(defaultValue = "10") int size,
+                               @RequestParam(defaultValue = "") String q,
+                               Authentication authentication, RedirectAttributes redirect) {
+        return revokeGoogleLink(id, page, size, q, authentication, redirect);
     }
 
     @PostMapping("/deactivate")

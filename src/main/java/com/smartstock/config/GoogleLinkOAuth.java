@@ -134,7 +134,8 @@ public class GoogleLinkOAuth implements AuthorizationRequestRepository<OAuth2Aut
             return;
         }
         try {
-            links.complete(employee, authorization.getAttribute(INVITATION), google.getIdToken().getSubject());
+            links.complete(employee, authorization.getAttribute(INVITATION), google.getIdToken().getSubject(),
+                    google.getIdToken().getEmail());
         } catch (IllegalArgumentException | DuplicateKeyException failure) {
             fail(request, response);
             return;

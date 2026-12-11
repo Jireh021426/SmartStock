@@ -21,7 +21,7 @@ import java.time.Instant;
         indexes = @Index(name = "idx_employee_google_link_event_employee", columnList = "employee_id, occurred_at"))
 public class EmployeeGoogleLinkEvent {
 
-    public enum Action { INVITED, INVITATION_CANCELLED, LINKED, UNLINKED }
+    public enum Action { INVITED, INVITATION_CANCELLED, LINKED, UNLINKED, EMAIL_APPROVED }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

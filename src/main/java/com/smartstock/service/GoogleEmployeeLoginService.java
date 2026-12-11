@@ -1,6 +1,6 @@
 package com.smartstock.service;
 
-import com.smartstock.repository.EmployeeRepository;
+import org.springframework.dao.DuplicateKeyException;
 import com.smartstock.security.GoogleEmployeePrincipal;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
@@ -14,10 +14,10 @@ import org.springframework.stereotype.Service;
 public class GoogleEmployeeLoginService implements OAuth2UserService<OidcUserRequest, OidcUser> {
 
     private final OidcUserService oidc = new OidcUserService();
-    private final EmployeeRepository employees;
+    private final EmployeeGoogleLinkService links;
 
-    public GoogleEmployeeLoginService(EmployeeRepository employees) {
-        this.employees = employees;
+    public GoogleEmployeeLoginService(EmployeeGoogleLinkService links) {
+        this.links = links;
         // The validated Google ID token already contains the requested email claims.
         oidc.setRetrieveUserInfo(request -> false);
     }
@@ -29,9 +29,11 @@ public class GoogleEmployeeLoginService implements OAuth2UserService<OidcUserReq
 
     GoogleEmployeePrincipal linkToEmployee(OidcUser user) {
         String subject = verifiedSubject(user.getIdToken());
-        return employees.findByGoogleSubjectAndActiveTrue(subject)
-                .map(employee -> new GoogleEmployeePrincipal(employee, user))
-                .orElseThrow(() -> new OAuth2AuthenticationException("google_account_not_authorized"));
+        try {
+            return new GoogleEmployeePrincipal(links.signIn(subject, user.getIdToken().getEmail()), user);
+        } catch (DuplicateKeyException | IllegalArgumentException failure) {
+            throw new OAuth2AuthenticationException("google_account_not_authorized");
+        }
     }
 
     public static String verifiedSubject(OidcIdToken token) {

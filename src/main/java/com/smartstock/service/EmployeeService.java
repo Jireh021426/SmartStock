@@ -23,17 +23,19 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final StockLocationRepository locationRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmployeeGoogleLinkService googleLinks;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
     public EmployeeService(
             EmployeeRepository employeeRepository,
             StockLocationRepository locationRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder, EmployeeGoogleLinkService googleLinks) {
 
         this.employeeRepository = employeeRepository;
         this.locationRepository = locationRepository;
         this.passwordEncoder = passwordEncoder;
+        this.googleLinks = googleLinks;
     }
 
     @Transactional(readOnly = true)
@@ -164,6 +166,27 @@ public class EmployeeService {
 
         if (independentStall != null) employee.assignIndependentStall(independentStall);
         return employeeRepository.save(employee);
+    }
+
+    @Transactional
+    public Employee createEmployee(String fullName, String username, String password, EmployeeRole role,
+                                   Long locationId, String googleEmail, String actor) {
+        var employee = createEmployee(fullName, username, password, role, locationId);
+        googleLinks.approveEmail(employee.getId(), googleEmail, actor);
+        return employee;
+    }
+
+    @Transactional
+    public void editEmployee(Long id, String fullName, String password, String googleEmail,
+                             String actor) {
+        var employee = employeeRepository.findLockedById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Employee not found."));
+        employee.rename(fullName);
+        if (password != null && !password.isEmpty()) {
+            changePassword(id, password);
+            employeeRepository.flush();
+        }
+        googleLinks.approveEmail(id, googleEmail, actor);
     }
 
     @Transactional
