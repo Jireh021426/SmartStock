@@ -51,6 +51,9 @@ public class StockLocationController {
     public record LocationStat(StockLocation location, BigDecimal total,
                                List<InventoryReconciliationService.LocationBalance> products) {}
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.smartstock.service.IndependentStallService independentStalls;
+
     @GetMapping
     public String index(Model model, Authentication authentication,
                         @RequestParam(required = false) Long history,
@@ -68,6 +71,10 @@ public class StockLocationController {
                         "ROLE_ADMIN".equals(authority.getAuthority()));
 
         model.addAttribute("isAdmin", isAdmin);
+        boolean canViewStalls = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_MANAGER".equals(a.getAuthority()));
+        model.addAttribute("canViewIndependentStalls", canViewStalls);
+        model.addAttribute("independentStalls", canViewStalls ? independentStalls.stalls() : List.of());
 
         var allLocations = locations.findAll();
         var report = reconciliation.generate(excludeLegacy);

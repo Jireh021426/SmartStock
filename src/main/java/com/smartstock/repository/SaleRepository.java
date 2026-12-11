@@ -37,4 +37,6 @@ public interface SaleRepository extends JpaRepository<Sale,Long>{
      BigDecimal getSoldKg();
      BigDecimal getSalesTotal();
  }
+
+    boolean existsByCustomerId(Long id);
 }

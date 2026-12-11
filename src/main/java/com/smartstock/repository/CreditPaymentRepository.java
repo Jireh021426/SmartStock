@@ -13,4 +13,6 @@ public interface CreditPaymentRepository extends JpaRepository<CreditPayment,Lon
  List<CreditPayment> findByCustomerCustomerTypeAndCashierIsNullOrderByPaidAtDescIdDesc(com.smartstock.model.CustomerType customerType);
  List<CreditPayment> findAllByOrderByPaidAtDescIdDesc();
  List<CreditPayment> findByPaidAtGreaterThanEqualAndPaidAtLessThan(LocalDateTime start,LocalDateTime end);
+
+    boolean existsByCustomerId(Long id);
 }

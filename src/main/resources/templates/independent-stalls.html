@@ -21,6 +21,7 @@
       <a class="btn btn-ghost" th:href="@{/independent-stalls/payments/new}">+ Collect Payment</a>
     </div>
   </div>
+  <p role="alert" th:if="${error}" th:text="${error}" style="color:#b91c1c"></p>
   <p class="notice" th:if="${notice}" th:text="${notice}"></p>
   <div class="panel"><h3>Outstanding independent-stall credit</h3><h2 th:text="'₱' + ${outstanding}">₱0</h2></div>
   <div class="panel">
@@ -31,7 +32,10 @@
         <td th:text="${s.name}"></td>
         <td th:text="${s.phone}"></td>
         <td th:text="'₱' + ${s.balance}"></td>
-        <td><a class="btn btn-ghost" th:href="@{/independent-stalls/{id}/edit(id=${s.id})}">Edit</a></td>
+        <td><div style="display:flex;justify-content:flex-end;gap:8px;align-items:center;flex-wrap:wrap"><a class="btn btn-ghost" th:href="@{/independent-stalls/{id}/edit(id=${s.id})}">Edit</a>
+          <form method="post" th:action="@{/independent-stalls/{id}/remove(id=${s.id})}" style="display:inline-block" onsubmit="return confirm('Remove this independent stall? This cannot be undone.');">
+            <button class="btn btn-ghost" style="color:#b91c1c;border:1px solid #fecaca;background:#fff;min-height:44px" type="submit">Remove</button>
+          </form></div></td>
       </tr>
       <tr th:if="${#lists.isEmpty(stalls)}"><td colspan="4">Register an independent stall to begin.</td></tr>
     </tbody></table></div>

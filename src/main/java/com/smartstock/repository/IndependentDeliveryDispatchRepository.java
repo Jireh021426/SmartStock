@@ -19,4 +19,6 @@ public interface IndependentDeliveryDispatchRepository extends JpaRepository<Ind
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select d from IndependentDeliveryDispatch d where d.id = :id")
     Optional<IndependentDeliveryDispatch> findLockedById(Long id);
+
+    boolean existsByCustomerId(Long id);
 }

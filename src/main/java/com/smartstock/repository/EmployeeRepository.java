@@ -97,4 +97,6 @@ public interface EmployeeRepository
             ORDER BY e.fullName ASC
             """)
     List<Employee> findAllWithAssignedLocation();
+
+    boolean existsByAssignedIndependentStallId(Long id);
 }

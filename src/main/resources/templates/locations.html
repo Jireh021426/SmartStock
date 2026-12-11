@@ -73,7 +73,17 @@
             </dl>
         </section>
     </div>
-    <p class="ss-list-secondary" th:if="${#lists.isEmpty(locationStats)}">No active locations to display.</p>
+    <p class="ss-list-secondary" th:if="${#lists.isEmpty(locationStats)}">No active company stock locations to display.</p>
+    <section th:if="${canViewIndependentStalls}" style="margin-top:24px;background:#fff;border:1px solid #e3e9f0;border-radius:16px;padding:24px">
+      <h3>Independent stalls</h3>
+      <p>Credit accounts — excluded from company stock totals.</p>
+      <p th:if="${#lists.isEmpty(independentStalls)}">No independent stalls registered.</p>
+      <div th:each="stall : ${independentStalls}" style="padding:16px 0;border-bottom:1px solid #edf1f5">
+        <strong th:text="${stall.name}"></strong>
+        <p th:text="|Outstanding credit: ₱${stall.balance}|" ></p>
+      </div>
+      <a class="button ghost" th:href="@{/independent-stalls}">Manage independent stalls</a>
+    </section>
     </th:block>
 
     <th:block th:if="${historyLocation}">
@@ -156,7 +166,16 @@
                         </td>
                     </tr>
 
-                    <tr th:if="${#lists.isEmpty(locations)}">
+                    <tr th:each="stall : ${independentStalls}" th:if="${canViewIndependentStalls}">
+                        <td class="text-muted" th:text="|STL-${stall.id}|"></td>
+                        <td class="product-name" th:text="${stall.name}"></td>
+                        <td>Independent Stall</td>
+                        <td><span class="status-badge status-in">Active</span></td>
+                        <td th:if="${isAdmin}" style="text-align:right">
+                            <a class="btn-action btn-ghost" th:href="@{/independent-stalls/{id}/edit(id=${stall.id})}">Edit</a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(locations) and #lists.isEmpty(independentStalls)}">
                         <td th:attr="colspan=${isAdmin ? 5 : 4}"
                             class="empty-state">
                             No stock locations found.

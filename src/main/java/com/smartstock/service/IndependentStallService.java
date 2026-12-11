@@ -81,6 +81,20 @@ public class IndependentStallService {
         customers.save(new Customer(form.getName(), phone, CustomerType.INDEPENDENT_STALL));
     }
 
+    @Transactional
+    public void removeStall(Long id) {
+        Customer stall = customers.findLockedById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Independent stall not found"));
+        if (!stall.isIndependentStall()) throw new IllegalArgumentException("Independent stall not found");
+        if (stall.getBalance().signum() != 0 || sales.existsByCustomerId(id)
+                || payments.existsByCustomerId(id) || dispatches.existsByCustomerId(id)
+                || employees.existsByAssignedIndependentStallId(id)) {
+            throw new IllegalArgumentException("Cannot remove a stall with debt, transaction history or assigned employees.");
+        }
+        customers.delete(stall);
+        customers.flush();
+    }
+
     @Transactional(readOnly = true)
     public Customer stall(Long id) {
         if (id == null) {

@@ -38,6 +38,19 @@ public class IndependentStallController {
         return "independent-stalls";
     }
 
+    @PostMapping("/{id}/remove")
+    public String removeStall(@PathVariable Long id, RedirectAttributes flash) {
+        try {
+            service.removeStall(id);
+            flash.addFlashAttribute("notice", "Independent stall removed");
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        } catch (DataIntegrityViolationException ex) {
+            flash.addFlashAttribute("error", "Cannot remove a stall referenced by existing records.");
+        }
+        return "redirect:/independent-stalls";
+    }
+
     @GetMapping("/new")
     public String newStall(Model model) {
         model.addAttribute("stallForm", new IndependentStallForm());
