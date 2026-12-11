@@ -16,3 +16,17 @@
 :root body > main.products-reference .status-low {border:1px solid #fde68a;}
 :root body > main.products-reference .status-out {border:1px solid #fecdd3;}
 @media(max-width:640px){:root body > main.products-reference .products-list-card {grid-template-columns:minmax(0,1fr);}:root body > main.products-reference .products-list-card > .ss-table-tools {grid-column:1;grid-row:auto;padding:0 16px 16px;}:root body > main.products-reference #products-list-title {padding:16px;}:root body > main.products-reference .ss-plain-stats {grid-template-columns:minmax(0,1fr);}:root body > main.products-reference .products-list-card .ss-pager {padding:12px;}}
+
+/* Override shared table reset rules, scoped to Products only. */
+:root[data-theme="light"] body > main.products-page.products-reference {gap:24px!important;}
+:root[data-theme="light"] body > main.products-page.products-reference > .ss-plain-stats {margin:0!important;}
+:root[data-theme="light"] body > main.products-page.products-reference .weight-unit {font-size:18px!important;font-weight:500!important;color:#5b6577!important;}
+:root[data-theme="light"] body > main.products-page.products-reference .products-list-card .table-wrap {padding:0!important;margin:0!important;border-radius:0!important;}
+:root[data-theme="light"] body > main.products-page.products-reference .products-list-card table th {padding:12px 16px!important;background:#fafcfe!important;font-size:13px!important;font-weight:600!important;text-transform:uppercase!important;letter-spacing:.05em!important;color:#5b6577!important;}
+:root[data-theme="light"] body > main.products-page.products-reference .products-list-card table td:not(.empty-state) {padding:14px 16px!important;font-size:14px!important;line-height:1.4!important;vertical-align:middle!important;}
+:root[data-theme="light"] body > main.products-page.products-reference .products-list-card table td:first-child:not(.empty-state) {font-size:12px!important;font-family:ui-monospace,Consolas,monospace!important;color:#44506a!important;overflow-wrap:anywhere!important;}
+:root[data-theme="light"] body > main.products-page.products-reference .products-list-card table:has(th:nth-child(5):last-child) {min-width:650px!important;}
+:root[data-theme="light"] body > main.products-page.products-reference .products-list-card table:has(th:nth-child(5):last-child) th:first-child {width:35%!important;}
+:root[data-theme="light"] body > main.products-page.products-reference .status-badge {padding:5px 10px!important;font-size:12px!important;font-weight:500!important;}
+:root[data-theme="light"] body > main.products-page.products-reference .ss-table-tools input {padding-left:36px!important;min-height:44px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6577' stroke-width='2'%3E%3Ccircle cx='10' cy='10' r='6'/%3E%3Cpath d='m15 15 5 5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:12px center!important;}
+:root[data-theme="light"] body > main.products-page.products-reference .ss-pager {padding:12px 24px!important;}

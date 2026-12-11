@@ -11,7 +11,7 @@
 <body>
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
-<link rel="stylesheet" th:href="@{/css/products-reference.css(v=1)}">
+<link rel="stylesheet" th:href="@{/css/products-reference.css(v=2)}">
 <main class="products-page products-reference">
     <div class="topbar">
         <div>
@@ -24,7 +24,7 @@
     <dl class="ss-plain-stats">
         <div>
             <dt>Available weight</dt>
-            <dd th:text="|${#numbers.formatDecimal(totalKg, 1, 'COMMA', 3, 'POINT')} kg|">0 kg</dd>
+            <dd><span th:text="${#numbers.formatDecimal(totalKg, 1, 'COMMA', 3, 'POINT')}">0</span> <span class="weight-unit">kg</span></dd>
         </div>
         <div th:if="${isAdmin or isManager or nav.auditor}">
             <dt>Estimated stock value</dt>
@@ -62,7 +62,7 @@
                                   th:classappend="${p.stockKg.signum() == 0} ? 'status-out' : (${p.lowStock} ? 'status-low' : 'status-in')"
                                   th:text="${p.stockKg.signum() == 0} ? 'Out of stock' : (${p.lowStock} ? 'Low stock' : 'In stock')">
                             </span>
-                            <small class="stock-threshold" th:text="|Low below ${p.lowStockKg.stripTrailingZeros().toPlainString()} kg|"></small>
+                            <small th:if="${isAdmin or isManager or nav.auditor}" class="stock-threshold" th:text="|Low below ${p.lowStockKg.stripTrailingZeros().toPlainString()} kg|"></small>
                         </td>
                         <td class="actions" th:if="${isAdmin}">
                             <a class="ss-text-action" th:href="@{/products/{id}/edit(id=${p.id})}">Edit</a>
