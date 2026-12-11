@@ -1,6 +1,8 @@
 name: Deploy SmartStock to DCISM
 
 on:
+  push:
+    branches: [frontend-professor-demo]
   workflow_dispatch:
     inputs:
       deploy:
@@ -12,7 +14,8 @@ permissions: {}
 
 jobs:
   test:
-    if: github.repository == 'Jireh021426/SmartStock' && github.ref == 'refs/heads/frontend-professor-demo'
+    if: github.repository == 'Jireh021426/SmartStock' && github.ref == 'refs/heads/frontend-professor-demo' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -71,17 +74,22 @@ jobs:
           unzip -q "$archive" -d "$RUNNER_TEMP"
           printf '%s\n' "$RUNNER_TEMP/apache-maven-$version/bin" >> "$GITHUB_PATH"
       - name: Run the full Maven test suite
-        run: mvn --batch-mode --no-transfer-progress clean verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          mvn --batch-mode --no-transfer-progress clean verify
 
   deploy:
-    if: github.repository == 'Jireh021426/SmartStock' && github.ref == 'refs/heads/frontend-professor-demo'
+    if: github.repository == 'Jireh021426/SmartStock' && github.ref == 'refs/heads/frontend-professor-demo' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: dcism-production
     concurrency:
       group: smartstock-dcism-production
-      cancel-in-progress: false
+      queue: max
     steps:
       - name: Check SSH connectivity and optionally deploy
         shell: bash
@@ -91,7 +99,7 @@ jobs:
           DCISM_USERNAME: ${{ secrets.DCISM_USERNAME }}
           DCISM_SSH_KEY: ${{ secrets.DCISM_SSH_KEY }}
           DCISM_KNOWN_HOSTS: ${{ secrets.DCISM_KNOWN_HOSTS }}
-          DEPLOY: ${{ github.event_name == 'push' || inputs.deploy }}
+          DEPLOY: ${{ github.event_name == 'push' || inputs.deploy == true }}
         run: |
           set -euo pipefail
           umask 077
@@ -124,11 +132,11 @@ jobs:
             -o UserKnownHostsFile="$ssh_dir/known_hosts" -o GlobalKnownHostsFile=/dev/null
             -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
           check_status=0
-          LC_ALL=C ssh "${ssh_options[@]}" "$DCISM_USERNAME@$DCISM_HOST" check >"$ssh_dir/check.log" 2>&1 ||
+          LC_ALL=C ssh "${ssh_options[@]}" "$DCISM_USERNAME@$DCISM_HOST" "check automated-v1" >"$ssh_dir/check.log" 2>&1 ||
             check_status=$?
           if (( check_status != 0 )); then
             if (( check_status != 255 )); then
-              echo "::error::SSH ran the remote command, but it failed. Inspect the private DCISM preflight logs."
+              echo "::error::SSH ran the remote command, but the versioned deployment preflight failed. Check the installed worker and private DCISM logs."
             elif grep -Eiq 'host key verification failed|remote host identification has changed|no matching host key type' "$ssh_dir/check.log"; then
               echo "::error::SSH host verification failed. Check DCISM_KNOWN_HOSTS against the independently verified DCISM host key."
             elif grep -Eiq 'permission denied|too many authentication failures' "$ssh_dir/check.log"; then
@@ -142,12 +150,16 @@ jobs:
             fi
             exit 1
           fi
+          if ! grep -Fxq 'SMARTSTOCK_AUTOMATED_PREFLIGHT_V1' "$ssh_dir/check.log"; then
+            echo "::error::The server did not confirm that the automation-ready worker passed preflight."
+            exit 1
+          fi
           echo "SSH and server preflight passed."
           if [[ "$DEPLOY" == true ]]; then
             status=0
-            ssh "${ssh_options[@]}" "$DCISM_USERNAME@$DCISM_HOST" "deploy $GITHUB_SHA" >"$ssh_dir/deploy.log" 2>&1 || status=$?
+            ssh "${ssh_options[@]}" "$DCISM_USERNAME@$DCISM_HOST" "deploy automated-v1 $GITHUB_SHA" >"$ssh_dir/deploy.log" 2>&1 || status=$?
             case "$status" in
-              0) echo "Server deployment completed." ;;
+              0) echo "Server deployment and public health checks passed for $GITHUB_SHA." ;;
               3) echo "::notice::Deployment skipped because the tested commit is no longer the branch tip." ;;
               *)
                 echo "::error::Deployment failed or SSH disconnected. Check the private DCISM deployment logs and recovery journal."

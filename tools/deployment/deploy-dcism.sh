@@ -7,6 +7,8 @@ state="$runtime/.deployment"
 project="$HOME/smartstock.dcism.org"
 branch=frontend-professor-demo
 health_url=http://127.0.0.1:20363/login
+public_health_url=https://smartstock.dcism.org/login
+deployed_sha="$state/deployed-sha"
 pending="$state/pending"
 
 fail() {
@@ -21,12 +23,14 @@ chmod 700 -- "$state"
 
 # The SSH key is restricted to this dispatcher. The worker survives SSH disconnects.
 if [[ -v SSH_ORIGINAL_COMMAND ]]; then
-    if [[ "$SSH_ORIGINAL_COMMAND" == check ]]; then
+    if [[ "$SSH_ORIGINAL_COMMAND" == 'check automated-v1' ]]; then
         log=$(mktemp "$state/check.XXXXXX")
         env -u SSH_ORIGINAL_COMMAND /bin/bash "$0" --check >"$log" 2>&1
+        printf 'SMARTSTOCK_AUTOMATED_PREFLIGHT_V1\n'
         exit
     fi
-    [[ "$SSH_ORIGINAL_COMMAND" =~ ^deploy\ ([0-9a-f]{40})$ ]] || fail "Expected deploy and a commit SHA."
+    [[ "$SSH_ORIGINAL_COMMAND" =~ ^deploy\ automated-v1\ ([0-9a-f]{40})$ ]] ||
+        fail "Expected the versioned SmartStock deployment protocol."
     sha=${BASH_REMATCH[1]}
     log=$(mktemp "$state/deploy-$sha.XXXXXX")
     env -u SSH_ORIGINAL_COMMAND nohup /bin/bash "$0" --deploy "$sha" </dev/null >"$log" 2>&1 &
@@ -74,7 +78,7 @@ for path in "$LIVE_JAR" "$H2_FILE"; do
 done
 [[ "$LIVE_JAR" == *.jar && "$H2_FILE" == *.mv.db ]] || fail "Expected a JAR and an H2 MVStore file."
 [[ -d /proc/self/fd ]] || fail "Linux /proc file descriptor access is required."
-for command in pm2 git curl timeout nohup; do
+for command in pm2 git curl timeout nohup flock jar; do
     command -v "$command" >/dev/null || fail "Missing command: $command"
 done
 
@@ -125,10 +129,90 @@ healthy() {
     [[ "$status" == 200 ]] && managed_application_is_running
 }
 
+public_healthy() {
+    local response
+    response=$(curl --silent --fail --noproxy '*' --proto '=https' --max-time 5 \
+        --write-out $'\n%{http_code}' "$public_health_url") || return 1
+    [[ "$response" == *$'\n200' && "$response" == *SmartStock* ]]
+}
+
+# Read the existing PM2 JVM's environment without putting credentials on the command line.
+read_runtime_settings() {
+    local pid setting argument
+    pid=$(pm2_command pid smartstock) || return 1
+    [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+    db_user= db_password= admin_password= ddl= migration= sql_init=
+    local fallback_user= fallback_password=
+    while IFS= read -r -d '' setting; do
+        case "$setting" in
+            SMARTSTOCK_DB_USER=*) fallback_user=${setting#*=} ;;
+            SMARTSTOCK_DB_PASSWORD=*) fallback_password=${setting#*=} ;;
+            SPRING_DATASOURCE_USERNAME=*) db_user=${setting#*=} ;;
+            SPRING_DATASOURCE_PASSWORD=*) db_password=${setting#*=} ;;
+            SMARTSTOCK_ADMIN_PASSWORD=*) admin_password=${setting#*=} ;;
+            SPRING_JPA_HIBERNATE_DDL_AUTO=*) ddl=${setting#*=} ;;
+            SMARTSTOCK_MIGRATION_ENABLED=*) migration=${setting#*=} ;;
+            SPRING_SQL_INIT_MODE=*) sql_init=${setting#*=} ;;
+            SPRING_APPLICATION_JSON=?*|SPRING_JPA_PROPERTIES_*=*|SPRING_FLYWAY_ENABLED=true|SPRING_LIQUIBASE_ENABLED=true|\
+            JAVA_TOOL_OPTIONS=?*|JDK_JAVA_OPTIONS=?*|_JAVA_OPTIONS=?*)
+                return 1 ;;
+        esac
+    done <"/proc/$pid/environ"
+    while IFS= read -r -d '' argument; do
+        case "$argument" in
+            --spring.*|--smartstock.*|-Dspring.*|-Dsmartstock.*) return 1 ;;
+        esac
+    done <"/proc/$pid/cmdline"
+    db_user=${db_user:-$fallback_user}
+    db_password=${db_password:-$fallback_password}
+    [[ "$ddl" == validate && "$migration" == false && "$sql_init" == never &&
+        -n "$db_user" && -n "$db_password" && -n "$admin_password" ]]
+}
+
+verify_schema() {
+    local probe="$build/schema-probe" log process deadline
+    mkdir -m 700 -- "$probe" || return 1
+    cp -- "$backup/database.mv.db" "$probe/database.mv.db" || return 1
+    cmp -s -- "$backup/database.mv.db" "$probe/database.mv.db" || return 1
+    log="$backup/schema-probe.log"
+    (
+        cd "$probe" || exit 1
+        local exported
+        for exported in $(compgen -e); do
+            case "$exported" in PATH|HOME|LANG|JAVA_HOME) ;; *) unset "$exported" 2>/dev/null || true ;; esac
+        done
+        export SMARTSTOCK_ADMIN_PASSWORD="$admin_password"
+        export SPRING_DATASOURCE_USERNAME="$db_user" SPRING_DATASOURCE_PASSWORD="$db_password"
+        exec timeout --kill-after=5s 95s "$JAVA_HOME/bin/java" -jar "$candidate" \
+            "--spring.datasource.url=jdbc:h2:file:$probe/database;IFEXISTS=TRUE;ACCESS_MODE_DATA=r" \
+            --spring.config.location=classpath:/application.properties \
+            --spring.jpa.hibernate.ddl-auto=validate --spring.sql.init.mode=never \
+            --smartstock.migration.enabled=false --server.address=127.0.0.1 --server.port=0
+    ) >"$log" 2>&1 9>&- &
+    process=$!
+    deadline=$((SECONDS + 80))
+    local verified=false
+    while kill -0 "$process" 2>/dev/null && ((SECONDS < deadline)); do
+        if grep -Fq 'Started SmartStockApplication' "$log"; then
+            verified=true
+            break
+        fi
+        sleep 1
+    done
+    kill -TERM "$process" 2>/dev/null || true
+    wait "$process" || true
+    [[ "$verified" == true ]] && cmp -s -- "$backup/database.mv.db" "$probe/database.mv.db"
+}
+
 wait_until_healthy() {
-    local deadline=$((SECONDS + 120))
+    local require_public=$1 deadline=$((SECONDS + 120)) consecutive=0
     while ((SECONDS < deadline)); do
-        healthy && return 0
+        if healthy && { [[ "$require_public" == false ]] || public_healthy; }; then
+            consecutive=$((consecutive + 1))
+            ((consecutive >= 2)) && return 0
+        else
+            consecutive=0
+        fi
         sleep 3
     done
     return 1
@@ -160,7 +244,7 @@ replace_file() {
 }
 
 recover() {
-    local backup
+    local backup restored_sha
     [[ -f "$pending" ]] || return 0
     read -r backup <"$pending" || return 1
     [[ "$backup" == "$state"/backup.* && -d "$backup" ]] || return 1
@@ -169,25 +253,24 @@ recover() {
         return 1
     fi
     printf 'Recovering previous release from %s\n' "$backup"
-    # This marker is written only after both backups finish and before any replacement.
+    # Old workers may have pending database replacements. Never interpret those
+    # journals as JAR-only rollbacks.
+    [[ -f "$backup/automated-v1" ]] || return 1
+    read -r restored_sha <"$backup/previous-sha" || return 1
+    [[ "$restored_sha" =~ ^[0-9a-f]{40}$ ]] || return 1
     if [[ -f "$backup/restore-required" ]]; then
         [[ -s "$backup/application.jar" && -s "$backup/database.mv.db" ]] || return 1
         stop_application || return 1
-        if [[ -f "$backup/candidate-started" && -f "$H2_FILE" &&
-              ! -e "$backup/candidate-database.mv.db" ]]; then
-            cp -- "$H2_FILE" "$backup/candidate-database.tmp" || return 1
-            cmp -s -- "$H2_FILE" "$backup/candidate-database.tmp" || return 1
-            mv -T -- "$backup/candidate-database.tmp" "$backup/candidate-database.mv.db" || return 1
-            sync -f -- "$state" || return 1
-        fi
-        replace_file "$backup/database.mv.db" "$H2_FILE" "$backup/database.mv.db" || return 1
+        (cd "$backup" && grep -E '^[0-9a-f]{64} [ *]application\.jar$' checksums | sha256sum --status -c -) ||
+            return 1
         replace_file "$backup/application.jar" "$LIVE_JAR" "$backup/application.jar" || return 1
-        sync -f -- "${H2_FILE%/*}" "${LIVE_JAR%/*}" || return 1
+        sync -f -- "${LIVE_JAR%/*}" || return 1
         rm -- "$backup/restore-required" || return 1
         sync -f -- "$state" || return 1
     fi
     pm2_command restart smartstock >/dev/null || return 1
-    wait_until_healthy || return 1
+    wait_until_healthy false || return 1
+    replace_file "$backup/previous-sha" "$deployed_sha" "$backup/previous-sha" || return 1
     rm -- "$pending" || return 1
     sync -f -- "$state" || return 1
     printf 'Previous release passed its health check.\n'
@@ -198,20 +281,31 @@ if [[ "$1" == --recover ]]; then
     exit
 fi
 
+read_deployed_sha() {
+    [[ -f "$deployed_sha" && ! -L "$deployed_sha" && -O "$deployed_sha" ]] ||
+        fail "Record the verified currently deployed commit before enabling automated deployment."
+    read -r previous_sha <"$deployed_sha"
+    [[ "$previous_sha" =~ ^[0-9a-f]{40}$ ]] || fail "Invalid deployed commit record."
+}
+
 if [[ "$1" == --check ]]; then
     [[ ! -e "$pending" ]] || fail "An unfinished deployment requires recovery."
+    read_deployed_sha
     java_version=$("$JAVA_HOME/bin/java" -version 2>&1) || fail "Java is unavailable under JAVA_HOME."
     [[ "$java_version" =~ version\ \"21[.\"] ]] || fail "Expected Java 21."
     git -C "$project" rev-parse --git-dir >/dev/null
     timeout 30s git -C "$project" ls-remote --exit-code "$repository" "refs/heads/$branch"
-    healthy || fail "Expected HTTP 200 and the configured JAR and H2 file in the PM2 SmartStock JVM."
+    healthy && public_healthy || fail "The existing SmartStock release failed a local or public health check."
+    read_runtime_settings || fail "PM2 JVM must use validate-only schema settings and the expected environment-based credentials."
     printf 'SmartStock deployment preflight passed.\n'
     exit
 fi
 
 sha=$2
 recover || fail "An unfinished deployment could not be recovered."
-healthy || fail "The current release or its configured H2 file failed preflight."
+read_deployed_sha
+healthy && public_healthy || fail "The current release failed health preflight."
+read_runtime_settings || fail "PM2 JVM does not meet the validate-only deployment requirements."
 
 fetch_branch() {
     timeout 120s git -C "$project" fetch --no-tags --no-recurse-submodules "$repository" "refs/heads/$branch" || return 1
@@ -224,17 +318,27 @@ if [[ "$tip" != "$sha" ]]; then
     exit 3
 fi
 
+git -C "$project" merge-base --is-ancestor "$previous_sha" "$sha" ||
+    fail "The tested commit does not descend from the deployed commit."
+
 build=$(mktemp -d "$state/build.XXXXXX")
 rollback_on_exit() {
     local status=$?
     trap - EXIT
     trap '' INT TERM
     if [[ -f "$pending" ]]; then
-        status=1
-        recover || printf 'Rollback failed. The deployment journal and backups were retained.\n' >&2
+        if ! recover; then
+            status=1
+            printf 'Rollback failed. The deployment journal and backups were retained.\n' >&2
+        elif ((status == 0)); then
+            status=1
+        fi
     fi
     if [[ -d "$build/source" ]]; then
         git -C "$project" worktree remove --force "$build/source" || status=1
+    fi
+    if [[ -d "$build/schema-probe" ]]; then
+        rm -rf -- "$build/schema-probe" || status=1
     fi
     rmdir -- "$build" || status=1
     exit "$status"
@@ -261,20 +365,34 @@ backup=$(mktemp -d "$state/backup.XXXXXX")
 cp -p -- "$LIVE_JAR" "$backup/application.jar"
 cmp -s -- "$LIVE_JAR" "$backup/application.jar" || fail "JAR backup verification failed."
 printf '%s\0' "$LIVE_JAR" "$H2_FILE" > "$backup/paths"
+touch -- "$backup/automated-v1"
+printf '%s\n' "$previous_sha" > "$backup/previous-sha"
 printf '%s\n' "$backup" > "$backup/pending"
 mv -T -- "$backup/pending" "$pending"
 sync -f -- "$state"
 stop_application || fail "PM2 did not stop or H2 remained open."
 cp -p -- "$H2_FILE" "$backup/database.mv.db"
 cmp -s -- "$H2_FILE" "$backup/database.mv.db" || fail "H2 backup verification failed."
+(cd "$backup" && sha256sum application.jar database.mv.db > checksums && sha256sum --status -c checksums)
+verify_schema || fail "The candidate did not validate against a read-only copy of production H2."
+database_is_closed && cmp -s -- "$H2_FILE" "$backup/database.mv.db" ||
+    fail "The live H2 file changed or was opened during schema validation."
+unset db_user db_password admin_password
+tip=$(fetch_branch)
+if [[ "$tip" != "$sha" ]]; then
+    printf 'Skipped commit %s because the branch advanced during schema validation.\n' "$sha"
+    exit 3
+fi
 touch -- "$backup/restore-required"
 sync -f -- "$state"
 replace_file "$candidate" "$LIVE_JAR" "$LIVE_JAR"
 sync -f -- "${LIVE_JAR%/*}"
-touch -- "$backup/candidate-started"
-sync -f -- "$state"
 pm2_command restart smartstock >/dev/null
-wait_until_healthy || fail "Updated release failed its login or database health check."
+wait_until_healthy true || fail "Updated release failed its local or public health check."
+read_runtime_settings || fail "The restarted JVM is missing the validate-only runtime settings."
+unset db_user db_password admin_password
+printf '%s\n' "$sha" > "$backup/deployed-sha"
+mv -T -- "$backup/deployed-sha" "$deployed_sha"
 rm -- "$pending"
 sync -f -- "$state"
 printf 'Deployed %s. Previous JAR and H2 database: %s\n' "$sha" "$backup"
