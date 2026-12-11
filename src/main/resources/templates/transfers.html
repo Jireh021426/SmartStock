@@ -15,7 +15,7 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
-<link rel="stylesheet" th:href="@{/css/transfers-reference.css(v=1)}">
+<link rel="stylesheet" th:href="@{/css/transfers-reference.css(v=2)}">
 <main class="transfers-page">
 
     <div class="topbar">
@@ -29,7 +29,7 @@
     <p class="notice-msg" th:if="${notice}" th:text="${notice}"></p>
 
     <!-- SENDER -->
-    <div class="panel" th:if="${isSender}">
+    <div class="panel dispatch-panel" th:if="${isSender}">
         <div class="panel-head">
             <h3>Dispatch Stock</h3>
             <span class="text-muted" style="font-size: 12px;">Source location: <strong th:text="${assignedLocationName}"></strong></span>
@@ -55,7 +55,7 @@
                 </label>
 
                 <label>
-                    Weight to dispatch (kg)
+                    Weight (kg)
                     <input type="number" name="weightKg" step="0.001" min="0.001" placeholder="0.000" required>
                 </label>
 
@@ -66,7 +66,7 @@
                 </label>
                 <input type="hidden" name="creditRequestId" th:value="${creditRequestId}">
                 <label>
-                    Dispatch note
+                    Notes
                     <input type="text" name="note" maxlength="255" placeholder="Optional reference or note">
                 </label>
             </div>
@@ -115,7 +115,7 @@
                     <p><span>Dispatched:</span> <strong th:text="${d.weightKg + ' kg'}"></strong></p>
                     <p><span>Sender:</span> <strong th:text="${d.sender.fullName}"></strong></p>
                     <p><span>Price per kg:</span> <strong th:text="${'PHP ' + d.pricePerKg}"></strong></p>
-                    <p th:if="${d.note != null}"><span>Dispatch note:</span> <strong th:text="${d.note}"></strong></p>
+                    <p th:if="${d.note != null}"><span>Notes:</span> <strong th:text="${d.note}"></strong></p>
                 </div>
                 <form class="nova-form tc-form" th:action="@{/transfers/receive-credit}" method="post">
                     <input type="hidden" name="dispatchId" th:value="${d.id}">
@@ -259,8 +259,8 @@
                         <td style="text-align: right;" th:text="${d.weightKg + ' kg'}"></td>
                         <td style="text-align: right;" th:text="${d.sale != null ? d.weightKg + ' kg' : '-'}"></td>
                         <td>-</td>
-                        <td th:text="${d.sender.fullName}"></td>
-                        <td th:text="${d.receiver != null ? d.receiver.fullName : '-'}"></td>
+                        <td class="transfer-person" th:text="${d.sender.fullName}"></td>
+                        <td class="transfer-person" th:text="${d.receiver != null ? d.receiver.fullName : '-'}"></td>
                         <td><span class="status-badge"
                                   th:classappend="${d.sale != null ? 'status-in' : 'status-warn'}"
                                   th:text="${d.sale != null ? 'RECEIVED' : 'AWAITING RECEIPT'}"></span></td>
@@ -275,7 +275,7 @@
                         <td th:text="${d.customer.name}"></td>
                         <td style="text-align: right;" th:text="${d.weightKg + ' kg'}"></td>
                         <td>-</td><td>-</td>
-                        <td th:text="${d.recordedBy != null ? d.recordedBy : '-'}"></td>
+                        <td class="transfer-person" th:text="${d.recordedBy != null ? d.recordedBy : '-'}"></td>
                         <td>-</td>
                         <td><span class="status-badge status-in">CREDIT DELIVERY</span></td>
                         <td>-</td>
@@ -290,8 +290,8 @@
                         <td style="text-align: right; font-variant-numeric: tabular-nums;" th:text="${t.dispatchedKg} + ' kg'"></td>
                         <td style="text-align: right; font-variant-numeric: tabular-nums;" th:text="${t.receivedKg != null ? t.receivedKg + ' kg' : '-'}"></td>
                         <td style="text-align: right; font-variant-numeric: tabular-nums; font-weight: 600;" th:classappend="${t.discrepancyKg != null and t.discrepancyKg > 0} ? 'text-danger' : ''" th:text="${t.discrepancyKg != null ? t.discrepancyKg + ' kg' : '-'}"></td>
-                        <td th:text="${t.senderName}"></td>
-                        <td th:text="${t.receiverName != null ? t.receiverName : '-'}"></td>
+                        <td class="transfer-person" th:text="${t.senderName}"></td>
+                        <td class="transfer-person" th:text="${t.receiverName != null ? t.receiverName : '-'}"></td>
                         
                         <td>
                             <span class="status-badge" 
@@ -345,9 +345,9 @@
                         <td class="text-muted" th:text="${r.id}"></td>
                         <td class="product-name" th:text="${r.transferId}"></td>
                         <td style="text-align: right; font-variant-numeric: tabular-nums;" th:text="${r.recoveredKg} + ' kg'"></td>
-                        <td style="text-align: right; font-variant-numeric: tabular-nums; color: var(--bad);" th:text="${r.confirmedLossKg} + ' kg'"></td>
-                        <td th:if="${canSeeTransferFinancials}" style="text-align: right; font-variant-numeric: tabular-nums; color: var(--bad);" th:text="'₱' + ${r.lossValue}"></td>
-                        <td th:text="${r.resolvedByName}"></td>
+                        <td style="text-align: right; font-variant-numeric: tabular-nums;" th:classappend="${r.confirmedLossKg > 0} ? 'text-danger' : ''" th:text="${r.confirmedLossKg} + ' kg'"></td>
+                        <td th:if="${canSeeTransferFinancials}" style="text-align: right; font-variant-numeric: tabular-nums;" th:classappend="${r.lossValue > 0} ? 'text-danger' : ''" th:text="'₱' + ${r.lossValue}"></td>
+                        <td class="transfer-person" th:text="${r.resolvedByName}"></td>
                         <td class="text-muted" th:text="${#temporals.format(r.resolvedAt, 'yyyy-MM-dd HH:mm')}"></td>
                         <td th:text="${r.explanation}"></td>
                     </tr>

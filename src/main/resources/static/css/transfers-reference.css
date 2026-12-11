@@ -25,3 +25,15 @@
 .transfers-page .btn-primary{background:#1746a2!important;color:white!important;min-height:46px;}
 @media(max-width:768px){.transfers-page .page-title{font-size:28px!important;}.transfers-page .panel-head,.transfers-page .panel-body,.transfers-page .nova-form{padding:16px!important;}.transfers-page .form-note,.transfers-page .form-grid{grid-template-columns:1fr!important;}.transfers-page .form-actions .btn{width:100%;}}
 }
+
+@media screen {
+.transfers-page .dispatch-panel .nova-form {padding:24px!important;}
+.transfers-page .dispatch-panel .form-grid {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important;}
+.transfers-page .dispatch-panel .form-grid label {min-width:0;display:flex;flex-direction:column;gap:6px;}
+.transfers-page .dispatch-panel .form-grid label[hidden] {display:none!important;}
+.transfers-page .dispatch-panel input:not([type=hidden]),.transfers-page .dispatch-panel select {width:100%;min-width:0;border-radius:10px!important;}
+.transfers-page .dispatch-panel .form-actions {display:flex;justify-content:flex-end;margin-top:16px;}
+.transfers-page td.transfer-person {white-space:normal!important;min-width:76px;max-width:110px;overflow-wrap:anywhere;}
+.transfers-page .investigation-history-panel td:last-child {min-width:200px;white-space:normal;font-size:13px!important;color:#5b6577;}
+@media(max-width:768px){.transfers-page .dispatch-panel .nova-form{padding:16px!important;}.transfers-page .dispatch-panel .form-grid{grid-template-columns:1fr!important;}}
+}
