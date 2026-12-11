@@ -46,7 +46,20 @@ public class H2DeploymentMigration {
         try {
             if (args.length == 2 && args[0].equals("auth")) {
                 stage = "administrator authentication";
-                verifyAdminLogin(Integer.parseInt(args[1]));
+                int port = Integer.parseInt(args[1]);
+                if (port < 1 || port > 65535) throw new IllegalArgumentException("Invalid probe port.");
+                verifyAdminLogin(URI.create("http://127.0.0.1:" + port));
+                return;
+            }
+            if (args.length == 2 && args[0].equals("auth-https")) {
+                stage = "HTTPS administrator authentication";
+                URI origin = URI.create(args[1]);
+                if (!"https".equals(origin.getScheme()) || origin.getHost() == null || origin.getUserInfo() != null
+                        || origin.getQuery() != null || origin.getFragment() != null
+                        || !(origin.getPath().isEmpty() || origin.getPath().equals("/"))) {
+                    throw new IllegalStateException("Expected an HTTPS origin without credentials or URL parameters.");
+                }
+                verifyAdminLogin(origin);
                 return;
             }
             if (args.length == 2 && args[0].equals("baseline")) {
@@ -66,7 +79,7 @@ public class H2DeploymentMigration {
                 }
                 return;
             }
-            if (args.length == 3 && args[0].equals("contract")) {
+            if (args.length == 3 && (args[0].equals("contract") || args[0].equals("ready"))) {
                 stage = "candidate schema contract";
                 try (var database = open(Path.of(args[1]).toAbsolutePath(), required("SMARTSTOCK_DB_USER"),
                         required("SMARTSTOCK_DB_PASSWORD"), true)) {
@@ -76,6 +89,12 @@ public class H2DeploymentMigration {
                     if (!missing.isEmpty()) {
                         missing.forEach(item -> System.err.println("Missing required schema object: " + item));
                         throw new IllegalStateException("Candidate schema contract is incomplete.");
+                    }
+                    if (args[0].equals("ready")) {
+                        verifyGoogleContract(database);
+                        if (!legacyActionChecks(database).isEmpty()) {
+                            throw new IllegalStateException("A legacy audit action check still rejects new actions.");
+                        }
                     }
                     System.out.println("Verified candidate table, column, key, and index requirements.");
                 }
@@ -138,30 +157,97 @@ public class H2DeploymentMigration {
         }
     }
 
-    private static void verifyAdminLogin(int port) throws Exception {
-        if (port < 1 || port > 65535) throw new IllegalArgumentException("Invalid probe port.");
-        String base = "http://127.0.0.1:" + port;
-        var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
-                .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ORIGINAL_SERVER)).build();
-        URI login = URI.create(base + "/login");
-        var page = client.send(HttpRequest.newBuilder(login).timeout(Duration.ofSeconds(10)).GET().build(),
+    private static void verifyAdminLogin(URI origin) throws Exception {
+        var cookies = new CookieManager(null, CookiePolicy.ACCEPT_ORIGINAL_SERVER);
+        var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8))
+                .followRedirects(HttpClient.Redirect.NEVER).cookieHandler(cookies).build();
+        URI login = origin.resolve("/login");
+        var page = client.send(HttpRequest.newBuilder(login).timeout(Duration.ofSeconds(15)).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
-        var csrfInput = Pattern.compile("<input[^>]*name=\"_csrf\"[^>]*>").matcher(page.body());
-        if (page.statusCode() != 200 || !csrfInput.find()) throw new IllegalStateException("Probe login page is not ready.");
-        var token = Pattern.compile("value=\"([A-Za-z0-9_=-]+)\"").matcher(csrfInput.group());
-        if (!token.find()) throw new IllegalStateException("Probe login is missing a CSRF value.");
+        logResponse("GET login", origin, login, page);
+        var input = Pattern.compile("(?i)<input[^>]*name=\"_csrf\"[^>]*>").matcher(page.body());
+        boolean hasInput = input.find();
+        var token = Pattern.compile("(?i)value=\"([A-Za-z0-9_=-]+)\"").matcher(hasInput ? input.group() : "");
+        boolean hasToken = token.find();
+        System.out.printf("Authentication probe: transport=%s csrf=%s cookies-eligible-for-login=%s%n",
+                origin.getScheme(), hasToken, hasCookiesFor(cookies, login));
+        if (page.statusCode() != 200 || !hasToken) throw new IllegalStateException("The login form or CSRF field was unavailable.");
+
         String form = "username=admin&password=" +
-                URLEncoder.encode(required("SMARTSTOCK_ADMIN_PASSWORD"), StandardCharsets.UTF_8) + "&_csrf=" + URLEncoder.encode(token.group(1), StandardCharsets.UTF_8);
-        var response = client.send(HttpRequest.newBuilder(login).timeout(Duration.ofSeconds(15))
+                URLEncoder.encode(required("SMARTSTOCK_ADMIN_PASSWORD"), StandardCharsets.UTF_8)
+                + "&_csrf=" + URLEncoder.encode(token.group(1), StandardCharsets.UTF_8);
+        var response = client.send(HttpRequest.newBuilder(login).timeout(Duration.ofSeconds(20))
                         .header("Content-Type", "application/x-www-form-urlencoded")
+                        .header("Origin", login.getScheme() + "://" + login.getAuthority())
+                        .header("Referer", login.toString())
                         .POST(HttpRequest.BodyPublishers.ofString(form)).build(), HttpResponse.BodyHandlers.discarding());
-        if (response.statusCode() < 300 || response.statusCode() > 399) {
-            throw new IllegalStateException("Probe administrator could not sign in.");
+        logResponse("POST login", origin, login, response);
+        URI landing = redirect(login, response);
+        if (response.statusCode() < 300 || response.statusCode() > 399 || landing == null
+                || !sameOrigin(origin, landing) || "/login".equals(landing.getPath())) {
+            throw new IllegalStateException("Administrator login did not return a successful same-origin redirect.");
         }
-        var adminPage = client.send(HttpRequest.newBuilder(URI.create(base + "/employees"))
-                        .timeout(Duration.ofSeconds(15)).GET().build(), HttpResponse.BodyHandlers.discarding());
-        if (adminPage.statusCode() != 200) throw new IllegalStateException("Probe administrator session was rejected.");
-        System.out.println("Verified authenticated administrator access on the isolated application.");
+
+        URI employees = origin.resolve("/employees");
+        System.out.printf("Authentication probe: cookies-eligible-for-employees=%s%n",
+                hasCookiesFor(cookies, employees));
+        var adminPage = client.send(HttpRequest.newBuilder(employees).timeout(Duration.ofSeconds(25)).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        logResponse("GET employees", origin, employees, adminPage);
+        boolean employeePage = Pattern.compile("(?is)<title>[^<]*employees[^<]*</title>")
+                .matcher(adminPage.body()).find();
+        if (adminPage.statusCode() != 200 || !employeePage) {
+            throw new IllegalStateException("The authenticated Employees page was not returned.");
+        }
+        System.out.println("Verified authenticated administrator access to Employees.");
+    }
+
+    private static boolean hasCookiesFor(CookieManager cookies, URI request) throws java.io.IOException {
+        return cookies.get(request, Map.of()).values().stream().flatMap(List::stream)
+                .anyMatch(value -> !value.isBlank());
+    }
+
+    private static URI redirect(URI request, HttpResponse<?> response) {
+        try {
+            return response.headers().firstValue("Location").map(request::resolve).orElse(null);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    private static boolean sameOrigin(URI origin, URI destination) {
+        return origin.getScheme().equalsIgnoreCase(destination.getScheme())
+                && origin.getHost().equalsIgnoreCase(destination.getHost())
+                && effectivePort(origin) == effectivePort(destination) && destination.getUserInfo() == null;
+    }
+
+    private static int effectivePort(URI uri) {
+        return uri.getPort() >= 0 ? uri.getPort() : ("https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80);
+    }
+
+    private static void logResponse(String step, URI origin, URI request, HttpResponse<?> response) {
+        URI location = redirect(request, response);
+        String destination = location == null ? "none" : !sameOrigin(origin, location) ? "different-origin"
+                : Set.of("/", "/login", "/dashboard", "/employees", "/products").contains(location.getPath())
+                ? location.getPath() : "other-same-origin";
+        System.out.printf("Authentication probe: %s status=%d redirect=%s login-error=%s%n",
+                step, response.statusCode(), destination, "/login".equals(destination)
+                        && location.getRawQuery() != null && location.getRawQuery().matches("(^|.*&)error(?:[=&].*)?"));
+        List<String> headers = response.headers().allValues("Set-Cookie");
+        for (String header : headers) {
+            var attributes = new HashMap<String, String>();
+            String[] parts = header.split(";");
+            for (int i = 1; i < parts.length; i++) {
+                String[] pair = parts[i].strip().split("=", 2);
+                attributes.put(pair[0].toLowerCase(java.util.Locale.ROOT), pair.length == 2 ? pair[1] : "");
+            }
+            String sameSite = attributes.getOrDefault("samesite", "").toLowerCase(java.util.Locale.ROOT);
+            if (!Set.of("lax", "strict", "none").contains(sameSite)) sameSite = "unspecified";
+            System.out.printf("Authentication probe: set-cookie secure=%s http-only=%s same-site=%s domain-set=%s root-path=%s%n",
+                    attributes.containsKey("secure"), attributes.containsKey("httponly"), sameSite,
+                    attributes.containsKey("domain"), "/".equals(attributes.get("path")));
+        }
+        if (headers.isEmpty()) System.out.println("Authentication probe: set-cookie absent.");
     }
 
     static Connection open(Path file, String user, String password, boolean readOnly) throws SQLException {

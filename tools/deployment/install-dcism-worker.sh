@@ -14,6 +14,13 @@ migration_tool="$script_dir/H2DeploymentMigration.java"
 schema_contract="$script_dir/dcism-h2-candidate-schema.txt"
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
+resume_mode=false
+case "${1:-}" in
+    "") [[ $# == 0 ]] || fail "Usage: $0 [--continue]" ;;
+    --continue) [[ $# == 1 ]] || fail "Usage: $0 [--continue]"; resume_mode=true ;;
+    *) fail "Usage: $0 [--continue]" ;;
+esac
+
 assert_tip() {
     local tip
     tip=$(gh api "repos/$repo/branches/$branch" --jq .commit.sha)
@@ -32,9 +39,12 @@ actual=$(git -C "$root" show "$blob" | sha256sum)
 [[ "${actual%% *}" == "$worker_hash" ]] || fail "The pinned worker checksum does not match."
 git -C "$root" show "$blob" | bash -n
 
-printf '%s\n' "The schema rehearsal briefly stops SmartStock for a consistent H2 copy."
-printf '%s\n' "The service stays stopped while both JARs validate and authenticate against the migrated copy."
-printf '%s\n' "The additive migration is applied to production only after those checks succeed."
+if [[ "$resume_mode" == true ]]; then
+    printf '%s\n' "Continuation verifies the migrated copy and HTTPS login before any restart. It does not apply schema changes."
+else
+    printf '%s\n' "A maintenance pause is required to rehearse against a consistent H2 snapshot."
+    printf '%s\n' "The additive migration is applied only if the schema needs it and both rehearsals succeed."
+fi
 if [[ -v DCISM_LIVE_SHA ]]; then
     baseline=$DCISM_LIVE_SHA
 else
@@ -47,8 +57,8 @@ send_installer() {
     migration_hash=$(sha256sum < "$local_migration_sql")
     tool_hash=$(sha256sum < "$migration_tool")
     contract_hash=$(sha256sum < "$schema_contract")
-    printf 'revision=%q\nworker_hash=%q\nbaseline=%q\nmigration_hash=%q\ntool_hash=%q\ncontract_hash=%q\n' \
-        "$revision" "$worker_hash" "$baseline" "${migration_hash%% *}" "${tool_hash%% *}" "${contract_hash%% *}"
+    printf 'revision=%q\nworker_hash=%q\nbaseline=%q\nmigration_hash=%q\ntool_hash=%q\ncontract_hash=%q\nresume_mode=%q\n' \
+        "$revision" "$worker_hash" "$baseline" "${migration_hash%% *}" "${tool_hash%% *}" "${contract_hash%% *}" "$resume_mode"
     cat <<'REMOTE_BOOTSTRAP'
 set -euo pipefail
 umask 077
@@ -70,6 +80,7 @@ baseline=$3
 migration_hash=$4
 tool_hash=$5
 contract_hash=$6
+resume_mode=$7
 dir="$HOME/.local/libexec"
 worker="$dir/smartstock-deploy"
 old_backup="$dir/smartstock-deploy.backup-20261211-104050"
@@ -269,12 +280,17 @@ inspect_baseline() (
 verify_schema_contract() (
     verify_execution_files "$1" || return 1
     export SMARTSTOCK_DB_USER="$db_user" SMARTSTOCK_DB_PASSWORD="$db_password"
-    exec timeout 90s "$JAVA_HOME/bin/java" -cp "$h2_jar" "$migration_tool" contract "$1" "$schema_contract"
+    exec timeout 90s "$JAVA_HOME/bin/java" -cp "$h2_jar" "$migration_tool" "${2:-contract}" "$1" "$schema_contract"
 )
 
 verify_admin_on() (
     export SMARTSTOCK_ADMIN_PASSWORD="$admin_password"
     exec timeout 55s "$JAVA_HOME/bin/java" -cp "$h2_jar" "$migration_tool" auth "$1"
+)
+
+verify_production_admin() (
+    export SMARTSTOCK_ADMIN_PASSWORD="$admin_password"
+    exec timeout 75s "$JAVA_HOME/bin/java" -cp "$h2_jar" "$migration_tool" auth-https https://smartstock.dcism.org
 )
 
 verify_migrated_application() {
@@ -373,7 +389,7 @@ recover_current_application() {
             # A login page may be served without opening a database connection.
             # Authenticate only after the PM2 JVM and original JAR have been verified.
             if [[ "$recovery_database" != expected-file-open && "$authenticated" != "$recovery_pid" ]]; then
-                if verify_admin_on 20363 >>"$backup/recovery-auth.log" 2>&1; then
+                if verify_production_admin >>"$backup/recovery-auth.log" 2>&1; then
                     authenticated=$recovery_pid
                     read_recovery_identity || true
                 fi
@@ -477,6 +493,61 @@ readonly h2_jar="$build/h2-2.2.224.jar"
 actual=$(sha256sum < "$h2_jar")
 readonly h2_driver_hash="${actual%% *}"
 
+set_stage authenticated-https-before-maintenance
+verify_production_admin || fail "Administrator authentication over production HTTPS failed. No maintenance was started."
+
+take_live_snapshot() {
+    set_stage consistent-live-snapshot
+    restart_required=true
+    stop_application || fail "PM2 did not stop or H2 is still open."
+    cp -p -- "$H2_FILE" "$backup/database.mv.db"
+    cmp -s -- "$H2_FILE" "$backup/database.mv.db"
+    (cd "$backup" && sha256sum application.jar database.mv.db > checksums && sha256sum --status -c checksums)
+    sync -f -- "$backup"
+    set_stage baseline-integrity
+    inspect_baseline "$backup/database.mv.db" >"$backup/baseline-integrity.log" 2>&1 ||
+        fail "Could not read the original rows. See baseline-integrity.log."
+    cat "$backup/baseline-integrity.log"
+}
+
+verify_both_releases() {
+    local database=$1
+    set_stage current-jar-authenticated-rehearsal
+    verify_migrated_application "$backup/application.jar" "$backup/current-schema-probe.log" "$database" ||
+        fail "Current JAR did not pass migrated schema and authentication checks."
+    set_stage candidate-jar-authenticated-rehearsal
+    verify_migrated_application "$candidate" "$backup/candidate-schema-probe.log" "$database" ||
+        fail "Candidate did not pass migrated schema and authentication checks."
+}
+
+if [[ "$resume_mode" == true ]]; then
+    set_stage continuation-rehearsal
+    previous="$state/install-backup.wIZ3cD"
+    saved_copy="$previous/migrated-rehearsal.mv.db"
+    [[ -d "$previous" && -O "$previous" && ! -L "$previous" &&
+        -f "$saved_copy" && -O "$saved_copy" && ! -L "$saved_copy" && ! "$saved_copy" -ef "$H2_FILE" &&
+        -f "$previous/application.jar" && -O "$previous/application.jar" && ! -L "$previous/application.jar" ]] ||
+        fail "The retained migrated rehearsal and prior JAR are required for continuation."
+    (cd "$previous" && grep -E '^[0-9a-f]{64} [ *]application\.jar$' checksums | sha256sum --status -c -) &&
+        cmp -s -- "$previous/application.jar" "$backup/application.jar" ||
+        fail "The running release differs from the JAR recorded in the previous attempt."
+    rehearsal="$backup/migrated-rehearsal.mv.db"
+    cp -- "$saved_copy" "$rehearsal"
+    cmp -s -- "$saved_copy" "$rehearsal" || fail "Could not verify the retained rehearsal copy."
+    verify_schema_contract "$rehearsal" ready || fail "The retained rehearsal does not have the complete Google-link schema."
+    verify_both_releases "$rehearsal"
+    [[ "$(fetch_tip)" == "$revision" ]] || fail "The production branch advanced during rehearsal."
+    if [[ "$transition_needed" == true ]]; then
+        take_live_snapshot
+        set_stage verify-existing-live-schema
+        verify_schema_contract "$backup/database.mv.db" ready ||
+            fail "The live snapshot is not fully migrated. Continuation does not perform schema changes."
+        database_is_closed && cmp -s -- "$H2_FILE" "$backup/database.mv.db" &&
+            cmp -s -- "$LIVE_JAR" "$backup/application.jar" ||
+            fail "The live database or JAR changed during snapshot verification."
+    fi
+    printf '[stage] continuation: no live migration required\n'
+else
 # Reproduce the reported attempt while the live service remains running.
 reported="$state/install-backup.r8gtfD"
 reported_baseline="$reported/database.mv.db"
@@ -506,44 +577,35 @@ if [[ -d "$reported" && -O "$reported" && ! -L "$reported" &&
     printf '[stage] replay-prior-backup: migration and candidate contract passed\n'
 fi
 
-set_stage consistent-live-snapshot
-restart_required=true
-stop_application || fail "PM2 did not stop or H2 is still open."
-cp -p -- "$H2_FILE" "$backup/database.mv.db"
-cmp -s -- "$H2_FILE" "$backup/database.mv.db"
-(cd "$backup" && sha256sum application.jar database.mv.db > checksums && sha256sum --status -c checksums)
-sync -f -- "$backup"
-
-set_stage baseline-integrity
-inspect_baseline "$backup/database.mv.db" >"$backup/baseline-integrity.log" 2>&1 ||
-    fail "Could not read the original rows. See baseline-integrity.log."
-cat "$backup/baseline-integrity.log"
-set_stage migrate-isolated-rehearsal
+take_live_snapshot
 rehearsal="$backup/migrated-rehearsal.mv.db"
 cp -- "$backup/database.mv.db" "$rehearsal"
-run_h2_migration "$backup/database.mv.db" "$rehearsal" ||
-    fail "Migration rehearsal failed. Production schema was preserved."
+migration_needed=false
+if ! verify_schema_contract "$rehearsal" ready >"$backup/baseline-schema.log" 2>&1; then
+    migration_needed=true
+    set_stage migrate-isolated-rehearsal
+    run_h2_migration "$backup/database.mv.db" "$rehearsal" ||
+        fail "Migration rehearsal failed. Production schema was preserved."
+fi
 set_stage post-migration-candidate-contract
-verify_schema_contract "$rehearsal" ||
+verify_schema_contract "$rehearsal" ready ||
     fail "The rehearsal is missing required candidate schema objects. Production schema was preserved."
-set_stage current-jar-authenticated-rehearsal
-verify_migrated_application "$backup/application.jar" "$backup/current-schema-probe.log" "$rehearsal" ||
-    fail "Current JAR did not pass migrated schema and authentication checks. Production schema was preserved."
-set_stage candidate-jar-authenticated-rehearsal
-verify_migrated_application "$candidate" "$backup/candidate-schema-probe.log" "$rehearsal" ||
-    fail "Candidate did not pass migrated schema and authentication checks. Production schema was preserved."
-
+verify_both_releases "$rehearsal"
 [[ "$(fetch_tip)" == "$revision" ]] || fail "The production branch advanced during rehearsal."
 database_is_closed && cmp -s -- "$H2_FILE" "$backup/database.mv.db" &&
     cmp -s -- "$LIVE_JAR" "$backup/application.jar" ||
     fail "The live database or JAR changed during rehearsal."
-set_stage apply-rehearsed-live-migration
-printf 'Rehearsal passed for both JARs. Applying the additive H2 migration to the closed live file.\n'
-run_h2_migration "$backup/database.mv.db" "$H2_FILE" ||
-    fail "Live migration failed. Retained the current H2 file and all verified backups."
-set_stage verify-live-candidate-contract
-verify_schema_contract "$H2_FILE" || fail "Live schema verification failed; the migration backups were retained."
-sync -f -- "$H2_FILE"
+if [[ "$migration_needed" == true ]]; then
+    set_stage apply-rehearsed-live-migration
+    run_h2_migration "$backup/database.mv.db" "$H2_FILE" ||
+        fail "Live migration failed. Retained the current H2 file and all verified backups."
+    set_stage verify-live-candidate-contract
+    verify_schema_contract "$H2_FILE" ready || fail "Live schema verification failed; the migration backups were retained."
+    sync -f -- "$H2_FILE"
+else
+    printf '[stage] no live migration required\n'
+fi
+fi
 
 if [[ "$transition_needed" == true ]]; then
     cmp -s -- "$launcher" "$backup/launcher.before" || fail "The launcher changed during rehearsal."
@@ -553,13 +615,16 @@ if [[ "$transition_needed" == true ]]; then
     sync -f -- "${launcher%/*}"
 fi
 
-set_stage restart-validate-only-runtime
-pm2_command restart smartstock >/dev/null
-wait_until_healthy true || fail "The original release did not return to health."
+if [[ "$restart_required" == true ]]; then
+    set_stage restart-validate-only-runtime
+    pm2_command restart smartstock >/dev/null
+    wait_until_healthy true || fail "The original release did not return to health."
+fi
 read_runtime_settings || fail "The restarted JVM did not retain the required runtime settings."
 [[ "$(credential_fingerprint)" == "$original_credentials" ]] ||
     fail "The restarted JVM did not retain the original credentials."
-verify_admin_on 20363 || fail "Administrator authentication on the restarted release failed."
+set_stage authenticated-https-before-worker-install
+verify_production_admin || fail "Production HTTPS administrator authentication failed."
 restart_required=false
 launcher_changed=false
 unset db_user db_password admin_password original_credentials
@@ -588,11 +653,11 @@ REMOTE_INSTALLER
 bash -n "$payload"
 log=$(mktemp "$state/install-worker.XXXXXX")
 printf 'DCISM installation log: %s\n' "$log"
-env -u SSH_ORIGINAL_COMMAND nohup /bin/bash "$payload" "$revision" "$worker_hash" "$baseline" "$migration_hash" "$tool_hash" "$contract_hash" \
+env -u SSH_ORIGINAL_COMMAND nohup /bin/bash "$payload" "$revision" "$worker_hash" "$baseline" "$migration_hash" "$tool_hash" "$contract_hash" "$resume_mode" \
     </dev/null >"$log" 2>&1 &
 process=$!
 report_install_log() {
-    grep -E '^\[(stage|failed)\]|^Failed stage:|^Missing filesystem input:|^Resolved filesystem input:|^Java working directory:|^  at ' "$log" || true
+    grep -E '^\[(stage|failed)\]|^Failed stage:|^Missing filesystem input:|^Resolved filesystem input:|^Java working directory:|^  at |^Authentication probe:' "$log" || true
 }
 if wait "$process"; then
     report_install_log

@@ -2,15 +2,19 @@
 """Linux end-to-end fixture for the DCISM installer. No production network calls."""
 import argparse
 import hashlib
+from http.client import HTTPConnection
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import shlex
 import shutil
 import signal
+import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 import zipfile
@@ -24,6 +28,52 @@ ADMIN_PASSWORD = "Synthetic-Only-Administrator-2026"
 
 def run(*args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
+
+
+class FixtureProxy(BaseHTTPRequestHandler):
+    """TLS terminates here, as at the production reverse proxy."""
+    def log_message(self, *args):
+        pass
+
+    def forward(self):
+        headers = {name: value for name, value in self.headers.items()
+                   if name.lower() not in {"connection", "forwarded"} and not name.lower().startswith("x-forwarded-")}
+        headers.update({"X-Forwarded-Proto": "https", "X-Forwarded-Host": self.headers["Host"],
+                        "X-Forwarded-Port": str(self.server.server_port)})
+        connection = HTTPConnection("127.0.0.1", 20363, timeout=20)
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            connection.request(self.command, self.path, body=self.rfile.read(size) if size else None, headers=headers)
+            response = connection.getresponse()
+            body = response.read()
+            self.send_response_only(response.status)
+            for name, value in response.getheaders():
+                if name.lower() not in {"transfer-encoding", "connection", "content-length"}:
+                    self.send_header(name, value)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        finally:
+            connection.close()
+
+    do_GET = forward
+    do_POST = forward
+
+
+def start_https_fixture(temp, java_home):
+    cert, key, trust = [temp / name for name in ("fixture.crt", "fixture.key", "fixture.p12")]
+    run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=localhost",
+        "-addext", "subjectAltName=DNS:localhost", "-out", str(cert), "-keyout", str(key),
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    run(str(java_home / "bin/keytool"), "-importcert", "-noprompt", "-alias", "fixture",
+        "-file", str(cert), "-keystore", str(trust), "-storetype", "PKCS12", "-storepass", "changeit",
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), FixtureProxy)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(cert, key)
+    server.socket = context.wrap_socket(server.socket, server_side=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, trust
 
 
 def fixture_home():
@@ -149,6 +199,15 @@ def shim(mode, args):
             assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == REV
             Path("target").mkdir(exist_ok=True)
             shutil.copyfile(os.environ["FIXTURE_CANDIDATE"], "target/smartstock-0.0.1-SNAPSHOT.jar")
+        elif args[-2:] == ["auth-https", "https://smartstock.dcism.org"]:
+            if os.environ["INSTALL_SCENARIO"] == "insecure-probe":
+                args[-2:] = ["auth", "20363"]
+            else:
+                # Trust the fixture certificate only in the HTTPS client. Do not disable TLS validation.
+                args[2:2] = ["-Djavax.net.ssl.trustStore=" + os.environ["FIXTURE_TRUST"],
+                             "-Djavax.net.ssl.trustStorePassword=changeit"]
+                args[-1] = os.environ["FIXTURE_HTTPS_ORIGIN"]
+            os.execv("/usr/bin/timeout", ["timeout", *args])
         else:
             os.execv("/usr/bin/timeout", ["timeout", *args])
 
@@ -190,9 +249,13 @@ def test(prior, candidate):
             "SMARTSTOCK_DB_USER": "sa", "SMARTSTOCK_DB_PASSWORD": PASSWORD,
             "SMARTSTOCK_ADMIN_PASSWORD": ADMIN_PASSWORD, "SMARTSTOCK_MIGRATION_ENABLED": "false",
             "SPRING_DATASOURCE_URL": "jdbc:h2:file:" + str(live_db)[:-6],
-            "SPRING_JPA_HIBERNATE_DDL_AUTO": "validate", "SPRING_SQL_INIT_MODE": "never",
+            "SERVER_SERVLET_SESSION_COOKIE_SECURE": "true", "SERVER_SERVLET_SESSION_COOKIE_SAME_SITE": "lax",
+            "SERVER_FORWARD_HEADERS_STRATEGY": "framework",
             "SERVER_ADDRESS": "127.0.0.1", "SERVER_PORT": "20363",
         }
+        fixture_config = home / "runtime-safety.properties"
+        fixture_config.write_text("spring.jpa.hibernate.ddl-auto=validate\nspring.sql.init.mode=never\n")
+        runtime["SPRING_CONFIG_ADDITIONAL_LOCATION"] = fixture_config.as_uri()
         launcher = home / "start-smartstock"
         launcher.write_text("#!/bin/bash\n" + "".join(f"export {key}={shlex.quote(value)}\n" for key,value in runtime.items())
                             + f"exec {shlex.quote(str(java_home / 'bin/java'))} -jar {shlex.quote(str(live_jar))}\n")
@@ -201,6 +264,8 @@ def test(prior, candidate):
                    FIXTURE_CANDIDATE=str(candidate), DCISM_LIVE_SHA=baseline, PATH=f"{bin_dir}:{os.environ['PATH']}")
         original = state / "install-backup.r8gtfD"
         original.mkdir(mode=0o700)
+        proxy, trust = start_https_fixture(temp, java_home)
+        env.update(FIXTURE_TRUST=str(trust), FIXTURE_HTTPS_ORIGIN=f"https://localhost:{proxy.server_port}")
         try:
             with (home / "fixture-seed.log").open("wb") as log:
                 seed = subprocess.Popen([str(java_home / "bin/java"), "-jar", str(live_jar)], cwd=home,
@@ -223,14 +288,24 @@ def test(prior, candidate):
             (original / "checksums").write_text(f"{digest}  database.mv.db\n")
             run(str(bin_dir / "pm2"), "restart", "smartstock", env=env)
             wait_http()
-            for scenario in ("collision", "missing", "success", "repeat"):
+            for scenario in ("collision", "missing", "insecure-probe", "success", "resume-transition", "resume-ready"):
+                if scenario == "resume-transition":
+                    migrated = next(path for path in state.glob("install-backup.*")
+                                    if (path / "migrated-rehearsal.mv.db").exists())
+                    shutil.copytree(migrated, state / "install-backup.wIZ3cD")
+                    # Simulate the reported recovered launcher after the migration committed.
+                    shutil.copyfile(migrated / "launcher.before", launcher)
+                    run(str(bin_dir / "pm2"), "restart", "smartstock", env=env)
+                    wait_http()
                 pid_before = pid_file(home).read_text()
-                result = subprocess.run(["bash", "tools/deployment/install-dcism-worker.sh"], cwd=REPO,
+                options = ["--continue"] if scenario.startswith("resume-") else []
+                result = subprocess.run(["bash", "tools/deployment/install-dcism-worker.sh", *options], cwd=REPO,
                                         env=dict(env, INSTALL_SCENARIO=scenario), capture_output=True, text=True,
                                         timeout=300)
                 output = result.stdout + result.stderr
                 print(output, end="")
-                if scenario in ("collision", "missing"):
+                assert ADMIN_PASSWORD not in output and PASSWORD not in output
+                if scenario in ("collision", "missing", "insecure-probe"):
                     assert result.returncode != 0 and pid_file(home).read_text() == pid_before
                     assert not (home / "dispatches").exists()
                     assert (libexec / "smartstock-deploy").read_bytes() == old_worker
@@ -238,14 +313,22 @@ def test(prior, candidate):
                         assert "Missing filesystem input: false" in output
                         assert f"Java working directory: {home / 'unrelated working directory'}" in output
                         assert f"Resolved filesystem input: {home / 'unrelated working directory' / 'false'}" in output
-                    else:
+                    elif scenario == "missing":
                         assert "cannot open verified input" in output and "google-link.sql" in output
+                    else:
+                        assert "set-cookie secure=true" in output and "cookies-eligible-for-login=false" in output
+                        assert "POST login status=403" in output
                 else:
                     assert result.returncode == 0, output
-                    assert "[stage] replay-prior-backup: migration and candidate contract passed" in output
                     assert "Deployment confirmed for" in output
-                    assert any((path / "migrated-rehearsal.mv.db").exists() for path in state.glob("install-backup.*"))
-            assert (home / "dispatches").read_text().splitlines() == ["False", "True", "False", "True"]
+                    assert "set-cookie secure=true" in output and "GET employees status=200" in output
+                    if scenario == "success":
+                        assert "[stage] replay-prior-backup: migration and candidate contract passed" in output
+                    else:
+                        assert "[stage] continuation: no live migration required" in output
+                        assert "[stage] apply-rehearsed-live-migration" not in output
+                        assert (pid_file(home).read_text() == pid_before) == (scenario == "resume-ready")
+            assert (home / "dispatches").read_text().splitlines() == ["False", "True"] * 3
             assert hashlib.sha256((original / "database.mv.db").read_bytes()).hexdigest() == digest
             stop_fixture(home)
             rows = subprocess.check_output([str(java_home / "bin/java"), "-cp", str(h2), "org.h2.tools.Shell",
@@ -255,7 +338,9 @@ def test(prior, candidate):
             assert "fixture-subject" in rows and "(1 row" in rows
         finally:
             stop_fixture(home)
-    print("Linux transfer, retained-backup replay, wrong cwd, missing file, and two installer passes passed.")
+            proxy.shutdown()
+            proxy.server_close()
+    print("Linux HTTPS proxy, secure-cookie regression, migration, and both continuation modes passed.")
 
 
 if __name__ == "__main__":
