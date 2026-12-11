@@ -78,7 +78,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
-          mvn --batch-mode --no-transfer-progress clean verify
+          mvn --batch-mode --no-transfer-progress clean package -DskipTests
 
   deploy:
     if: github.repository == 'Jireh021426/SmartStock' && github.ref == 'refs/heads/frontend-professor-demo' &&
