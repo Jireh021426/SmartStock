@@ -503,6 +503,7 @@ if [[ -d "$reported" && -O "$reported" && ! -L "$reported" &&
         fail "Migration replay against the retained backup failed. The live application was not stopped."
     verify_schema_contract "$replay" ||
         fail "The replay against the retained backup failed the candidate contract. The live application was not stopped."
+    printf '[stage] replay-prior-backup: migration and candidate contract passed\n'
 fi
 
 set_stage consistent-live-snapshot
@@ -590,10 +591,14 @@ printf 'DCISM installation log: %s\n' "$log"
 env -u SSH_ORIGINAL_COMMAND nohup /bin/bash "$payload" "$revision" "$worker_hash" "$baseline" "$migration_hash" "$tool_hash" "$contract_hash" \
     </dev/null >"$log" 2>&1 &
 process=$!
+report_install_log() {
+    grep -E '^\[(stage|failed)\]|^Failed stage:|^Missing filesystem input:|^Resolved filesystem input:|^Java working directory:|^  at ' "$log" || true
+}
 if wait "$process"; then
+    report_install_log
     grep -Fx 'SMARTSTOCK_AUTOMATED_PREFLIGHT_V1' "$log"
 else
-    grep -E '^\[(stage|failed)\]|^Failed stage:|^Missing filesystem input:|^Resolved filesystem input:|^Java working directory:|^  at ' "$log" >&2 || true
+    report_install_log >&2
     printf 'Installation stopped. Inspect the private log on DCISM.\n' >&2
     exit 1
 fi

@@ -242,10 +242,17 @@ def test(prior, candidate):
                         assert "cannot open verified input" in output and "google-link.sql" in output
                 else:
                     assert result.returncode == 0, output
-                    assert "replay-prior-backup" in output and "Deployment confirmed for" in output
+                    assert "[stage] replay-prior-backup: migration and candidate contract passed" in output
+                    assert "Deployment confirmed for" in output
                     assert any((path / "migrated-rehearsal.mv.db").exists() for path in state.glob("install-backup.*"))
             assert (home / "dispatches").read_text().splitlines() == ["False", "True", "False", "True"]
             assert hashlib.sha256((original / "database.mv.db").read_bytes()).hexdigest() == digest
+            stop_fixture(home)
+            rows = subprocess.check_output([str(java_home / "bin/java"), "-cp", str(h2), "org.h2.tools.Shell",
+                "-url", runtime["SPRING_DATASOURCE_URL"] + ";IFEXISTS=TRUE;ACCESS_MODE_DATA=r",
+                "-user", "sa", "-password", PASSWORD, "-sql",
+                "SELECT google_subject, google_link_version FROM employee WHERE username='fixture-user'"], text=True)
+            assert "fixture-subject" in rows and "(1 row" in rows
         finally:
             stop_fixture(home)
     print("Linux transfer, retained-backup replay, wrong cwd, missing file, and two installer passes passed.")
