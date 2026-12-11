@@ -18,6 +18,7 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
+<link rel="stylesheet" th:href="@{/css/employees-reference.css(v=20261211)}">
 <main class="employees-page emx-page">
 
     <!-- Page header -->
@@ -270,10 +271,10 @@
                 <select id="employee-location" name="locationId">
                     <option value="">No assigned location</option>
                     <option th:each="location : ${locations}" th:value="${location.id}" th:selected="${location.id == draftLocation}"
-                            th:text="${location.name + ' (' + location.code + ')'}"></option>
+                            th:text="${location.name + ' (' + location.code + ')'}" th:attr="data-cashier-eligible=${'STALL'.equalsIgnoreCase(location.locationType) and !'LEGACY'.equalsIgnoreCase(location.code)}"></option>
                     <option th:each="stall : ${independentStalls}" th:value="${-stall.id}" th:selected="${-stall.id == draftLocation}" th:text="${stall.name + ' (Independent stall)'}" data-independent="true"></option>
                 </select>
-                <small>Sender, Receiver and Cashier accounts must have a location.</small>
+                <small>Cashiers require an active company stall. Senders and receivers require an assigned location.</small>
             </label>
         </div>
 
@@ -373,6 +374,12 @@
             option.hidden = option.disabled;
             if (option.disabled && option.selected) locationSelect.value = '';
         });
+        locationSelect.querySelectorAll('[data-cashier-eligible]').forEach(option => {
+            option.disabled = role.value === 'CASHIER' && option.dataset.cashierEligible !== 'true';
+            option.hidden = option.disabled;
+            if (option.disabled && option.selected) locationSelect.value = '';
+        });
+        locationSelect.options[0].textContent = needed ? 'Select a location' : 'No assigned location';
         locationSelect.required = needed;
         locationReq.hidden = !needed;
     }

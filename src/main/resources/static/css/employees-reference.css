@@ -1,0 +1,21 @@
+/* Employee reference: scoped to the existing dynamic employee module. */
+@media screen {
+:root body main.emx-page .emx-card-head {background:#fafcfe!important;padding:16px 24px!important;border-bottom:1px solid #e3e9f0!important;}
+:root body main.emx-page .emx-table th {background:#fafcfe!important;color:#5b6577!important;font-size:13px!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.05em;padding:12px 16px!important;}
+:root body main.emx-page .emx-table td {padding:16px!important;font-size:14px!important;border-bottom:1px solid #edf1f5!important;}
+:root body main.emx-page .emx-toolbar {gap:12px;flex-wrap:wrap;}
+:root body main.emx-page .emx-search {border-radius:10px!important;border-color:#cfd8e3!important;}
+:root body dialog.emx-dialog {width:min(600px,calc(100vw - 32px))!important;max-height:calc(100dvh - 32px);background:#fff!important;color:#0f1b33!important;border:1px solid #e3e9f0!important;border-radius:16px!important;box-shadow:0 20px 50px #0f1b3326!important;}
+:root body dialog.emx-dialog::backdrop {background:rgba(15,27,51,.4);backdrop-filter:blur(2px);}
+:root body dialog.emx-dialog .emx-dialog-head {padding:20px 24px!important;border-bottom:1px solid #e3e9f0;}
+:root body dialog.emx-dialog .emx-dialog-head h3 {font-size:20px!important;font-weight:700!important;}
+:root body dialog.emx-dialog .emx-dialog-head p {font-size:14px;color:#5b6577;opacity:1;}
+:root body dialog.emx-dialog .emx-grid {padding:24px!important;gap:20px!important;}
+:root body dialog.emx-dialog .emx-field {font-size:14px!important;font-weight:500!important;color:#5b6577!important;}
+:root body dialog.emx-dialog .emx-field small {font-size:13px;opacity:1;}
+:root body dialog.emx-dialog .emx-field :is(input,select) {height:46px!important;border:1px solid #cfd8e3!important;border-radius:10px!important;background:#fff!important;color:#0f1b33!important;font-size:15px!important;}
+:root body dialog.emx-dialog .emx-field :is(input,select):focus-visible {outline:2px solid #1746a2;outline-offset:2px;}
+:root body dialog.emx-dialog .emx-dialog-foot {background:#fafcfe!important;border-top:1px solid #e3e9f0;padding:16px 24px!important;gap:12px;}
+:root body dialog.emx-dialog :is(.emx-x,.emx-eye) {min-width:44px;min-height:44px;}
+@media(max-width:640px){:root body dialog.emx-dialog .emx-grid {grid-template-columns:minmax(0,1fr)!important;padding:16px!important;} :root body dialog.emx-dialog .emx-dialog-foot {flex-wrap:wrap;} :root body dialog.emx-dialog .emx-dialog-foot .emx-btn {flex:1;} :root body main.emx-page .emx-card-head {padding:16px!important;}}
+}
