@@ -211,3 +211,40 @@ body > main.hr-page {
     body > main.hr-page { padding: 0; }
     .hr-page .hr-card { box-shadow: none; }
 }
+
+/* Reference layout: scoped to Historical Reconciliation only. */
+:root[data-theme="light"] body.hr-body:has(> .ss-shell) { background: #f4f7fa; --ss-side: 220px; }
+:root[data-theme="light"] body.hr-body > main.hr-page { padding: 24px 28px 30px; max-width: none; }
+:root[data-theme="light"] body.hr-body > main.hr-page .hr-heading h1 { font-size: 28px; line-height: 1.2; letter-spacing: -.6px; }
+.hr-page .hr-heading { margin-bottom: 22px; }
+.hr-page .hr-subtitle { margin-top: 6px; }
+:root[data-theme="light"] body.hr-body > main .hr-card { border-radius: 16px; border: 1px solid #e3e9f0; margin-bottom: 18px; }
+.hr-page .hr-card-heading { background: transparent; border: 0; min-height: 0; padding: 18px 20px 0; }
+.hr-page .hr-card-heading h2 { font-size: 20px; font-weight: 700; }
+.hr-page .hr-section-icon { width: 30px; height: 30px; }
+.hr-page .hr-form { padding: 14px 20px 20px; }
+.hr-page .hr-fields { gap: 12px 16px; }
+.hr-page .hr-field { gap: 5px; }
+.hr-page .hr-field :is(input,select) { height: 46px; min-height: 46px; }
+.hr-page .hr-form-footer { border: 0; padding: 0; margin-top: 18px; align-items: flex-start; flex-direction: column; gap: 8px; }
+:root[data-theme="light"] body.hr-body > main .hr-btn-primary { background: #1746a2; border-color: #1746a2; font-weight: 700; }
+.hr-page .hr-btn-secondary { background: white; color: #1746a2; }
+.hr-page .hr-empty { margin: 14px 20px 20px; padding: 22px 12px; min-height: 120px; border: 1px dashed #cdd8e3; border-radius: 10px; background: #f8fafc; }
+.hr-page .hr-empty-icon { display: none; }
+.hr-page .hr-record-count { border: 0; font-weight: 500; }
+.hr-page .hr-endnote { display: none; } /* Equivalent warning retained in heading and badge. */
+@media (min-width: 1100px) {
+  :root[data-theme="light"] body.hr-body > header.ss-shell .smart-topbar { left: var(--ss-side); background: #f4f7fa; border-bottom: 1px solid #e3e9f0; }
+  body.hr-body .ss-topbar-wordmark { display: none; }
+  body.hr-body > .ss-shell .ss-sidebar { top: 0; background: white; border-right: 1px solid #e3e9f0; }
+  body.hr-body .ss-sidebar-heading { display: flex; }
+}
+@media (max-width: 720px) {
+  :root[data-theme="light"] body.hr-body > main.hr-page { padding: 18px 14px 24px; }
+  :root[data-theme="light"] body.hr-body > main.hr-page .hr-heading h1 { font-size: 25px; }
+  .hr-page .hr-fields { grid-template-columns: minmax(0,1fr); }
+  .hr-page .hr-form-actions { width: 100%; }
+  .hr-page .hr-card-heading { padding: 16px 14px 0; }
+  .hr-page .hr-form { padding: 14px; }
+  .hr-page .hr-empty { margin: 14px; }
+}

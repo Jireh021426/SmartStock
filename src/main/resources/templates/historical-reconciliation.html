@@ -6,7 +6,7 @@
     <title>SmartStock | Historical Reconciliation</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/forms.css}">
-    <link rel="stylesheet" th:href="@{/css/historical-reconciliation.css(v=4)}">
+    <link rel="stylesheet" th:href="@{/css/historical-reconciliation.css(v=5)}">
 </head>
 <body class="hr-body">
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
@@ -24,9 +24,8 @@
 
     <div class="hr-heading">
         <div class="hr-heading-copy">
-            <p class="hr-eyebrow">RECORDS &amp; RECONCILIATION</p>
             <h1>Historical Reconciliation</h1>
-            <p class="hr-subtitle">Organize previous business days using recorded collections and source documents.</p>
+            <p class="hr-subtitle">Record past business days from actual collections. Does not affect live sales or stock.</p>
         </div>
         <span class="hr-evidence" title="Historical records do not post live sales, payments, or inventory movements">
             <svg aria-hidden="true"><use href="#hr-shield"/></svg> Evidence only
@@ -85,11 +84,11 @@
             <div class="hr-form-footer">
                 <p class="hr-form-hint">Use actual recorded collections, not estimated sales.</p>
                 <div class="hr-form-actions">
-                    <button type="reset" class="hr-btn hr-btn-secondary">
-                        <svg aria-hidden="true"><use href="#hr-reset"/></svg> Clear
-                    </button>
                     <button type="submit" class="hr-btn hr-btn-primary">
                         <svg aria-hidden="true"><use href="#hr-plus"/></svg> Create historical day
+                    </button>
+                    <button type="reset" class="hr-btn hr-btn-secondary">
+                        <svg aria-hidden="true"><use href="#hr-reset"/></svg> Clear
                     </button>
                 </div>
             </div>
@@ -103,14 +102,14 @@
                 <h2 id="hr-saved-title">Saved historical days</h2>
                 <p>Review existing entries and their reconciliation progress.</p>
             </div>
-            <span class="hr-record-count" th:unless="${#lists.isEmpty(days)}"
-                  th:text="${#lists.size(days) + ' records'}">0 records</span>
+            <span class="hr-record-count"
+                  th:text="${#lists.size(days) + ' entries'}">0 entries</span>
         </div>
 
         <div class="hr-empty" th:if="${#lists.isEmpty(days)}" role="status">
             <div class="hr-empty-icon" aria-hidden="true"><svg><use href="#hr-file"/></svg></div>
             <strong>No historical days saved yet</strong>
-            <p th:if="${canEdit}">Create your first historical day above to start organizing older collection and inventory records.</p>
+            <p th:if="${canEdit}">Days you create above will appear here.</p>
             <p th:unless="${canEdit}">There are no historical records available to review.</p>
         </div>
 

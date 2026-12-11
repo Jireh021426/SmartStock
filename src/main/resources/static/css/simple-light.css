@@ -1011,3 +1011,10 @@ body.dashboard-screen .ss-shell .ss-sidebar nav a.active { background: #e6efff; 
 @media (max-width: 480px) {
     :root body > header.ss-shell .smart-topbar { padding-inline: 12px; gap: 8px; }
 }
+
+/* Keep group labels readable and highlight the actual active destination. */
+:root[data-theme="light"] body > .ss-shell .ss-sidebar .ss-nav-group > summary { color: #344256; background: transparent; }
+:root[data-theme="light"] body > .ss-shell .ss-sidebar .ss-nav-group > summary > span { color: inherit; opacity: 1; }
+:root[data-theme="light"] body > .ss-shell .ss-sidebar nav a.active { background: #e6efff; color: #1746a2; }
+:root[data-theme="light"] body.hr-body .ss-shell .ss-wordmark { color: #12213f; font-size: 23px; }
+:root[data-theme="light"] body.hr-body .ss-shell .ss-wordmark span { color: #0b7285; background: none; }
