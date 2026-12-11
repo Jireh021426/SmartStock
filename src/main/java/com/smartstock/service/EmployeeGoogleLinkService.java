@@ -34,6 +34,10 @@ public class EmployeeGoogleLinkService {
     private static final Duration INVITATION_TTL = Duration.ofMinutes(30);
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Pattern INVITATION_CODE = Pattern.compile("[A-Za-z0-9_-]{43}");
+    private static final Pattern GOOGLE_EMAIL = Pattern.compile(
+            "[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*"
+                    + "@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+                    + "(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*");
     private static final String CLEAR_INVITATION = """
             google_invite_hash = NULL, google_invite_expires_at = NULL, google_invited_by = NULL
             """;
@@ -55,7 +59,7 @@ public class EmployeeGoogleLinkService {
     private static String normalizedEmail(String rawEmail) {
         if (rawEmail == null || rawEmail.isBlank()) return null;
         String email = rawEmail.strip().toLowerCase(Locale.ROOT);
-        if (email.length() > 254 || !email.matches("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)*")) {
+        if (email.length() > 254 || email.indexOf('@') > 64 || !GOOGLE_EMAIL.matcher(email).matches()) {
             throw new EmailError("Enter a valid Google email.");
         }
         return email;
@@ -84,8 +88,8 @@ public class EmployeeGoogleLinkService {
 
     @Transactional
     public Employee signIn(String subject, String verifiedEmail) {
-        String email = normalizedEmail(verifiedEmail);
         var existing = findId("SELECT id FROM employee WHERE google_subject = ?", subject);
+        String email = existing.isEmpty() ? normalizedEmail(verifiedEmail) : null;
         long id = existing.or(() -> findId("SELECT id FROM employee WHERE google_email = ?", email))
                 .orElseThrow(EmployeeGoogleLinkService::unauthorized);
         var employee = lockEmployee(id);

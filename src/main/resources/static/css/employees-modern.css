@@ -213,27 +213,6 @@ main.emx-page .emx-google-invitation input {
     font-family: monospace;
 }
 
-main.emx-page .emx-google-status {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-top: 0.5rem;
-}
-
-main.emx-page .emx-google-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-top: 0.35rem;
-}
-
-main.emx-page .emx-google-actions form { margin: 0; }
-
-main.emx-page .emx-google-actions .emx-btn {
-    min-height: 2.5rem;
-    padding-inline: 0.55rem;
-}
-
 /* Person cell */
 main.emx-page .emx-person { display: flex; align-items: center; gap: 12px; }
 main.emx-page .emx-avatar {

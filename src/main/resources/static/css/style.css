@@ -1897,7 +1897,7 @@ body > header .smart-topbar .topbar-search input {
     padding-top: 10px;
 }
 
-.topbar-profile-menu button {
+.topbar-profile-menu :is(button, .topbar-account) {
     width: 100%;
     padding: 10px;
     border: 0;
@@ -1908,6 +1908,18 @@ body > header .smart-topbar .topbar-search input {
     font-size: 13px;
     text-align: left;
     cursor: pointer;
+}
+
+.topbar-profile-menu .topbar-account {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.topbar-profile-menu .topbar-account:is(:hover, :focus-visible) {
+    background: var(--line);
 }
 
 .topbar-profile-menu button:hover {

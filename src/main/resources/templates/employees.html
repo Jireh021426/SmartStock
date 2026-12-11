@@ -156,7 +156,8 @@
                                 <input type="hidden" name="page" th:value="${currentPage}">
                                 <input type="hidden" name="size" th:value="${pageSize}">
                                 <input type="hidden" name="q" th:value="${searchQuery}">
-                                    <button type="submit" th:text="${employee.active ? 'Deactivate' : 'Activate'}"></button>
+                                    <button type="submit" th:with="action=${employee.active ? 'Deactivate' : 'Activate'}"
+                                            th:text="${action}" th:aria-label="|${action} ${employee.fullName}|"></button>
                                 </form>
                             </details>
                         </td>

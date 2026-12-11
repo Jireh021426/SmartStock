@@ -59,6 +59,7 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -198,6 +199,8 @@ class GoogleLoginIntegrationTest {
         var admin = signIn("admin", System.getenv("SMARTSTOCK_ADMIN_PASSWORD"));
         String url = "/employees/" + id + "/google/unlink";
         mvc.perform(post(url).session(admin)).andExpect(status().isForbidden());
+        mvc.perform(post(url).with(user("worker").roles("MANAGER")).with(csrf()))
+                .andExpect(status().isForbidden());
         mvc.perform(post(url).session(admin).with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("error", "Set a password first."));
@@ -216,7 +219,7 @@ class GoogleLoginIntegrationTest {
                 .andExpect(redirectedUrl("/employees"))
                 .andExpect(flash().attribute("createGoogleError", "Google email is already in use."))
                 .andReturn();
-        mvc.perform(get("/employees").session(admin).flashAttrs(result.getFlashMap()))
+        mvc.perform(get(result.getResponse().getRedirectedUrl()).session(admin))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Google email is already in use.")));
         assertThat(employees.findByUsername("duplicate_user")).isEmpty();
@@ -362,7 +365,12 @@ class GoogleLoginIntegrationTest {
         var google = (MockHttpSession) completeLogin(startLogin(), "link-cashier-sub", true)
                 .andExpect(authenticated().withUsername("link_cashier").withRoles("CASHIER"))
                 .andReturn().getRequest().getSession(false);
-        revoke(admin, employeeId);
+        mvc.perform(post("/employees/" + employeeId + "/google/unlink").session(admin).with(csrf()))
+                .andExpect(status().is3xxRedirection()).andExpect(flash().attributeExists("notice"));
+        var unlinked = employees.findById(employeeId).orElseThrow();
+        assertThat(unlinked.getGoogleEmail()).isNull();
+        assertThat(unlinked.getGoogleSubject()).isNull();
+        assertThat(unlinked.getGoogleLinkedAt()).isNull();
         completeLink(startLink(employee, invite(admin, employeeId)), "link-cashier-sub", claims -> {})
                 .andExpect(redirectedUrl("/google-link"));
         mvc.perform(get("/products").session(google)).andExpect(redirectedUrl("/login?sessionExpired"));
@@ -610,4 +618,3 @@ class GoogleLoginIntegrationTest {
         }
     }
 }
-
