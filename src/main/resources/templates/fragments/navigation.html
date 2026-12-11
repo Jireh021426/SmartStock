@@ -42,6 +42,7 @@
         <div class="topbar-right">
             <details class="topbar-profile">
                 <summary aria-label="Account menu">
+                    <span class="ss-avatar" aria-hidden="true" th:text="${#strings.isEmpty(currentUsername) ? 'A' : #strings.toUpperCase(#strings.substring(currentUsername,0,1))}">A</span>
                     <span class="topbar-profile-label"
                           th:text="${currentUsername}">Account</span>
                 </summary>

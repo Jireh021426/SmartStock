@@ -1,0 +1,81 @@
+/* SmartStock global design contract. Loaded after module styles. */
+:root, :root[data-theme="light"] {
+ --ds-bg:#f4f7fa; --ds-white:#ffffff; --ds-line:#e3e9f0; --ds-field:#cfd8e3; --ds-row:#edf1f5;
+ --ds-blue:#1746a2; --ds-active:#e6efff; --ds-teal:#0b7285; --ds-tint:#eef6f8; --ds-ink:#0f1b33; --ds-muted:#5b6577; --ds-nav:#44506a; --ds-empty:#fafcfe;
+ --ds-card-radius:16px; --ds-control-radius:10px; --ds-control:46px; --ds-gap:24px;
+ --ss-side:248px; --ss-bar:72px; --ss-gutter:40px; --ss-space:32px; --ss-radius:16px;
+ --ss-navy:var(--ds-ink); --ss-charcoal:var(--ds-ink); --ss-blue:var(--ds-blue); --ss-muted:var(--ds-muted); --ss-line:var(--ds-line); --ss-field-border:var(--ds-field); --ss-tint:var(--ds-active);
+ --ss-page-title:36px; --ss-section-title:20px; --ss-value-size:30px; --ss-heading-tracking:-1px;
+ --bg:var(--ds-bg); --card:var(--ds-white); --ink:var(--ds-ink); --muted:var(--ds-muted); --line:var(--ds-line); --accent:var(--ds-blue); --teal:var(--ds-teal); --teal-soft:var(--ds-tint); --shadow:none;
+}
+@media screen {
+html:has(body > .ss-shell) {scroll-padding-top:80px;}
+body:has(> .ss-shell), body.login-body {font-family:Inter,system-ui,sans-serif; font-size:15px; color:var(--ds-ink); background:var(--ds-bg)!important;}
+:root body:has(> .ss-shell) {--ss-side:248px!important; --ss-bar:72px!important; --ss-gutter:40px!important; --ss-space:32px!important;}
+:root body:has(> .ss-shell) > main {padding:32px 40px 48px!important; min-width:0;}
+:root body > header.ss-shell .smart-topbar {background:#fff!important; border-bottom:1px solid var(--ds-line)!important; z-index:100;}
+:root body .ss-shell .ss-sidebar, :root body .ss-nav-drawer .ss-sidebar {background:#fff!important; border-right:1px solid var(--ds-line);}
+:root body .ss-shell .ss-wordmark, :root body .ss-nav-drawer .ss-wordmark {font-size:26px!important; color:var(--ds-ink)!important; font-weight:800!important;}
+:root body .ss-shell .ss-wordmark span, :root body .ss-nav-drawer .ss-wordmark span {color:var(--ds-teal)!important; background:none!important;}
+:root body :is(.ss-shell,.ss-nav-drawer) .ss-sidebar nav :is(a,summary) {min-height:44px; border-radius:10px; font-size:14px; color:var(--ds-nav)!important;}
+:root body :is(.ss-shell,.ss-nav-drawer) .ss-sidebar nav a:is(.active,:hover,:focus-visible) {background:var(--ds-active)!important; color:var(--ds-blue)!important;}
+:root body :is(.ss-shell,.ss-nav-drawer) .ss-nav-group > summary > span {color:inherit!important; opacity:1;}
+:root body :is(.ss-shell,.ss-nav-drawer) .ss-nav-group a {margin-inline-start:30px;}
+.ss-nav-icon {width:20px!important;height:20px!important;flex:none;}
+.ss-menu-toggle,.ss-drawer-close {min-width:44px;min-height:44px;}
+.ss-avatar {display:inline-grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--ds-teal);color:white!important;font-size:13px;font-weight:700;}
+:root body .ss-shell .topbar-profile summary {min-height:44px;border-radius:10px;background:white;color:var(--ds-ink);}
+:root body > main:not(.receipt-page) :is(.page-title,.emx-title,.heading h2,.hr-heading h1,.page-head h2,.page-header h2), :root body:has(> .ss-shell) > main:not(.receipt-page) > :is(h1,h2) {font-size:36px!important;font-weight:800!important;letter-spacing:-1px!important;color:var(--ds-ink)!important;}
+:root body > main:not(.receipt-page) :is(.panel-head,.chart-head,.hr-card-heading,.dc-panel-head,.emx-card-head,.forecast-header) :is(h2,h3), :root body > main .dashboard-breakdown h3 {font-size:20px!important;font-weight:700!important;letter-spacing:normal!important;}
+:root body > main:not(.receipt-page) :is(.panel,.card,.form-card,.chart-panel,.metric-card,.rem-kpi,.dc-kpi,.emx-card,.dc-panel,.hr-card,.rem-card,.transfer-card,.supplier-form-card,.review-card,.location-card) {background-color:white!important;border:1px solid var(--ds-line)!important;border-radius:16px!important;box-shadow:none!important;}
+:root body > main :is(.metric-value,.kpi-value,.stat-value,.dc-kpi h2,.rem-kpi h2) {font-size:30px!important;font-weight:800!important;overflow-wrap:anywhere;}
+:root body > main :is(label,.hr-label,.panel-meta,.page-sub,.metric-label,.hr-subtitle,.dashboard-period) {font-size:14px;color:var(--ds-muted);}
+:root body > main :is(.hr-help,.hr-form-hint,.helper-text,.form-help,.field-help) {font-size:13px;color:var(--ds-muted)!important;}
+:root body :is(main,dialog) :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=range],[type=color],[type=submit],[type=button],[type=reset]),select,textarea) {min-height:46px!important;border:1px solid var(--ds-field)!important;border-radius:10px!important;background-color:white!important;color:var(--ds-ink)!important;box-shadow:none;}
+:root body :is(main,dialog) :is(input,textarea)::placeholder {color:var(--ds-muted)!important;opacity:1;}
+:root body :is(main,dialog) :is(.button,.btn,.hr-btn,.emx-btn,.supplier-add-btn,.login-submit,.login-google) {min-height:44px;border-radius:10px!important;font-weight:600!important;}
+:root body :is(main,dialog) :is(.button:not(.ghost,.danger),.btn-primary,.btn.primary,.btn-action.primary,.hr-btn-primary,.emx-btn--primary,.supplier-add-btn,.login-submit) {background:var(--ds-blue)!important;color:white!important;border:1px solid var(--ds-blue)!important;}
+:root body :is(main,dialog) :is(.button.ghost,.btn-ghost,.btn-outline,.btn.secondary,.hr-btn-secondary,.emx-btn--ghost,.login-google) {background:white!important;color:var(--ds-blue)!important;border:1px solid var(--ds-field)!important;}
+:root body :is(main,dialog) :focus-visible {outline:2px solid var(--ds-blue);outline-offset:2px;}
+:root body > main:not(.receipt-page) :is(td,th) {border-bottom-color:var(--ds-row)!important;}
+:root body > main :is(.table-wrap,.table-scroll,.ss-table-scroll) {max-width:100%;overflow-x:auto;}
+:root body > main :is(.hr-empty,.empty-state) {background:var(--ds-empty)!important;border:1px dashed var(--ds-field)!important;border-radius:10px!important;color:var(--ds-ink);}
+:root body > main .forecast-empty {background:var(--ds-tint)!important;border-radius:10px;color:var(--ds-teal);}
+:root body > main .hr-empty-icon {display:none;}
+:root body > main .hr-fields {gap:20px;}
+:root body > main.dashboard-page :is(.dashboard-primary,.dashboard-financial,.dashboard-charts,.dashboard-breakdowns) {gap:20px!important;}
+:root body > main.dashboard-page :is(.metric-card,.dashboard-breakdown,.chart-panel,.forecast-panel) {padding:24px!important;}
+:root body > main.hr-page .hr-card {padding:24px!important;}
+:root body.login-body .login-layout::before {display:none;}
+:root body.login-body .login-wordmark-smart {color:var(--ds-teal)!important;background:none!important;}
+:root body.login-body .login-wordmark-stock {color:var(--ds-ink)!important;}
+:root body.login-body .login-content {background:white;border:1px solid var(--ds-line);border-radius:16px;padding:24px;}
+@media (min-width:1100px) {
+ :root body:has(> .ss-shell) {padding-left:248px!important;padding-top:72px!important;}
+ :root body > header.ss-shell .smart-topbar {left:248px!important;}
+ :root body > .ss-shell .ss-sidebar {top:0!important;width:248px!important;}
+ :root body > .ss-shell .ss-sidebar-heading {display:flex!important;}
+ :root body > .ss-shell .ss-topbar-wordmark {display:none!important;}
+ :root body > main.dashboard-page .dashboard-charts {grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;}
+}
+@media (max-width:1099px) {
+ :root body:has(> .ss-shell) {--ss-bar:64px!important;padding-left:0!important;padding-top:64px!important;}
+ :root body > header.ss-shell .smart-topbar {left:0!important;height:64px!important;min-height:64px!important;padding-inline:16px!important;}
+ :root body:has(> .ss-shell) > main {padding:24px 20px 36px!important;}
+}
+@media (max-width:650px) {
+ :root body:has(> .ss-shell) > main {padding:20px 16px 32px!important;}
+ :root body > main:not(.receipt-page) :is(.page-title,.emx-title,.heading h2,.hr-heading h1,.page-head h2,.page-header h2), :root body:has(> .ss-shell) > main:not(.receipt-page) > :is(h1,h2) {font-size:28px!important;}
+ :root body > main :is(.hr-fields,.dc-form-grid,.form-grid,.emx-grid,.dashboard-charts,.dashboard-breakdowns) {grid-template-columns:minmax(0,1fr)!important;}
+ :root body > main :is(.dashboard-primary,.dashboard-financial,.dc-stats-grid) {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;}
+ :root body > main :is(.metric-card,.dc-kpi) {padding:12px!important;min-width:0;}
+ :root body > main :is(.metric-value,.dc-kpi h2,.kpi-value) {font-size:clamp(18px,5vw,24px)!important;}
+ :root body > main :is(.hr-form-actions,.form-actions) {flex-direction:column;align-items:stretch;}
+ :root body > main :is(.hr-form-actions,.form-actions) > :is(button,a) {width:100%;}
+ :root body > main.dashboard-page .heading-actions form {grid-template-columns:minmax(0,1fr)!important;}
+ :root body > main.dashboard-page #customDates {grid-row:auto!important;}
+ :root body > main.dashboard-page .heading-actions form > .button {width:100%;}
+ :root body > main.hr-page .hr-card {padding:16px!important;}
+ :root body .ss-shell .ss-topbar-wordmark {font-size:22px!important;}
+}
+}

@@ -12,6 +12,7 @@
 
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
+    <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <main class="narrow product-form-page">
     <h1 th:text="${editing} ? 'Edit Product' : 'Add Product'">Add Product</h1>
 

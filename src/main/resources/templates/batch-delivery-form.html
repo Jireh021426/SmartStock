@@ -12,6 +12,7 @@
 <body>
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
+    <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <main class="batch-delivery-page" th:classappend="${stockIn ? 'stock-in' : 'stock-out'}">
     <div class="batch-heading">
         <h1 th:text="${stockIn ? 'Batch Supplier Delivery' : 'Batch Stock Out'}">Stock Movement</h1>

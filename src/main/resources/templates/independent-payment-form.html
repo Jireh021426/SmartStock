@@ -12,6 +12,7 @@
 <body>
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
+    <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <main class="form-page">
 <div class="topbar"><div><a class="back-link" th:href="@{/independent-stalls}">← Independent Stalls</a><h2 class="page-title">Collect Independent-Stall Payment</h2><p class="page-sub">Reduce the outstanding balance without recording another sale.</p></div></div>
 <div class="panel"><p class="error-msg" th:if="${error}" th:text="${error}"></p>

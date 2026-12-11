@@ -10,6 +10,7 @@
 <body>
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
+    <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <main class="form-page">
 <div class="topbar"><div><a class="back-link" th:href="@{/independent-stalls}">← Independent Stalls</a><h2 class="page-title">Register Independent Stall</h2></div></div>
 <div class="panel"><p class="error-msg" th:if="${error}" th:text="${error}"></p>
