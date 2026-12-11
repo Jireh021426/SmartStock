@@ -1,0 +1,28 @@
+name: Isolated DCISM installer Linux validation
+on:
+  push:
+    branches: [dcism-installer-linux-validation-3cb94e7]
+permissions:
+  contents: read
+jobs:
+  offline-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build both fixture releases
+        run: |
+          mvn --batch-mode --no-transfer-progress clean verify
+          git worktree add --detach "$RUNNER_TEMP/prior" a3ea423
+          mvn --batch-mode --no-transfer-progress -f "$RUNNER_TEMP/prior/pom.xml" -DskipTests package
+      - name: Transfer and rehearse against an isolated Linux service
+        run: |
+          python3 tools/deployment/test-dcism-installer-linux.py             "$RUNNER_TEMP/prior/target/smartstock-0.0.1-SNAPSHOT.jar"             "target/smartstock-0.0.1-SNAPSHOT.jar"
