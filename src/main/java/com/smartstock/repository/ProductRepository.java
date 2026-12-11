@@ -11,6 +11,8 @@ import java.util.Optional;
 public interface ProductRepository
         extends JpaRepository<Product, Long> {
 
+    java.util.List<Product> findAllByNameIgnoreCase(String name);
+
     boolean existsBySku(String sku);
 
     boolean existsBySkuAndIdNot(

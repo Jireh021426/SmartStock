@@ -43,3 +43,5 @@ body > main.batch-delivery-page .lineSubtotal {display:flex;justify-content:flex
 @media(min-width:1251px){body > main.batch-delivery-page .batch-workspace {grid-template-columns:minmax(0,3fr) minmax(250px,1fr);}}
 @media(max-width:600px){body > main.batch-delivery-page .batch-table-scroll {overflow:visible;} }
 }
+
+.batch-new-preview { display:block; font-size:12px; color:#0b7285; overflow-wrap:anywhere; }

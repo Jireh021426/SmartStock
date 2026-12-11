@@ -36,6 +36,8 @@
             if (stockIn) {
                 const cost = decimalUnits(row.querySelector('[data-field="purchaseCostPerKg"]'), 2);
                 // Round per line, as the server does for individual stock movements.
+                const preview = row.querySelector('.batch-new-preview');
+                if (preview) preview.textContent = row.querySelector('[data-field="newProductName"]').value ? 'New product · Selling price: ' + (cost > 0n ? formatCost(cost + 1000n) + '/kg' : 'enter cost') : '';
                 const subtotal = (weight * cost + 500n) / 1000n;
                 centavos += subtotal;
                 row.querySelector(".lineSubtotal").value = formatCost(subtotal);
@@ -222,7 +224,7 @@
         if (!matches.length) {
             const empty = document.createElement("div");
             empty.className = "batch-product-option";
-            empty.textContent = "No matching products";
+            empty.textContent = stockIn ? "Type the new product name, then press Tab to continue" : "No matching products";
             popup.appendChild(empty);
         }
         popup.hidden = false;
@@ -244,6 +246,8 @@
         const {input, select} = active;
         const changed = select.value !== option.value;
         select.value = option.value;
+        const newName = select.closest("tr").querySelector('[data-field="newProductName"]');
+        if (newName) newName.value = "";
         input.value = option.text;
         input.setCustomValidity("");
         closeOptions();
@@ -258,7 +262,7 @@
         const input = document.createElement("input");
         input.type = "text";
         input.required = true;
-        input.placeholder = "Search product or SKU";
+        input.placeholder = stockIn ? "Search or type new product..." : "Search product or SKU";
         input.autocomplete = "off";
         input.setAttribute("role", "combobox");
         input.setAttribute("aria-autocomplete", "list");
@@ -267,7 +271,21 @@
         select.required = false;
         select.hidden = true;
         select.before(input);
-        const committedName = () => select.value ? select.selectedOptions[0].text : "";
+        const newName = row.querySelector('[data-field="newProductName"]');
+        const committedName = () => select.value ? select.selectedOptions[0].text : (newName?.value || "");
+        const commitTyped = () => {
+            if (!stockIn) return;
+            const typed = input.value.trim();
+            const exact = Array.from(select.options).filter(o => o.value && (o.text.toLowerCase() === typed.toLowerCase() || (o.dataset.sku || '').toLowerCase() === typed.toLowerCase()));
+            if (exact.length === 1) { active = state; choose(exact[0]); return; }
+            if (exact.length > 1) { input.setCustomValidity('Select the correct existing product'); return; }
+            const changed = !!select.value;
+            select.value = '';
+            newName.value = typed;
+            input.setCustomValidity(typed.length > 255 ? 'Use at most 255 characters' : '');
+            if (changed) suggestCost(row);
+            updateTotals();
+        };
         input.value = committedName();
         const state = {input, select, search: ""};
         const open = () => {
@@ -282,22 +300,24 @@
         input.addEventListener("input", () => {
             active = state;
             state.search = input.value;
-            input.setCustomValidity(input.value ? "Select a product from the results." : "");
-            showOptions(true);
+            input.setCustomValidity(!stockIn && input.value ? "Select a product from the results." : "");
+            if (stockIn) commitTyped();
+            if (active === state) showOptions(true);
         });
         const restore = () => {
             input.value = committedName();
             input.setCustomValidity("");
             if (active === state) closeOptions();
         };
-        input.addEventListener("blur", restore);
+        input.addEventListener("blur", () => { if (stockIn) { commitTyped(); if (active === state) closeOptions(); } else restore(); });
         input.addEventListener("keydown", event => {
             if (event.key === "Escape") {
                 if (active === state) event.preventDefault();
                 restore();
             } else if (event.key === "Enter" && active === state) {
                 event.preventDefault();
-                if (matches[highlighted] || matches.length === 1) choose(matches[highlighted] || matches[0]);
+                if (matches[highlighted] || (!stockIn && matches.length === 1)) choose(matches[highlighted] || matches[0]);
+                else if (stockIn) { commitTyped(); closeOptions(); }
             } else if (event.key === "Tab" && active === state && matches[highlighted]) {
                 choose(matches[highlighted]);
             } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {

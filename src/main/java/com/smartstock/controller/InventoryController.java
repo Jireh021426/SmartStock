@@ -207,6 +207,13 @@ public class InventoryController {
                 continue;
             }
             String path = "lines[" + i + "].";
+            boolean newName = line.getNewProductName() != null && !line.getNewProductName().isBlank();
+            if (line.getProductId() == null && (!stockIn || !newName)) {
+                result.rejectValue(path + "productId", "required", "Select a product or enter a new name for Stock In");
+            }
+            if (newName && (!stockIn || line.getProductId() != null)) {
+                result.rejectValue(path + "newProductName", "invalid", "Invalid new product selection");
+            }
             if (stockIn) {
                 if (line.getPurchaseCostPerKg() == null && !result.hasFieldErrors(path + "purchaseCostPerKg")) {
                     result.rejectValue(path + "purchaseCostPerKg", "required", "Enter the purchase cost per kg");

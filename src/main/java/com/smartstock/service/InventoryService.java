@@ -102,12 +102,39 @@ public class InventoryService {
             throw new IllegalStateException("This batch was already recorded. Check Stock History before retrying.");
         }
         InventoryBatch persistedBatch = batches.saveAndFlush(new InventoryBatch(requestId, recordedBy));
+        // Resolve new products inside the same transaction as the stock movements.
+        Map<BatchDeliveryForm.Line, Long> resolvedIds = new java.util.IdentityHashMap<>();
+        for (var line : batch.getLines()) {
+            String name = line.getNewProductName();
+            if (name != null && !name.isBlank()) {
+                if (batch.getType() != MovementType.STOCK_IN || line.getProductId() != null)
+                    throw new IllegalArgumentException("New products are only allowed for Stock In");
+                name = name.trim();
+                BigDecimal cost = line.getPurchaseCostPerKg();
+                if (name.length() > 255 || cost == null || cost.signum() <= 0 || cost.scale() > 2 || cost.add(BigDecimal.TEN).compareTo(new BigDecimal("9999999999.99")) > 0)
+                    throw new IllegalArgumentException("Invalid new product name or purchase cost");
+                var existing = products.findAllByNameIgnoreCase(name);
+                if (existing.size() > 1) throw new IllegalArgumentException("Multiple products match: " + name);
+                Product product;
+                if (existing.isEmpty()) {
+                    String sku = "AUTO-" + java.util.UUID.nameUUIDFromBytes(name.toLowerCase(java.util.Locale.ROOT).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    product = new ChickenPart(sku, name, cost.add(BigDecimal.TEN), new BigDecimal("5.000"));
+                    product.setCostPerKg(cost);
+                    product = products.saveAndFlush(product);
+                } else { product = existing.get(0); }
+                resolvedIds.put(line, product.getId());
+            }
+            if (!resolvedIds.containsKey(line)) {
+                if (line.getProductId() == null) throw new IllegalArgumentException("Select a product");
+                resolvedIds.put(line, line.getProductId());
+            }
+        }
         // Acquire product locks in the same order for concurrent deliveries.
         for (var line : batch.getLines().stream()
-                .sorted(Comparator.comparing(BatchDeliveryForm.Line::getProductId)).toList()) {
+                .sorted(Comparator.comparing(resolvedIds::get)).toList()) {
             MovementForm movement = new MovementForm();
             movement.setType(batch.getType());
-            movement.setProductId(line.getProductId());
+            movement.setProductId(resolvedIds.get(line));
             movement.setWeightKg(line.getWeightKg());
             movement.setBusinessDate(batch.getBusinessDate());
             movement.setLocationId(batch.getLocationId());

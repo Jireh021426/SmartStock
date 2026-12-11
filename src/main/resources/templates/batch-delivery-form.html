@@ -6,7 +6,7 @@
     <title th:text="${stockIn ? 'SmartStock | Batch Supplier Delivery' : 'SmartStock | Batch Stock Out'}">SmartStock | Stock Movement</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/batch-delivery.css}">
-    <script defer th:src="@{/js/batch-delivery.js}"></script>
+    <script defer th:src="@{/js/batch-delivery.js(v=20261211-auto)}"></script>
     <link rel="stylesheet" th:href="@{/css/inventory-unified.css(v=1)}">
 </head>
 <body>
@@ -89,6 +89,9 @@
                                             <option th:each="product : ${products}" th:value="${product.id}" th:text="${product.name}"
                                                     th:attr="data-sku=${product.sku},data-loss-cost=${stockIn ? null : product.costPerKg}"></option>
                                         </select>
+                                        <input th:if="${stockIn}" type="hidden" th:field="*{lines[__${row.index}__].newProductName}" data-field="newProductName">
+                                        <small th:if="${stockIn}" class="batch-error" th:errors="*{lines[__${row.index}__].newProductName}"></small>
+                                        <small th:if="${stockIn}" class="batch-new-preview" aria-live="polite"></small>
                                         <small class="batch-error" th:errors="*{lines[__${row.index}__].productId}"></small>
                                     </label>
                                 </td>

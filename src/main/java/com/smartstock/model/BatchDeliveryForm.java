@@ -52,8 +52,11 @@ public class BatchDeliveryForm {
     public List<Line> getLines() { return lines; }
 
     public static class Line {
-        @NotNull(message = "Select a product")
         private Long productId;
+        @Size(max = 255)
+        private String newProductName;
+        public String getNewProductName() { return newProductName; }
+        public void setNewProductName(String name) { this.newProductName = name; }
 
         @NotNull(message = "Enter the weight")
         @DecimalMin(value = "0.001", message = "Enter a positive weight")
