@@ -61,15 +61,18 @@ body > header.ss-shell {
     inset: 0 0 auto 0;
     display: flex;
     width: auto;
-    z-index: 40;
+    z-index: 100;
+    box-sizing: border-box;
+    height: var(--ss-bar);
     min-height: var(--ss-bar);
     padding: .5rem var(--ss-gutter) .5rem 1.5rem;
     column-gap: .75rem;
 }
 
 :root[data-theme="light"] body > header.ss-shell .smart-topbar {
-    background: var(--ss-white);
-    border: 0;
+    background: #fff;
+    border-bottom: 1px solid #e3e9f1;
+    backdrop-filter: none;
 }
 
 .ss-shell .topbar-right { margin-inline-start: auto; min-width: 0; }
@@ -253,7 +256,7 @@ body:has(> .ss-shell) > main:is(.form-page, .narrow, .supplier-form-page, .batch
 body:has(> .ss-shell) > main.receipt-page { max-width: 55rem; }
 
 :root[data-theme="light"] body:has(> .ss-shell) > main :is(.heading, .page-head, .page-header) h2,
-:root[data-theme="light"] body:has(> .ss-shell) > main :is(.page-title, .emx-title, .hr-title-group :is(h1, h2)),
+:root[data-theme="light"] body:has(> .ss-shell) > main :is(.page-title, .emx-title),
 :root[data-theme="light"] body:has(> .ss-shell) > main > :is(h1, h2),
 :root[data-theme="light"] body:has(> .ss-shell) > main:not(.receipt-page) > :is(header, div, section) h1 {
     font-size: clamp(2rem, 3vw, 2.5rem);
@@ -988,4 +991,23 @@ details[open] > summary > .ss-chevron { transform: rotate(45deg); }
     .ss-filter-row > label { flex: 1 1 8rem; }
     .ss-filter-search { flex: 1 1 100%; }
     .ss-list-footer-controls { margin-inline-start: 0; }
+}
+
+/* Shared navigation refinements (desktop and existing mobile drawer). */
+html:has(body > .ss-shell) { scroll-padding-top: var(--ss-bar); }
+body > .ss-shell .ss-sidebar nav a,
+body > .ss-shell .ss-sidebar .ss-nav-group > summary { min-height: 44px; box-sizing: border-box; }
+body > .ss-shell .ss-sidebar .ss-nav-group > summary { justify-content: flex-start; border-radius: 10px; gap: 10px; }
+.ss-nav-group > summary::after { margin-inline-start: auto; flex: none; transition: transform .15s ease; }
+.ss-shell .ss-nav-icon { width: 20px; height: 20px; flex: 0 0 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+body > .ss-shell .ss-sidebar .ss-nav-group a { margin-inline-start: 30px; }
+body > .ss-shell .ss-sidebar nav a.active,
+body > .ss-shell .ss-sidebar .ss-nav-group:has(a.active) > summary { background: #e6efff; color: #1746a2; font-weight: 600; }
+/* The dashboard redesign used a CSS icon fallback; prefer the shared SVG. */
+body.dashboard-screen .ss-shell .ss-sidebar nav a:has(> .ss-nav-icon)::before { content: none; }
+body.dashboard-screen .ss-shell .ss-sidebar nav a.active { background: #e6efff; }
+.ss-shell :is(.ss-menu-toggle, .ss-drawer-close) { width: 44px; height: 44px; }
+.ss-shell .topbar-profile summary { min-height: 44px; box-sizing: border-box; }
+@media (max-width: 480px) {
+    :root body > header.ss-shell .smart-topbar { padding-inline: 12px; gap: 8px; }
 }

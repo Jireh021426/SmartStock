@@ -6,7 +6,7 @@ body > main.hr-page {
     width: 100%; max-width: 1460px; margin: 0 auto;
     padding: 98px 30px 42px; color: var(--ink, #182336);
     --hr-accent: #10a999;
-    --hr-muted: var(--muted, #68798d);
+    --hr-muted: #5b6577;
     --hr-border: var(--line, #e1e7ee);
     --hr-field-bg: #ffffff;
     --hr-field-border: #cdd8e3;
@@ -18,6 +18,7 @@ body > main.hr-page {
 }
 :root[data-theme="dark"] body > main.hr-page {
     --hr-accent: #26c7b2;
+    --hr-muted: #bdcce0;
     --hr-field-bg: #141f31;
     --hr-field-border: #354359;
     --hr-field-text: #edf4fd;
@@ -72,7 +73,7 @@ body > main.hr-page {
 .hr-page .hr-section-icon svg { width: 20px; height: 20px; }
 .hr-page .hr-title-group { min-width: 0; }
 .hr-page .hr-card-heading h2 {
-    margin: 0; font-size: 17px; font-weight: 760;
+    margin: 0; font-size: 21px; font-weight: 700;
     line-height: 1.25; letter-spacing: -.25px; color: var(--ink, #182336);
 }
 .hr-page .hr-card-heading p {
@@ -95,7 +96,7 @@ body > main.hr-page {
 .hr-page .hr-optional { color: var(--hr-muted); font-weight: 450; margin-left: 3px; }
 .hr-page .hr-field input,
 .hr-page .hr-field select {
-    display: block; width: 100%; min-width: 0; height: 44px;
+    display: block; width: 100%; min-width: 0; height: 46px; min-height: 46px;
     margin: 0; padding: 0 13px; border: 1px solid var(--hr-field-border);
     border-radius: 9px; background: var(--hr-field-bg);
     color: var(--hr-field-text); font: inherit; font-size: 13px;
@@ -119,7 +120,7 @@ body > main.hr-page {
 .hr-page .hr-form-actions { display: flex; align-items: center; gap: 9px; }
 .hr-page .hr-btn {
     display: inline-flex; justify-content: center; align-items: center; gap: 8px;
-    min-height: 42px; margin: 0; padding: 0 16px;
+    min-height: 44px; margin: 0; padding: 0 16px;
     border: 1px solid transparent; border-radius: 9px;
     font: inherit; font-size: 12px; font-weight: 760;
     cursor: pointer; white-space: nowrap; text-decoration: none;
@@ -194,13 +195,15 @@ body > main.hr-page {
     .hr-page .hr-evidence { padding: 6px 10px; }
     .hr-page .hr-card { border-radius: 13px; }
     .hr-page .hr-card-heading { min-height: 74px; padding: 15px; }
-    .hr-page .hr-card-heading h2 { font-size: 16px; }
+    .hr-page .hr-card-heading h2 { font-size: 20px; }
+    .hr-page .hr-card-heading { flex-wrap: wrap; }
+    .hr-page .hr-title-group { flex: 1 1 160px; }
     .hr-page .hr-form { padding: 18px 15px; }
     .hr-page .hr-fields { grid-template-columns: 1fr; row-gap: 16px; }
     .hr-page .hr-field-wide { grid-column: auto; }
     .hr-page .hr-form-footer { align-items: stretch; flex-direction: column; }
-    .hr-page .hr-form-actions { width: 100%; }
-    .hr-page .hr-btn { flex: 1; padding: 0 12px; }
+    .hr-page .hr-form-actions { width: 100%; flex-direction: column; align-items: stretch; }
+    .hr-page .hr-btn { flex: none; width: 100%; padding: 0 12px; }
     .hr-page .hr-empty { padding: 28px 14px 32px; }
 }
 @media print {

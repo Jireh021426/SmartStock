@@ -68,11 +68,11 @@
 
             <a th:if="${nav.admin or nav.manager}"
                th:href="@{/dashboard}">
-                <span>Dashboard</span>
+                <svg class="ss-nav-icon" aria-hidden="true"><use href="#i-grid"/></svg><span>Dashboard</span>
             </a>
 
             <details class="ss-nav-group" open>
-                <summary>Inventory</summary>
+                <summary><svg class="ss-nav-icon" aria-hidden="true"><use href="#i-box"/></svg><span>Inventory</span></summary>
 
                 <a th:href="@{/products}">
                     <span>Products</span>
@@ -116,7 +116,7 @@
             </details>
 
             <details class="ss-nav-group" th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor or nav.canViewRemittances}" open>
-                <summary>Sales</summary>
+                <summary><svg class="ss-nav-icon" aria-hidden="true"><use href="#i-trend"/></svg><span>Sales</span></summary>
 
                 <a th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor}"
                    th:href="@{/sales}">
@@ -146,7 +146,7 @@
             </details>
 
             <details class="ss-nav-group" th:if="${nav.admin}" open>
-                <summary>Admin</summary>
+                <summary><svg class="ss-nav-icon" aria-hidden="true"><use href="#i-briefcase"/></svg><span>Admin</span></summary>
 
                 <a th:if="${nav.admin}"
                    th:href="@{/suppliers}">
@@ -169,7 +169,7 @@
     <script th:src="@{/js/enhancements.js(v=3)}" defer></script>
     <script th:src="@{/js/pagination-unified.js}" defer></script>
 
-    <link rel="stylesheet" th:href="@{/css/simple-light.css(v='20261210-location-history-7')}">
+    <link rel="stylesheet" th:href="@{/css/simple-light.css(v='20261211-shared-ui-1')}">
     <script th:src="@{/js/simple-light.js(v='20261210-dashboard-3')}" defer></script>
 
 </header>
