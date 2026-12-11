@@ -135,7 +135,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/login").permitAll()
 
                 .requestMatchers(HttpMethod.GET, "/google-link").authenticated()
-                .requestMatchers(HttpMethod.POST, "/google-link").authenticated()
+                .requestMatchers(HttpMethod.POST, "/google-link", "/account/google/link").authenticated()
+                .requestMatchers(HttpMethod.GET, "/account").authenticated()
 
                 // Public static resources and error handling
                 .requestMatchers(

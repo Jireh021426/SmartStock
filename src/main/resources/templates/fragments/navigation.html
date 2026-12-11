@@ -47,6 +47,7 @@
                 </summary>
 
                 <div class="topbar-profile-menu">
+                    <a class="topbar-logout" th:href="@{/account}">Account</a>
                     <form th:action="@{/logout}" method="post">
                         <button type="submit" class="topbar-logout">
                             <svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg>

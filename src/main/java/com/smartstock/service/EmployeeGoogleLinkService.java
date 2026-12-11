@@ -152,6 +152,18 @@ public class EmployeeGoogleLinkService {
     }
 
     @Transactional
+    public void linkOwnAccount(EmployeePrincipal principal, long expectedVersion, String subject, String email) {
+        long id = principal.getEmployeeId();
+        var employee = lockEmployee(id);
+        if (!employee.active() || employee.subject() != null || employee.version() != expectedVersion
+                || !employee.username().equals(principal.getUsername())
+                || !CredentialFingerprint.fromPasswordHash(employee.passwordHash()).equals(principal.getCredentialFingerprint())) {
+            throw new IllegalArgumentException("Google linking is unavailable.");
+        }
+        saveLink(id, subject, normalizedEmail(email), principal.getUsername(), null, Instant.now());
+    }
+
+    @Transactional
     public void complete(EmployeePrincipal principal, String hash, String verifiedSubject, String verifiedEmail) {
         long id = principal.getEmployeeId();
         var employee = lockEmployee(id);
@@ -190,7 +202,7 @@ public class EmployeeGoogleLinkService {
     private LinkState readEmployee(long employeeId, boolean lock) {
         String query = """
                 SELECT active, username, password_hash, google_subject, google_email, google_invite_hash,
-                       google_invite_expires_at, google_invited_by
+                       google_invite_expires_at, google_invited_by, google_link_version
                   FROM employee WHERE id = ?
                 """;
         return jdbc.query(lock ? query + " FOR UPDATE" : query, (row, index) -> {
@@ -198,7 +210,7 @@ public class EmployeeGoogleLinkService {
             return new LinkState(row.getBoolean("active"), row.getString("username"),
                     row.getString("password_hash"), row.getString("google_subject"),
                     row.getString("google_email"), row.getString("google_invite_hash"), expiry == null ? null : expiry.toInstant(),
-                    row.getString("google_invited_by"));
+                    row.getString("google_invited_by"), row.getLong("google_link_version"));
         }, employeeId).stream().findFirst().orElseThrow(EmployeeGoogleLinkService::invalidInvitation);
     }
 
@@ -231,5 +243,5 @@ public class EmployeeGoogleLinkService {
     }
 
     private record LinkState(boolean active, String username, String passwordHash, String subject,
-                             String email, String hash, Instant expiresAt, String invitedBy) {}
+                             String email, String hash, Instant expiresAt, String invitedBy, long version) {}
 }

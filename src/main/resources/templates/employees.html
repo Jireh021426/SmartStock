@@ -9,7 +9,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/employees.css(v=reference-1)}">
     <!-- Redesign layer: loads last so it wins over employees.css -->
-    <link rel="stylesheet" th:href="@{/css/employees-modern.css(v=3)}">
+    <link rel="stylesheet" th:href="@{/css/employees-modern.css(v=4)}">
     <link rel="stylesheet" th:href="@{/css/employees-contrast-v2.css(v=20261123b)}">
 </head>
 
@@ -32,7 +32,10 @@
     </div>
 
     <p class="error-msg" th:if="${error}" th:text="${error}"></p>
-    <p class="notice-msg" th:if="${notice}" th:text="${notice}"></p>
+    <div class="notice-msg emx-notice" role="status" th:if="${notice}">
+        <span th:text="${notice}"></span>
+        <button type="button" class="emx-x" data-dismiss-notice aria-label="Dismiss message">&times;</button>
+    </div>
     <section class="panel emx-card emx-google-invitation" th:if="${googleInvitationCode}"
              aria-labelledby="google-invitation-title">
         <h3 id="google-invitation-title">Google invitation for <span th:text="${googleInvitationEmployee}"></span></h3>
@@ -46,7 +49,7 @@
     </section>
 
     <!-- Employee list -->
-    <section class="panel emx-card" id="employee-list" aria-labelledby="employees-list-title">
+    <section class="emx-card" id="employee-list" aria-labelledby="employees-list-title">
 
         <div class="emx-card-head">
             <div class="emx-card-title">
@@ -84,6 +87,7 @@
                         <th scope="col">Role</th>
                         <th scope="col">Assigned location</th>
                         <th scope="col">Status</th>
+                        <th scope="col">Sign-in</th>
                         <th scope="col" class="emx-col-action">Action</th>
                     </tr>
                 </thead>
@@ -121,58 +125,45 @@
                                 <span class="emx-status-dot" aria-hidden="true"></span>
                                 <span th:text="${employee.active ? 'Active' : 'Inactive'}">Active</span>
                             </span>
-                            <div class="emx-google-status">
-                                <span>Google</span>
-                                <strong th:text="${employee.googleSubject != null ? 'Linked' : 'Not Linked'}">Not Linked</strong>
-                            </div>
-                            <div class="emx-google-actions">
-                                <form th:if="${googleLinkEnabled and employee.active and employee.googleSubject == null}"
-                                      th:action="@{/employees/google-link/invite}" method="post">
-                                    <input type="hidden" name="employeeId" th:value="${employee.id}">
-                                    <input type="hidden" name="page" th:value="${currentPage}">
-                                    <input type="hidden" name="size" th:value="${pageSize}">
-                                    <input type="hidden" name="q" th:value="${searchQuery}">
-                                    <button type="submit" class="emx-btn emx-btn--ghost"
-                                            th:text="${employee.hasGoogleLinkInvitation() ? 'Replace invite' : 'Invite to link'}">Invite to link</button>
-                                </form>
-                                <form th:if="${employee.googleSubject != null or employee.hasGoogleLinkInvitation()}"
-                                      th:action="@{/employees/google-link/revoke}" method="post">
-                                    <input type="hidden" name="employeeId" th:value="${employee.id}">
-                                    <input type="hidden" name="page" th:value="${currentPage}">
-                                    <input type="hidden" name="size" th:value="${pageSize}">
-                                    <input type="hidden" name="q" th:value="${searchQuery}">
-                                    <button type="submit" class="emx-btn emx-btn--ghost"
-                                            th:text="${employee.googleSubject != null ? 'Unlink Google' : 'Cancel invite'}">Unlink Google</button>
-                                </form>
-                            </div>
                         </td>
-
+                        <td>
+                            <span th:if="${employee.googleSubject != null}" class="emx-google-linked">
+                                <span class="emx-status-dot" aria-hidden="true"></span>Google linked
+                            </span>
+                            <span th:unless="${employee.googleSubject != null}" class="emx-muted"
+                                  th:text="${employee.googleEmail != null ? 'Google approved' : 'Password only'}"></span>
+                            <small class="emx-muted emx-google-email" th:if="${employee.googleEmail != null}"
+                                   th:text="${employee.googleEmail}"></small>
+                        </td>
                         <td class="emx-col-action">
-                            <form th:if="${employee.active}" th:action="@{/employees/deactivate}" method="post" class="employee-status-form">
-                                <input type="hidden" name="employeeId" th:value="${employee.id}">
+                            <details class="emx-row-menu">
+                                <summary class="emx-icon-btn" th:aria-label="|Actions for ${employee.fullName}|">...</summary>
+                                <button type="button" data-employee-edit th:attr="data-id=${employee.id}">Edit</button>
+                                <button type="button" data-employee-edit data-focus-google th:attr="data-id=${employee.id}"
+                                        th:text="${employee.googleSubject != null or employee.googleEmail != null ? 'Change Google email' : 'Link Google'}"></button>
+                                <form th:if="${employee.googleSubject != null or employee.googleEmail != null}"
+                                      th:action="@{/employees/{id}/google/unlink(id=${employee.id})}" method="post"
+                                      data-confirm="Unlink Google for this employee?">
                                 <input type="hidden" name="page" th:value="${currentPage}">
                                 <input type="hidden" name="size" th:value="${pageSize}">
                                 <input type="hidden" name="q" th:value="${searchQuery}">
-                                <button type="submit" class="emx-icon-btn emx-icon-btn--danger"
-                                        th:aria-label="${'Deactivate ' + employee.fullName}" th:title="${'Deactivate ' + employee.fullName}">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18.4 6.6a9 9 0 1 1-12.8 0M12 2v10"/></svg>
-                                </button>
-                            </form>
-                            <form th:unless="${employee.active}" th:action="@{/employees/activate}" method="post" class="employee-status-form">
-                                <input type="hidden" name="employeeId" th:value="${employee.id}">
+                                    <button type="submit">Unlink Google</button>
+                                </form>
+                                <form th:action="${employee.active} ? @{/employees/deactivate} : @{/employees/activate}"
+                                      method="post" class="employee-status-form"
+                                      th:attr="data-confirm=${employee.active} ? 'Deactivate this employee?' : null">
+                                    <input type="hidden" name="employeeId" th:value="${employee.id}">
                                 <input type="hidden" name="page" th:value="${currentPage}">
                                 <input type="hidden" name="size" th:value="${pageSize}">
                                 <input type="hidden" name="q" th:value="${searchQuery}">
-                                <button type="submit" class="emx-icon-btn emx-icon-btn--good"
-                                        th:aria-label="${'Activate ' + employee.fullName}" th:title="${'Activate ' + employee.fullName}">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4 12 14l-3-3"/></svg>
-                                </button>
-                            </form>
+                                    <button type="submit" th:text="${employee.active ? 'Deactivate' : 'Activate'}"></button>
+                                </form>
+                            </details>
                         </td>
                     </tr>
 
                     <tr th:if="${#lists.isEmpty(employees)}">
-                        <td colspan="6" class="emx-empty">
+                        <td colspan="7" class="emx-empty">
                             <strong>No employees found</strong>
                             <span>Try a different search, or add a new employee.</span>
                         </td>
@@ -231,13 +222,13 @@
             <label class="emx-field" for="employee-full-name">
                 <span>Full name</span>
                 <input id="employee-full-name" type="text" name="fullName" maxlength="100"
-                       placeholder="e.g. Juan Dela Cruz" autocomplete="name" required>
+                       th:value="${draftName}" placeholder="e.g. Juan Dela Cruz" autocomplete="name" required>
             </label>
 
             <label class="emx-field" for="employee-username">
                 <span>Username</span>
                 <input id="employee-username" type="text" name="username" minlength="3" maxlength="50"
-                       pattern="[A-Za-z0-9._-]+" autocomplete="off" placeholder="e.g. juan.dela" required>
+                       th:value="${draftUsername}" pattern="[A-Za-z0-9._-]+" autocomplete="off" placeholder="e.g. juan.dela" required>
                 <small>Letters, numbers, dot, dash or underscore.</small>
             </label>
 
@@ -258,17 +249,27 @@
                 <span>Role</span>
                 <select id="employee-role" name="role" required>
                     <option value="">Select role</option>
-                    <option th:each="role : ${roles}" th:value="${role}" th:text="${role}"></option>
+                    <option th:each="role : ${roles}" th:value="${role}" th:text="${role}" th:selected="${role == draftRole}"></option>
                 </select>
+            </label>
+
+            <label class="emx-field emx-field--full" for="employee-google-email">
+                <span>Google email</span>
+                <input id="employee-google-email" type="email" name="googleEmail" maxlength="254"
+                       th:value="${createGoogleError != null ? draftGoogleEmail : null}"
+                       th:aria-invalid="${createGoogleError != null ? 'true' : null}"
+                       aria-describedby="create-google-help create-google-error">
+                <small id="create-google-help">This person can sign in with this Google account.</small>
+                <small id="create-google-error" class="emx-inline-error" th:text="${createGoogleError}"></small>
             </label>
 
             <label class="emx-field emx-field--full" for="employee-location">
                 <span>Assigned location <em class="emx-req" id="employee-location-req" hidden>required for this role</em></span>
                 <select id="employee-location" name="locationId">
                     <option value="">No assigned location</option>
-                    <option th:each="location : ${locations}" th:value="${location.id}"
+                    <option th:each="location : ${locations}" th:value="${location.id}" th:selected="${location.id == draftLocation}"
                             th:text="${location.name + ' (' + location.code + ')'}"></option>
-                    <option th:each="stall : ${independentStalls}" th:value="${-stall.id}" th:text="${stall.name + ' (Independent stall)'}" data-independent="true"></option>
+                    <option th:each="stall : ${independentStalls}" th:value="${-stall.id}" th:selected="${-stall.id == draftLocation}" th:text="${stall.name + ' (Independent stall)'}" data-independent="true"></option>
                 </select>
                 <small>Sender, Receiver and Cashier accounts must have a location.</small>
             </label>
@@ -281,12 +282,80 @@
     </form>
 </dialog>
 
+<dialog th:each="employee : ${employees}" class="panel emx-dialog"
+        th:id="|employee-edit-${employee.id}|" th:aria-labelledby="|employee-edit-title-${employee.id}|"
+        th:attr="data-edit-error=${editEmployeeId == employee.id ? 'true' : null}">
+    <form class="emx-form" th:action="@{/employees/{id}/edit(id=${employee.id})}" method="post">
+                                <input type="hidden" name="page" th:value="${currentPage}">
+                                <input type="hidden" name="size" th:value="${pageSize}">
+                                <input type="hidden" name="q" th:value="${searchQuery}">
+        <div class="emx-dialog-head">
+            <div>
+                <h3 th:id="|employee-edit-title-${employee.id}|">Edit employee</h3>
+                <p th:text="|@${employee.username}|"></p>
+            </div>
+            <button type="button" class="emx-x" data-edit-close aria-label="Close">&times;</button>
+        </div>
+        <div class="emx-grid">
+            <label class="emx-field emx-field--full">
+                <span>Full name</span>
+                <input type="text" name="fullName" maxlength="100" required
+                       th:value="${editEmployeeId == employee.id ? draftName : employee.fullName}">
+            </label>
+            <label class="emx-field emx-field--full">
+                <span>New password</span>
+                <input type="password" name="password" minlength="12" maxlength="72" autocomplete="new-password">
+                <small>Leave blank to keep the current password.</small>
+            </label>
+            <label class="emx-field emx-field--full">
+                <span>Google email</span>
+                <input type="email" name="googleEmail" maxlength="254"
+                       th:value="${editEmployeeId == employee.id ? draftGoogleEmail : employee.googleEmail}"
+                       th:aria-invalid="${editEmployeeId == employee.id ? 'true' : null}"
+                       th:aria-describedby="|edit-google-help-${employee.id} edit-google-error-${employee.id}|">
+                <small th:id="|edit-google-help-${employee.id}|">This person can sign in with this Google account.</small>
+                <small th:id="|edit-google-error-${employee.id}|" class="emx-inline-error"
+                       th:text="${editEmployeeId == employee.id ? editGoogleError : null}"></small>
+            </label>
+        </div>
+        <div class="emx-dialog-foot">
+            <button type="button" class="emx-btn emx-btn--ghost" data-edit-close>Cancel</button>
+            <button type="submit" class="emx-btn emx-btn--primary">Save changes</button>
+        </div>
+    </form>
+</dialog>
+
 <script>
 (function () {
     'use strict';
     const dialog = document.getElementById('employee-dialog');
     const form = document.getElementById('employee-create-form');
     if (!dialog || !form) return;
+
+    function openEdit(editDialog, focusGoogle) {
+        editDialog.showModal();
+        editDialog.querySelector(focusGoogle ? '[name="googleEmail"]' : '[name="fullName"]').focus();
+    }
+    document.querySelectorAll('[data-employee-edit]').forEach(button => {
+        button.addEventListener('click', () => {
+            button.closest('details').open = false;
+            openEdit(document.getElementById('employee-edit-' + button.dataset.id),
+                button.hasAttribute('data-focus-google'));
+        });
+    });
+    document.querySelectorAll('[data-edit-close]').forEach(button => {
+        button.addEventListener('click', () => button.closest('dialog').close());
+    });
+    document.querySelectorAll('form[data-confirm]').forEach(form => {
+        form.addEventListener('submit', event => {
+            if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+        });
+    });
+    document.querySelector('[data-dismiss-notice]')?.addEventListener('click', event => {
+        event.currentTarget.closest('.emx-notice').remove();
+    });
+    const editError = document.querySelector('[data-edit-error]');
+    if (editError) openEdit(editError, true);
 
     const password = document.getElementById('employee-password');
     const toggle = form.querySelector('.emx-eye');
@@ -351,7 +420,10 @@
     updateLocationRequirement();
 
     // Old links like /employees#employee-create-title still open the form
-    if (window.location.hash === '#employee-create-title') openDialog();
+    if (form.querySelector('[aria-invalid="true"]')) {
+        openDialog();
+        document.getElementById('employee-google-email').focus();
+    } else if (window.location.hash === '#employee-create-title') openDialog();
 })();
 </script>
 

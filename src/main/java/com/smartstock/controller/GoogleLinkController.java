@@ -10,13 +10,11 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.IOException;
 
 @Controller
-@RequestMapping("/google-link")
 public class GoogleLinkController {
 
     private final GoogleLinkOAuth googleOAuth;
@@ -27,7 +25,7 @@ public class GoogleLinkController {
         this.employees = employees;
     }
 
-    @GetMapping
+    @GetMapping("/google-link")
     public String invitation(HttpServletRequest request, HttpServletResponse response,
                              Authentication authentication, Model model) {
         response.setHeader("Referrer-Policy", "no-referrer");
@@ -39,7 +37,39 @@ public class GoogleLinkController {
         return "google-link";
     }
 
-    @PostMapping
+    @GetMapping("/account")
+    public String account(Authentication authentication, Model model) {
+        if (authentication.getPrincipal() instanceof EmployeePrincipal principal) {
+            var employee = employees.findById(principal.getEmployeeId());
+            model.addAttribute("googleEmail", employee.getGoogleEmail());
+            model.addAttribute("googleLinked", employee.getGoogleSubject() != null);
+            model.addAttribute("passwordSet", employee.getPasswordHash() != null && !employee.getPasswordHash().isBlank());
+            model.addAttribute("canLink", googleOAuth.isEnabled() && employee.getGoogleSubject() == null
+                    && GoogleLinkOAuth.passwordEmployee(authentication) != null);
+        } else {
+            model.addAttribute("passwordSet", true);
+        }
+        return "account";
+    }
+
+    @PostMapping("/account/google/link")
+    public void beginAccountLink(Authentication authentication, HttpServletRequest request,
+                                 HttpServletResponse response) throws IOException {
+        var principal = GoogleLinkOAuth.passwordEmployee(authentication);
+        if (principal == null) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        try {
+            var employee = employees.findById(principal.getEmployeeId());
+            if (employee.getGoogleSubject() != null) throw new IllegalArgumentException("Already linked.");
+            googleOAuth.startAccountLink(request, response, principal, employee.getGoogleLinkVersion());
+        } catch (IllegalArgumentException failure) {
+            response.sendRedirect(request.getContextPath() + "/account?googleError");
+        }
+    }
+
+    @PostMapping("/google-link")
     public void begin(@RequestParam String invitationCode, Authentication authentication,
                       HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setHeader("Referrer-Policy", "no-referrer");

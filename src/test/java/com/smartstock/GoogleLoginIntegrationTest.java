@@ -76,7 +76,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class GoogleLoginIntegrationTest {
 
     private static final String CLIENT_ID = "smartstock-test";
-    private static final String DENIED_MESSAGE = "authorized to sign in. Use an approved Google account";
+    private static final String DENIED_MESSAGE = "This Google account isn't registered. Ask your admin to add it.";
     private static final String ERROR_MESSAGE = "be completed. Try again or sign in with your username";
     private static final AtomicReference<String> TOKEN = new AtomicReference<>();
     private static HttpServer provider;
@@ -155,6 +155,90 @@ class GoogleLoginIntegrationTest {
         createEmployee("google_unverified", EmployeeRole.CASHIER, "unverified-sub", true);
         expectFailurePage(completeLogin(startLogin(), "unverified-sub", false),
                 "/login?googleDenied", DENIED_MESSAGE, ERROR_MESSAGE);
+    }
+
+    @Test
+    void verifiedApprovedEmailLinksOnceAndThenUsesSubject() throws Exception {
+        long id = createEmployee("approved_google", EmployeeRole.MANAGER, null, true);
+        googleLinks.approveEmail(id, "  APPROVED-SUB@example.test  ", "admin");
+
+        completeLogin(startLogin(), "approved-sub", true)
+                .andExpect(authenticated().withUsername("approved_google").withRoles("MANAGER"));
+        var linked = employees.findById(id).orElseThrow();
+        assertThat(linked.getGoogleEmail()).isEqualTo("approved-sub@example.test");
+        assertThat(linked.getGoogleSubject()).isEqualTo("approved-sub");
+        assertThat(linked.getGoogleLinkedAt()).isNotNull();
+
+        completeLogin(startLogin(), "approved-sub", true, "different@example.test")
+                .andExpect(authenticated().withUsername("approved_google"));
+        expectFailurePage(completeLogin(startLogin(), "another-sub", true, linked.getGoogleEmail()),
+                "/login?googleDenied", DENIED_MESSAGE, ERROR_MESSAGE);
+    }
+
+    @Test
+    void unverifiedAndInactiveApprovalsCannotClaimSubject() throws Exception {
+        long unverified = createEmployee("approved_unverified", EmployeeRole.MANAGER, null, true);
+        long inactive = createEmployee("approved_inactive", EmployeeRole.MANAGER, null, false);
+        googleLinks.approveEmail(unverified, "unverified-approval@example.test", "admin");
+        googleLinks.approveEmail(inactive, "inactive-approval@example.test", "admin");
+
+        expectFailurePage(completeLogin(startLogin(), "unverified-approval", false),
+                "/login?googleDenied", DENIED_MESSAGE, ERROR_MESSAGE);
+        expectFailurePage(completeLogin(startLogin(), "inactive-approval", true),
+                "/login?googleDenied", DENIED_MESSAGE, ERROR_MESSAGE);
+        assertThat(employees.findById(unverified).orElseThrow().getGoogleSubject()).isNull();
+        assertThat(employees.findById(inactive).orElseThrow().getGoogleSubject()).isNull();
+    }
+
+    @Test
+    void unlinkRequiresPasswordAndAdminCsrf() throws Exception {
+        long id = createEmployee("google_only", EmployeeRole.MANAGER, "google-only-sub", true);
+        jdbc.update("UPDATE employee SET password_hash = '', google_email = ? WHERE id = ?",
+                "google-only-sub@example.test", id);
+        var admin = signIn("admin", System.getenv("SMARTSTOCK_ADMIN_PASSWORD"));
+        String url = "/employees/" + id + "/google/unlink";
+        mvc.perform(post(url).session(admin)).andExpect(status().isForbidden());
+        mvc.perform(post(url).session(admin).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("error", "Set a password first."));
+        assertThat(employees.findById(id).orElseThrow().getGoogleSubject()).isEqualTo("google-only-sub");
+    }
+
+    @Test
+    void duplicateGoogleEmailIsInlineAndRollsBackCreate() throws Exception {
+        long id = createEmployee("email_owner", EmployeeRole.MANAGER, null, true);
+        googleLinks.approveEmail(id, "duplicate@example.test", "admin");
+        var admin = signIn("admin", System.getenv("SMARTSTOCK_ADMIN_PASSWORD"));
+        var result = mvc.perform(post("/employees/create").session(admin).with(csrf())
+                        .param("fullName", "Duplicate User").param("username", "duplicate_user")
+                        .param("password", "employee-test-password").param("role", "MANAGER")
+                        .param("googleEmail", "DUPLICATE@example.test"))
+                .andExpect(redirectedUrl("/employees"))
+                .andExpect(flash().attribute("createGoogleError", "Google email is already in use."))
+                .andReturn();
+        mvc.perform(get("/employees").session(admin).flashAttrs(result.getFlashMap()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Google email is already in use.")));
+        assertThat(employees.findByUsername("duplicate_user")).isEmpty();
+    }
+
+    @Test
+    void employeeCanLinkFromAccountWithoutReplacingPasswordSession() throws Exception {
+        long id = createEmployee("self_link", EmployeeRole.MANAGER, null, true);
+        var session = signIn("self_link", "employee-test-password");
+        mvc.perform(get("/account").session(session))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Link Google")));
+        mvc.perform(post("/account/google/link").session(session)).andExpect(status().isForbidden());
+        var result = mvc.perform(post("/account/google/link").session(session).with(csrf()))
+                .andExpect(status().isFound()).andReturn();
+        var parameters = UriComponentsBuilder.fromUriString(result.getResponse().getRedirectedUrl())
+                .build().getQueryParams();
+        completeLink(loginRequest(result, parameters), "self-link-sub", claims -> {})
+                .andExpect(redirectedUrl("/account"));
+        mvc.perform(get("/account").session(session))
+                .andExpect(authenticated().withUsername("self_link").withRoles("MANAGER"))
+                .andExpect(content().string(containsString("Google linked")));
+        assertThat(employees.findById(id).orElseThrow().getGoogleEmail()).isEqualTo("self-link-sub@example.test");
     }
 
     @Test
@@ -250,8 +334,8 @@ class GoogleLoginIntegrationTest {
         var admin = signIn("admin", System.getenv("SMARTSTOCK_ADMIN_PASSWORD"));
         var employee = signIn("link_cashier", "employee-test-password");
         mvc.perform(get("/employees").session(admin).param("q", "link_cashier"))
-                .andExpect(content().string(containsString("Not Linked")))
-                .andExpect(content().string(containsString("Invite to link")));
+                .andExpect(content().string(containsString("Password only")))
+                .andExpect(content().string(containsString("Link Google")));
 
         String code = invite(admin, employeeId);
         assertThat(jdbc.queryForObject("SELECT google_invite_hash FROM employee WHERE id = ?", String.class, employeeId))
@@ -459,7 +543,11 @@ class GoogleLoginIntegrationTest {
 
     private ResultActions completeLogin(
             LoginRequest login, String subject, boolean verified) throws Exception {
-        setToken(login, subject, verified, claims -> {});
+        return completeLogin(login, subject, verified, subject + "@example.test");
+    }
+
+    private ResultActions completeLogin(LoginRequest login, String subject, boolean verified, String email) throws Exception {
+        setToken(login, subject, verified, claims -> claims.claim("email", email));
         return mvc.perform(get("/login/oauth2/code/google").session(login.session())
                 .param("state", login.state()).param("code", "test-code"));
     }
@@ -474,7 +562,7 @@ class GoogleLoginIntegrationTest {
                 .issueTime(Date.from(now))
                 .expirationTime(Date.from(now.plusSeconds(120)))
                 .claim("nonce", login.nonce())
-                .claim("email", "test@example.test")
+                .claim("email", subject + "@example.test")
                 .claim("email_verified", verified);
         alter.accept(claims);
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
@@ -522,3 +610,4 @@ class GoogleLoginIntegrationTest {
         }
     }
 }
+

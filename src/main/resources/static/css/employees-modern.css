@@ -511,3 +511,62 @@ dialog.emx-dialog .emx-field > label {
     padding: 0 !important;
 }
 dialog.emx-dialog .emx-field > label > span { display: block; margin: 0; padding: 0; }
+
+main.emx-page #employee-list {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+}
+
+main.emx-page #employee-list .emx-card-head,
+main.emx-page #employee-list th:first-child,
+main.emx-page #employee-list td:first-child {
+    padding-left: 0;
+}
+
+main.emx-page .emx-muted { color: var(--muted, #64748b); }
+main.emx-page .emx-google-email { display: block; font-size: 13px; overflow-wrap: anywhere; }
+main.emx-page .emx-google-linked .emx-status-dot {
+    display: inline-block;
+    margin-right: 6px;
+    background: var(--good, #15803d);
+}
+
+main.emx-page .emx-row-menu summary { margin-left: auto; list-style: none; }
+main.emx-page .emx-row-menu summary::-webkit-details-marker { display: none; }
+main.emx-page .emx-row-menu button,
+main.emx-page td.emx-col-action .emx-row-menu form {
+    display: block;
+    width: 100%;
+}
+
+main.emx-page .emx-row-menu button {
+    padding: 6px 0;
+    text-align: right;
+    white-space: nowrap;
+    color: inherit;
+    font: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+main.emx-page .emx-row-menu button:hover { text-decoration: underline; }
+main.emx-page .emx-notice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: fit-content;
+    padding: 4px 10px;
+    font-size: 13px;
+}
+main.emx-page .emx-notice .emx-x { padding: 0 4px; color: inherit; background: none; border: 0; cursor: pointer; }
+
+dialog.emx-dialog .emx-field input[name="googleEmail"] {
+    height: 44px;
+    border-radius: 10px;
+}
+dialog.emx-dialog .emx-field input[name="googleEmail"] ~ small { font-size: 13px; }
+dialog.emx-dialog .emx-field .emx-inline-error { color: var(--bad, #b42318); opacity: 1; }
+dialog.emx-dialog .emx-field .emx-inline-error:empty { display: none; }

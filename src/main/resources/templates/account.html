@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SmartStock | Account</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header th:replace="~{fragments/navigation :: siteHeader}"></header>
+<main>
+    <div class="topbar">
+        <h2 class="page-title">Account</h2>
+    </div>
+    <section class="panel">
+        <h3>Sign-in methods</h3>
+        <p class="error-msg" role="alert" th:if="${param.googleError != null}">
+            Google linking failed. Choose a verified Google account that is available to link.
+        </p>
+        <p th:text="${passwordSet ? 'Password set' : 'No password set'}"></p>
+        <p th:text="${googleLinked == true ? 'Google linked' : (googleEmail != null ? 'Google approved' : 'Google not linked')}"></p>
+        <p th:if="${googleEmail != null}" th:text="${googleEmail}"></p>
+        <form th:if="${canLink}" th:action="@{/account/google/link}" method="post">
+            <button class="btn btn-primary" type="submit">Link Google</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

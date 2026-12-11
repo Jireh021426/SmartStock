@@ -43,6 +43,7 @@ public class GoogleLinkOAuth implements AuthorizationRequestRepository<OAuth2Aut
     private static final String CALLBACK = "/google-link/oauth2/code/google";
     private static final String AUTHORIZATION = GoogleLinkOAuth.class.getName() + ".authorization";
     private static final String INVITATION = GoogleLinkOAuth.class.getName() + ".invitation";
+    private static final String LINK_VERSION = GoogleLinkOAuth.class.getName() + ".linkVersion";
     private static final String EMPLOYEE_ID = GoogleLinkOAuth.class.getName() + ".employeeId";
 
     private final ClientRegistrationRepository registrations;
@@ -95,10 +96,19 @@ public class GoogleLinkOAuth implements AuthorizationRequestRepository<OAuth2Aut
 
     public void start(HttpServletRequest request, HttpServletResponse response,
                       EmployeePrincipal employee, String invitationCode) throws IOException {
+        start(request, response, employee, links.prepare(employee, invitationCode), null);
+    }
+
+    public void startAccountLink(HttpServletRequest request, HttpServletResponse response,
+                                 EmployeePrincipal employee, long linkVersion) throws IOException {
+        start(request, response, employee, null, linkVersion);
+    }
+
+    private void start(HttpServletRequest request, HttpServletResponse response,
+                       EmployeePrincipal employee, String hash, Long linkVersion) throws IOException {
         if (!isEnabled()) {
             throw new IllegalArgumentException("Google linking is unavailable.");
         }
-        String hash = links.prepare(employee, invitationCode);
         var resolver = new DefaultOAuth2AuthorizationRequestResolver(registrations, "/oauth2/authorization");
         resolver.setAuthorizationRequestCustomizer(builder -> {
             OAuth2AuthorizationRequestCustomizers.withPkce().accept(builder);
@@ -107,7 +117,8 @@ public class GoogleLinkOAuth implements AuthorizationRequestRepository<OAuth2Aut
         // Redirect using the framework's OIDC state and nonce, with the invitation binding kept server-side.
         var authorization = OAuth2AuthorizationRequest.from(resolver.resolve(request, "google"))
                 .attributes(attributes -> {
-                    attributes.put(INVITATION, hash);
+                    if (linkVersion == null) attributes.put(INVITATION, hash);
+                    else attributes.put(LINK_VERSION, linkVersion);
                     attributes.put(EMPLOYEE_ID, employee.getEmployeeId());
                 }).build();
         saveAuthorizationRequest(authorization, request, response);
@@ -133,19 +144,27 @@ public class GoogleLinkOAuth implements AuthorizationRequestRepository<OAuth2Aut
             fail(request, response);
             return;
         }
+        Long linkVersion = authorization.getAttribute(LINK_VERSION);
         try {
-            links.complete(employee, authorization.getAttribute(INVITATION), google.getIdToken().getSubject(),
-                    google.getIdToken().getEmail());
+            String subject = google.getIdToken().getSubject();
+            String email = google.getIdToken().getEmail();
+            if (linkVersion == null) {
+                links.complete(employee, authorization.getAttribute(INVITATION), subject, email);
+            } else {
+                links.linkOwnAccount(employee, linkVersion, subject, email);
+            }
         } catch (IllegalArgumentException | DuplicateKeyException failure) {
             fail(request, response);
             return;
         }
-        redirects.sendRedirect(request, response, "/google-link");
+        redirects.sendRedirect(request, response, linkVersion == null ? "/google-link" : "/account");
     }
 
     private void fail(HttpServletRequest request, HttpServletResponse response) throws IOException {
         LOGGER.warn("Google account linking failed");
-        redirects.sendRedirect(request, response, "/google-link?error");
+        var authorization = (OAuth2AuthorizationRequest) request.getAttribute(AUTHORIZATION);
+        boolean accountLink = authorization != null && authorization.getAttribute(LINK_VERSION) != null;
+        redirects.sendRedirect(request, response, accountLink ? "/account?googleError" : "/google-link?error");
     }
 
     @Override
