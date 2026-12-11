@@ -13,6 +13,7 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
+<link rel="stylesheet" th:href="@{/css/batch-reference.css(v=1)}">
 <main class="batch-delivery-page" th:classappend="${stockIn ? 'stock-in' : 'stock-out'}">
     <div class="batch-heading">
         <h1 th:text="${stockIn ? 'Batch Supplier Delivery' : 'Batch Stock Out'}">Stock Movement</h1>
@@ -30,6 +31,8 @@
         <p class="batch-error" role="alert" th:if="${error}" th:text="${error}"></p>
         <p class="batch-error" role="alert" th:if="${#fields.hasErrors('lines')}" th:errors="*{lines}"></p>
         <p class="batch-error" role="alert" th:errors="*{type}"></p>
+        <div class="batch-workspace">
+          <div class="batch-entry">
         <section class="panel batch-info" aria-label="Movement details">
             <label th:if="${stockIn}">
                 Supplier
@@ -61,7 +64,6 @@
             </label>
         </section>
 
-        <div class="batch-workspace">
             <section class="panel batch-products" aria-labelledby="batchProductsTitle">
                 <div class="batch-card-heading">
                     <h2 id="batchProductsTitle">Products</h2>
@@ -131,6 +133,7 @@
                 </div>
             </section>
 
+          </div>
             <section class="panel batch-summary" aria-labelledby="batchSummaryTitle">
                 <h2 id="batchSummaryTitle" th:text="${stockIn ? 'Delivery Summary' : 'Stock Out Summary'}">Movement Summary</h2>
                 <dl class="batch-totals" aria-live="polite">
@@ -142,9 +145,9 @@
                     </div>
                 </dl>
                 <div class="batch-actions">
-                    <a class="btn btn-ghost" th:href="@{/inventory}">Cancel</a>
                     <button class="btn btn-primary" type="submit"
                             th:text="${stockIn ? 'Save Entire Delivery' : 'Save Stock Out'}">Save</button>
+                    <a class="btn btn-ghost" th:href="@{/inventory}">Cancel</a>
                 </div>
             </section>
         </div>

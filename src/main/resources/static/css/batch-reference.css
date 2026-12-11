@@ -1,0 +1,24 @@
+@media screen {
+body > main.batch-delivery-page .batch-heading {margin-bottom:24px;}
+body > main.batch-delivery-page .batch-workspace {display:grid;grid-template-columns:minmax(0, 2.6fr) minmax(240px,1fr);gap:24px;align-items:start;}
+body > main.batch-delivery-page .batch-entry {min-width:0;display:grid;gap:24px;}
+body > main.batch-delivery-page .batch-info {margin:0;padding:24px;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}
+body > main.batch-delivery-page .batch-modes {background:#edf1f5!important;border:0!important;padding:4px;}
+body > main.batch-delivery-page .batch-modes a {min-height:44px;display:flex;align-items:center;justify-content:center;color:#5b6577;}
+body > main.batch-delivery-page .batch-modes a[aria-current] {background:#fff!important;color:#1746a2!important;}
+body > main.batch-delivery-page .batch-products {padding:16px!important;}
+body > main.batch-delivery-page .batch-card-heading {padding:0 0 16px;border-bottom:0;}
+body > main.batch-delivery-page .batch-table-scroll {max-height:none;overflow-x:auto;}
+body > main.batch-delivery-page .batch-products :is(th,td) {padding:10px 5px!important;}
+body > main.batch-delivery-page .batch-products th {background:#fff!important;font-size:12px;letter-spacing:0;}
+body > main.batch-delivery-page .batch-products :is(input,select) {width:100%;min-width:0;padding-inline:8px;}
+body > main.batch-delivery-page .batch-summary {padding:24px!important;top:96px;}
+body > main.batch-delivery-page .batch-totals {gap:16px;margin:24px 0;}
+body > main.batch-delivery-page .batch-total-cost {background:#eef6f8!important;padding:20px;border-radius:12px;}
+body > main.batch-delivery-page #deliveryCost {color:#0b7285!important;font-size:32px;}
+body > main.batch-delivery-page .batch-actions {display:flex;flex-direction:column;position:static;padding:0;border:0;gap:12px;}
+body > main.batch-delivery-page .batch-actions .btn {width:100%;min-height:46px;}
+@media(min-width:1600px){body > main.batch-delivery-page.stock-in .batch-info {grid-template-columns:repeat(4,minmax(0,1fr));}}
+@media(max-width:1250px){body > main.batch-delivery-page .batch-workspace {grid-template-columns:minmax(0,1fr);}body > main.batch-delivery-page .batch-summary {position:static;}}
+@media(max-width:600px){body > main.batch-delivery-page .batch-info {grid-template-columns:minmax(0,1fr);padding:16px;}body > main.batch-delivery-page .batch-products :is(th,td) {padding:0!important;}body > main.batch-delivery-page .batch-modes {width:100%;}body > main.batch-delivery-page .batch-modes a {flex:1;}body > main.batch-delivery-page .batch-products {padding:12px!important;}}
+}
