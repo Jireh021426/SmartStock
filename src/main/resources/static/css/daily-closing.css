@@ -199,3 +199,36 @@
  .daily-closing-page .dc-form-grid { gap: 16px; }
  .daily-closing-page .dc-date-form input { min-width: 0; }
 }
+
+
+/* Unified reference: only these two routes; existing shared drawer retained. */
+:root[data-theme="light"] body:is(.hr-body,.daily-closing-screen):has(> .ss-shell) { --ss-side:248px; --ss-bar:72px; background:#f4f7fa; color:#0f1b33; font-family:Inter,system-ui,sans-serif; }
+:root[data-theme="light"] body:is(.hr-body,.daily-closing-screen) > header.ss-shell .smart-topbar { background:white; border-bottom:1px solid #e3e9f0; z-index:100; }
+:root[data-theme="light"] body:is(.hr-body,.daily-closing-screen) .ss-wordmark { color:#0f1b33; font-size:26px; font-weight:800; }
+:root[data-theme="light"] body:is(.hr-body,.daily-closing-screen) .ss-wordmark span { color:#0b7285; background:none; }
+:root[data-theme="light"] body:is(.hr-body,.daily-closing-screen) .ss-sidebar { background:white; border-right:1px solid #e3e9f0; }
+@media screen and (min-width:1100px) {
+ :root[data-theme="light"] body:is(.hr-body,.daily-closing-screen) > header.ss-shell .smart-topbar { left:var(--ss-side); }
+ body:is(.hr-body,.daily-closing-screen) .ss-topbar-wordmark { display:none; }
+ body:is(.hr-body,.daily-closing-screen) > .ss-shell .ss-sidebar { top:0; }
+ body:is(.hr-body,.daily-closing-screen) .ss-sidebar-heading { display:flex; }
+}
+@media screen and (max-width:1099px) { :root[data-theme="light"] body:is(.hr-body,.daily-closing-screen):has(> .ss-shell) { --ss-bar:64px; } }
+
+:root[data-theme="light"] body.daily-closing-screen > main.daily-closing-page { max-width:1600px; padding:32px 40px; --dc-txt:#0f1b33; --dc-line:#e3e9f0; --dc-accent:#1746a2; --dc-soft:#fafcfe; --dc-kpi-bg:white; }
+:root[data-theme="light"] body.daily-closing-screen > main .dc-title-group .page-title { font-size:36px; font-weight:800; letter-spacing:-1px; color:#0f1b33; }
+:root[data-theme="light"] body.daily-closing-screen > main .dc-panel { border-radius:16px; box-shadow:none; border-color:#e3e9f0; }
+:root[data-theme="light"] body.daily-closing-screen > main .dc-panel-head { background:white; }
+:root[data-theme="light"] body.daily-closing-screen > main .dc-panel-head h3 { font-size:20px; text-transform:none; letter-spacing:0; color:#0f1b33; }
+:root[data-theme="light"] body.daily-closing-screen > main .dc-kpi { background:white; border-radius:16px; padding:20px; min-height:120px; }
+:root[data-theme="light"] body.daily-closing-screen > main .dc-kpi h2 { font-size:30px; font-weight:800; color:#0f1b33; }
+.daily-closing-page .dc-kpi small { font-size:13px; }
+.daily-closing-page .dc-kpi-icon { display:grid; place-items:center; width:32px; height:32px; border-radius:8px; background:#eef6f8; color:#0b7285; }
+.daily-closing-page .dc-kpi-icon svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; }
+.daily-closing-page .dc-kpi:nth-child(2) .dc-kpi-icon { background:#e6f4ea; color:#137333; }
+.daily-closing-page .dc-kpi:nth-child(3) .dc-kpi-icon { background:#fce8e6; color:#c5221f; }
+.daily-closing-page .dc-kpi:nth-child(4) .dc-kpi-icon { background:#f3e8fd; color:#7b1fa2; }
+:root[data-theme="light"] body.daily-closing-screen > main .btn-primary { background:#1746a2; border-color:#1746a2; border-radius:10px; min-height:46px; }
+:root[data-theme="light"] body.daily-closing-screen > main :is(.dc-form,.dc-date-form) :is(input:not([type="hidden"]),select,textarea) { border-color:#cfd8e3; border-radius:10px; }
+:root[data-theme="light"] body.daily-closing-screen > main .dc-panel-body > p.dc-muted { border:2px dashed #cfd8e3; border-radius:16px; background:#fafcfe; }
+@media(max-width:768px) { :root[data-theme="light"] body.daily-closing-screen > main.daily-closing-page { padding:24px 16px; } :root[data-theme="light"] body.daily-closing-screen > main .dc-title-group .page-title { font-size:28px; } .daily-closing-page .dc-form-grid { grid-template-columns:1fr!important; } .daily-closing-page .dc-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:10px; } :root[data-theme="light"] body.daily-closing-screen > main .dc-kpi { padding:12px; } :root[data-theme="light"] body.daily-closing-screen > main .dc-kpi h2 { font-size:22px; } }

@@ -6,7 +6,7 @@
     <title>SmartStock | Daily Closing &amp; Sales Reconciliation</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/forms.css}">
-    <link rel="stylesheet" th:href="@{/css/daily-closing.css(v='20261211-reference-1')}">
+    <link rel="stylesheet" th:href="@{/css/daily-closing.css(v=2026121107)}">
 </head>
 <body class="daily-closing-screen">
 
@@ -17,7 +17,7 @@
     <!-- TOPBAR -->
     <div class="dc-topbar">
         <div class="dc-title-group">
-            <h2 class="page-title">Daily Closing Stock</h2>
+            <h1 class="page-title">Daily Closing Stock</h1>
             <p class="page-sub">Physical leftovers, recorded sales and discrepancies for company-operated stalls.</p>
         </div>
 
@@ -41,18 +41,22 @@
             <!-- Stats Grid -->
             <div class="dc-stats-grid">
                 <div class="dc-kpi">
+                    <span class="dc-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h18M12 3v18M5 6l-3 9h6L5 6m14 0-3 9h6l-3-9M8 21h8"/></svg></span>
                     <small>Cashier-recorded sold weight</small>
                     <h2 th:text="${report.recordedKg} + ' kg'">0 kg</h2>
                 </div>
                 <div class="dc-kpi">
+                    <span class="dc-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 4h5a4 4 0 0 1 0 8H7M4 8h12M4 11h12"/></svg></span>
                     <small>Recorded sales revenue</small>
                     <h2 th:text="'₱' + ${report.recordedRevenue}">₱0</h2>
                 </div>
                 <div class="dc-kpi">
+                    <span class="dc-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3zm0 6v5m0 3v1"/></svg></span>
                     <small>Possible unrecorded / shortages</small>
                     <h2 th:text="${report.potentialUnrecordedKg} + ' kg'">0 kg</h2>
                 </div>
                 <div class="dc-kpi">
+                    <span class="dc-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 18l6-6 4 4 8-9m-6 0h6v6"/></svg></span>
                     <small>Possible additional sales value</small>
                     <h2 th:text="'₱' + ${report.potentialRevenue}">₱0</h2>
                 </div>
