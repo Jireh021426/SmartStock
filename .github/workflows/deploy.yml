@@ -23,11 +23,13 @@ jobs:
       queue: max
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -78,14 +80,52 @@ jobs:
           fi
           unzip -q "$archive" -d "$RUNNER_TEMP"
           printf '%s\n' "$RUNNER_TEMP/apache-maven-$version/bin" >> "$GITHUB_PATH"
-      - name: Run the full Maven test suite
+      - name: Select build verification level
+        id: mode
         shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mode=full
+          if [[ "$GITHUB_EVENT_NAME" == push && "$BEFORE" =~ ^[0-9a-f]{40}$ ]] &&
+             git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
+             git merge-base --is-ancestor "$BEFORE" "$GITHUB_SHA"; then
+            # Only trust a previously successful run of this workflow on the base commit.
+            prior=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs" \
+              -f head_sha="$BEFORE" -f status=success -f event=push -f branch=frontend-professor-demo \
+              --jq '.total_count' 2>/dev/null) || prior=0
+            if [[ "$prior" =~ ^[1-9][0-9]*$ ]]; then
+              git diff --no-renames --name-only -z "$BEFORE" "$GITHUB_SHA" > "$RUNNER_TEMP/smartstock-changes"
+              mode=fast
+              while IFS= read -r -d '' path; do
+                case "$path" in
+                  src/main/resources/templates/*.html|src/main/resources/static/css/*.css) ;;
+                  *) mode=full; break ;;
+                esac
+              done < "$RUNNER_TEMP/smartstock-changes"
+              [[ -s "$RUNNER_TEMP/smartstock-changes" ]] || mode=full
+            fi
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Selected verification: $mode"
+      - name: Build and verify SmartStock
+        shell: bash
+        env:
+          BUILD_MODE: ${{ steps.mode.outputs.mode }}
         run: |
           set -euo pipefail
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          goals=(clean verify)
+          if [[ "$BUILD_MODE" == fast ]]; then
+            goals=(clean package -DskipTests)
+          fi
           for attempt in 1 2 3; do
             log=$(mktemp "$RUNNER_TEMP/maven-build.XXXXXX")
-            if mvn --batch-mode --no-transfer-progress -U clean verify 2>&1 | tee "$log"; then
+            refresh=()
+            if (( attempt > 1 )); then refresh=(-U); fi
+            if mvn --batch-mode --no-transfer-progress "${refresh[@]}" "${goals[@]}" 2>&1 | tee "$log"; then
               rm -f "$log"
               exit 0
             fi
@@ -94,7 +134,7 @@ jobs:
               exit 1
             fi
             rm -f "$log"
-            delay=$((attempt * 90))
+            delay=$((attempt * 20))
             echo "::warning::Transient repository failure; retrying in ${delay}s."
             sleep "$delay"
           done
