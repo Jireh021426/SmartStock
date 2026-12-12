@@ -54,6 +54,28 @@ class ErpControlIntegrationTest {
     @Autowired SupplierPayableService payableService;
 
     @Test
+    void onlyExplicitlyAuthorizedAuditorsCanReviewRemittances() throws Exception {
+        var auditor = employee(EmployeeRole.AUDITOR, null);
+        var principal = user(auditor.getUsername()).roles("AUDITOR");
+        mvc.perform(get("/remittances").with(principal)).andExpect(status().isForbidden());
+        var stall = location();
+        var cashier = employee(EmployeeRole.CASHIER, stall);
+        remittances.saveAndFlush(new Remittance(cashier, stall, LocalDate.now(LocationBalanceHistory.MANILA),
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
+        mvc.perform(get("/notifications").with(principal)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Remittance awaits verification."))));
+        var grant = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/employees/remittance-review")
+                .with(user("admin").roles("ADMIN"))
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                .param("employeeId", auditor.getId().toString()).param("allowed", "true");
+        mvc.perform(grant).andExpect(status().is3xxRedirection());
+        assertTrue(employees.findById(auditor.getId()).orElseThrow().isRemittanceReviewer());
+        mvc.perform(get("/remittances").with(principal)).andExpect(status().isOk());
+        mvc.perform(get("/notifications").with(principal)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Remittance awaits verification.")));
+    }
+
+    @Test
     void releasedReserveOnlyReturnsUnspentFunds() {
         var stall = location();
         var cashier = employee(EmployeeRole.CASHIER, stall);

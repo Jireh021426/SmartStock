@@ -27,6 +27,9 @@ public class NotificationController {
 
     private boolean canReadArchive(Authentication auth, String key) {
         if (!exceptions.canInvestigate(auth)) return false;
+        if (key.startsWith("remittance-")) {
+            return exceptions.canSeeRemittanceOperations(auth);
+        }
         if (key.startsWith("security:")) {
             return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
         }

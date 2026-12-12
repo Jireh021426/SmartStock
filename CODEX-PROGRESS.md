@@ -1,91 +1,76 @@
-﻿# SmartStock ERP checkpoint
+# SmartStock ERP upgrade progress
 
-Paused at the user's request on 2026-12-12. Work is saved in the existing workspace on `frontend-professor-demo`. The Phase 1 comparison point is `26a7041`. The branch tip at checkpoint creation was `48c655d`, with additional working-tree changes and the layout runner listed below. Preserve both the branch commits and the working tree when resuming. No production migration, deployment, or service restart was performed by this session.
+Phase 1 baseline `26a7041` on `frontend-professor-demo`. The work extends the existing SmartStock application. This session did not push a release, change the DCISM database, or restart production services.
 
-## Completed implementations
+## Feature checklist
 
-- [x] Supplier payables from explicitly marked credit delivery batches, with supplier payment terms, due dates, invoice and delivery references, duplicate payable protection, and atomic stock receipt and payable creation.
-- [x] Documented opening payables, partial and full settlements, duplicate payment-reference protection per payable, monthly balances, overdue days, CSV statements, print styles, and side-by-side purchase price history.
-- [x] Finance workspace with period sales, collections, COGS, profit and expenses, current receivables and payables, remittance discrepancies, and bank-deposit and supplier-reserve history. Allocations lock the source remittance and enforce the verified channel balance.
-- [x] Lot ledger integrated with supplier deliveries, sales, independent-stall dispatches, transfers, returns, and transfer discrepancies. Tracked stock keeps acquisition costs and dates. Opening inventory requires supporting evidence. Historical cost records remain intact.
-- [x] Dedicated inventory adjustments with cause, evidence, optional lot and prior approved audit, independent review, stale-stock checks, and financial impact. Audit-linked requests classify a posted variance without deducting it again.
-- [x] Phase 1 audit extensions for grouped submissions, retries, batch and individual review, balance versions, and estimated and posted shortage impacts.
-- [x] Product/location/day stock write guard after closing approval, with manager or administrator reopening and retained actor, time, and reason.
-- [x] Role-filtered notification center with unread counts, investigation notes, filters, pagination, and resolution history for active exceptions. Dashboard forecast now withholds sparse product forecasts and labels demand coverage separately from expiration.
+- [x] Supplier payable creation from explicitly marked credit deliveries, supplier terms, invoice and delivery references, documented opening obligations, monthly statements, aging, purchase history, settlements, CSV export, and print styles.
+- [x] Financial period reporting, receivables and payables, remittance discrepancies, verified funding, deposits, reserves, and reserve-funded supplier settlements. Source locking and reference constraints protect against double allocation. Cash availability reports verified treasury funds separately from profit.
+- [x] Supplier acquisition lots, FIFO costs on new sales, ordinary transfers and returns, independent-stall delivery costing, available lots, inventory age, expiration, movement history, and documented opening reconciliation.
+- [x] Inventory loss and adjustment review, including the older batch stock-out entry point. Reviewed adjustments preserve actor, reviewer, evidence, weight, cost, and linked audit details. Audit-linked requests avoid a second deduction.
+- [x] Atomic audit submissions and review, individual decisions, stale-count detection, duplicate batches, shortage and excess totals, and estimated or posted loss.
+- [x] Stock closing at stall/product/date level, financial and inventory reconciliation views, required exception review, and authorized reopening with a retained reason.
+- [x] Exception and notification center with investigation notes, history, severity filters, pagination, role filtering, and personal read status. Signals include unverified or discrepant remittances, overdue supplier balances, delayed or discrepant transfers, missing closings, negative stock, unexplained losses, below-cost sales, unusual discounts, similar sales, transaction volume, repeated closing reopenings, and denied adjustment requests.
+- [x] Dashboard financial indicators, gross profit by product and location, supplier activity, and forecast sample thresholds, observed weekly range, and weekday estimates where supported. Existing chart types are preserved.
+- [x] Server-side audit and finance authorizations, individual auditor remittance permission, protected security activity, login monitoring, new sale retry protection, and transaction and database constraints.
+- [x] Additive H2 migration, supported backup and restore tooling, local test runners, and installation and rollback documentation.
+- [ ] Live operating configuration and release approval remain with the operator.
 
-## Partial implementation and remaining tasks
+## Known limitations and outstanding operational checks
 
-- [ ] Resolve and rerun the latest FIFO return integration test. The test asserts 2 kg on the first stall lot after transferring 3 kg and returning 1 kg. The ledger shows 1 kg in that first lot. The two 2 kg receipts cost PHP 190 and 220 per kg. Review and assert both remaining stall positions and their total before validating the subsequent FIFO sale assertion.
-- [ ] Complete company-stall daily financial and stock reconciliation. The current write guard is per stall/product/date. Missing pieces include day-level closing status, required remittance and transfer reconciliation, documented exception authorization, and full opening/transfer/return/expense/net-profit closeout. Review correction and reversal coverage.
-- [ ] Reconcile treasury opening balances and distinguish previously allocated historical receipts where external evidence exists. Complete source-linked supplier disbursements and reserve consumption, and review aging buckets and any remaining receipt-entry or cash-purchase reporting gaps.
-- [ ] Review the older manual stock-out path for approval bypass, audit linkage and duplicate loss controls. Expand lot movement and valuation views. Legacy untracked stock without acquisition evidence retains the existing cost estimate during post-upgrade depletion, with the legacy weight captured on applicable sales.
-- [ ] Expand exception detection beyond the implemented remittance, stock, transfer, below-cost, similar-sale, missing closing, and overdue supplier checks. Remaining coverage includes unusual discounts, repeated corrections, unauthorized attempts, broader employee patterns, and investigation access after source alerts clear.
-- [ ] Finish dashboard stall and product profitability, supplier performance, reliable seasonal forecasting, role-specific shortcuts, login activity monitoring, and broader audit trails. Existing charts and security rules were preserved.
-- [ ] Run Chromium viewport verification and address any failures. Complete remaining mobile target checks, searchable controls, and loading or confirmation behavior. No PWA or offline transaction synchronization was added.
-- [ ] Rehearse SQL and maintenance scripts against a full representative Phase 1 fixture using the old and candidate JARs in Hibernate validate mode. Test scheduled backup and retention on a Linux fixture. Finish deployment, rollback and installation documentation, then generate the requested changed-files ZIP after verification. No ZIP was produced at this checkpoint.
+- The enforced close is scoped to the stall, product, and business date. Finance shows company-wide expense and net results because existing expenses have no stall attribution. There is no separate global day lock or general reversal engine.
+- Historical acquisition details, invoices, manually deposited funds, and production stall identities require supporting business records. The application does not infer them. Set the treasury start date before release if earlier verified remittances were managed outside the new treasury ledger. Preserve Aljun as a company stock location and confirm the live assignment in preflight.
+- Employee-pattern and duplicate-sale alerts are heuristics. Investigation history is retained when staff record an investigation action. The forecast reports observed variation and supported weekday averages without estimating a product storage life.
+- The current treasury records each bank allocation from a single verified remittance and payment channel. Reserve-funded settlements link to one reserve. Offline disbursements are recorded as external funds.
+- Mobile checks cover the listed routes and widths in a Chromium administrator session. Production handsets, real GCash transactions, and an offline/PWA workflow are outside that run.
+- Windows has no Linux distribution configured in this workspace. Shell syntax is checked locally and the H2 archive/restore mechanism is exercised with Java. Test the deployment lock, Linux owner permissions, scheduler, and retention policy in the private DCISM rehearsal environment before enabling scheduled backups.
 
-## Database migration status
+## Migration and installation
 
-The additive migration is `database/migrations/2026-12-12_dcism_h2_erp_controls.sql`. Its fixture test ran it twice, checked that historical sale cost and stock weight survived, verified no opening payables were invented, and restored a supported H2 backup produced during that test. A full Phase 1 schema compatibility run, Linux script test and production rehearsal are still pending. The new H2 maintenance helper and shell wrapper are saved in `tools/deployment`. Use a fresh private fixture for the next rehearsal. The existing DCISM deployment workflow was left in place.
+Use `database/migrations/2026-12-12_dcism_h2_erp_controls.sql` after the existing Phase 1 and Google-link schema prerequisites. Existing historical records and costs are retained. See `tools/deployment/ERP-UPGRADE.md` for commands and maintenance sequencing. The migration and backup runs use disposable fixture files.
 
-## Test results
+## Verification
 
-| Run | Result |
-| --- | --- |
-| Early supplier stock-in and admin sales tests, Java 21 | 17 passed |
-| Maven `clean verify`, Java 21, earlier snapshot | 233 passed, zero failures, errors or skips. JAR packaged. The snapshot predates the latest audit, notification, and dedicated ERP verification changes. |
-| Latest targeted run, Java 21 | 18 tests, one failure and zero errors. All 14 supplier integration tests and the migration-and-restore test passed. Concurrent bank allocation and atomic batch-audit tests passed. |
-| JavaScript syntax | 17 application scripts and the layout runner passed `node --check` during this session. |
-| Browser layout and production-schema validation | Pending. |
+- Java 21 `mvn clean verify` passed all 239 tests with zero failures, errors, or skips on the build immediately before the final remittance notification permission adjustment.
+- The final source passed a clean 63-test run of the ERP, authorization, and remittance history integration classes. The only source delta from the full run is the notification permission change and its integration test coverage. The packaged source and SQL match this final targeted build.
+- Chromium passed 90 page checks across 320, 375, 390, 412, 430, 768, 1024, 1366, and 1920 pixels using the final JAR.
+- The final H2 2.2.224 rehearsal backed up and restored a database generated by the Phase 1 JAR, applied the migration twice, retained the seed supplier, and started both JARs with Hibernate validation against the migrated copy.
+- JavaScript syntax passed for 19 scripts and Git Bash passed shell syntax for the maintenance wrapper.
+- The operational checks that still require a private Linux/DCISM rehearsal are listed above.
 
-The current failure is `ErpControlIntegrationTest.fifoCostSurvivesTransferAndReturn` at line 96, where the first stall lot is 1 kg and the assertion expects 2 kg. Earlier failures involving immutable-list null checking and mixed-case fixture employee usernames were corrected and rerun. Logs remain in the Windows temporary directory as `smartstock-erp-targeted.log`, `smartstock-erp-verify.log`, and `smartstock-erp-final-targeted.log`. No ERP Maven or browser process was running when checked.
-
-## Resume instructions
-
-1. Open PowerShell in this SmartStock workspace. Keep the saved working tree. Run `git status -sb`, `git diff --check`, and `git diff --name-status 26a7041` to confirm the files.
-2. Review the failing FIFO assertion and rerun the three ERP test classes. Then rerun the full suite on the latest snapshot.
-
-   ```powershell
-   $env:JAVA_HOME = 'C:/Program Files/Java/jdk-21.0.12.1'
-   mvn -o "-Dmaven.repo.local=$env:USERPROFILE/.m2/repository" verify '-Dtest=ErpControlIntegrationTest,ErpMigrationTest,SupplierStockInIntegrationTest'
-   mvn -o "-Dmaven.repo.local=$env:USERPROFILE/.m2/repository" clean verify
-   ```
-
-3. After a verified JAR exists, run the layout test with Node 24 and local Chromium. The runner uses a disposable loopback server, in-memory H2 and synthetic credentials.
-
-   ```powershell
-   node --check tools/test-erp-layout.cjs
-   $chromium = Join-Path $env:LOCALAPPDATA 'ms-playwright/chromium-1248/chrome-win64/chrome.exe'
-   node tools/test-erp-layout.cjs target/smartstock-0.0.1-SNAPSHOT.jar $chromium
-   ```
-
-4. On a private Phase 1 fixture, review `tools/deployment/README.md`, configure the test-only H2 maintenance environment, and run `bash tools/deployment/h2-erp-maintenance.sh backup`, `restore <archive.zip> <new-private-directory>`, and `migrate database/migrations/2026-12-12_dcism_h2_erp_controls.sql` with the destination set to the restored fixture. Check both application versions in validate mode. Keep all fixture databases and archives outside Git.
-5. Resume the remaining checklist only after the user asks to continue. The production branch is configured to deploy on push. Leave deployment and production migration for a separate authorized release step.
-
-## Modified and new files since Phase 1
-
-The first column is the Git status relative to `26a7041`. `??` identifies a new file in the working tree at checkpoint creation.
+## Modified and new files
 
 ~~~text
+A	CODEX-PROGRESS.md
 A	database/migrations/2026-12-12_dcism_h2_erp_controls.sql
+M	src/main/java/com/smartstock/config/NavigationModelAdvice.java
 M	src/main/java/com/smartstock/config/SecurityConfig.java
 M	src/main/java/com/smartstock/controller/DailyStockClosingController.java
+M	src/main/java/com/smartstock/controller/EmployeeController.java
 A	src/main/java/com/smartstock/controller/FinanceController.java
+M	src/main/java/com/smartstock/controller/InventoryController.java
 A	src/main/java/com/smartstock/controller/InventoryLossController.java
 A	src/main/java/com/smartstock/controller/NotificationController.java
+M	src/main/java/com/smartstock/controller/OperationalAlertAdvice.java
 M	src/main/java/com/smartstock/controller/PhysicalStockAuditController.java
+M	src/main/java/com/smartstock/controller/RemittanceController.java
+M	src/main/java/com/smartstock/controller/SalesController.java
 A	src/main/java/com/smartstock/controller/StockLotController.java
 A	src/main/java/com/smartstock/controller/SupplierPayableController.java
 M	src/main/java/com/smartstock/model/BatchDeliveryForm.java
 M	src/main/java/com/smartstock/model/DailyStockClosing.java
+M	src/main/java/com/smartstock/model/Employee.java
 M	src/main/java/com/smartstock/model/IndependentDeliveryDispatch.java
 A	src/main/java/com/smartstock/model/InventoryLossRequest.java
 M	src/main/java/com/smartstock/model/LocationInventory.java
 M	src/main/java/com/smartstock/model/MovementForm.java
 A	src/main/java/com/smartstock/model/OperationalExceptionEvent.java
 M	src/main/java/com/smartstock/model/PhysicalStockAudit.java
+M	src/main/java/com/smartstock/model/Remittance.java
 A	src/main/java/com/smartstock/model/RemittanceAllocation.java
 M	src/main/java/com/smartstock/model/Sale.java
+M	src/main/java/com/smartstock/model/SaleForm.java
+A	src/main/java/com/smartstock/model/SecurityActivity.java
 A	src/main/java/com/smartstock/model/StockLot.java
 A	src/main/java/com/smartstock/model/StockLotEntry.java
 M	src/main/java/com/smartstock/model/StockMovement.java
@@ -97,44 +82,57 @@ A	src/main/java/com/smartstock/repository/InventoryLossRequestRepository.java
 A	src/main/java/com/smartstock/repository/OperationalExceptionEventRepository.java
 M	src/main/java/com/smartstock/repository/PhysicalStockAuditRepository.java
 A	src/main/java/com/smartstock/repository/RemittanceAllocationRepository.java
+M	src/main/java/com/smartstock/repository/RemittanceRepository.java
 M	src/main/java/com/smartstock/repository/SaleRepository.java
+A	src/main/java/com/smartstock/repository/SecurityActivityRepository.java
 A	src/main/java/com/smartstock/repository/StockLotEntryRepository.java
 A	src/main/java/com/smartstock/repository/StockLotRepository.java
+M	src/main/java/com/smartstock/repository/StockMovementRepository.java
+M	src/main/java/com/smartstock/repository/StockTransferRepository.java
 A	src/main/java/com/smartstock/repository/SupplierPayableRepository.java
 M	src/main/java/com/smartstock/repository/SupplierRepository.java
 A	src/main/java/com/smartstock/repository/SupplierSettlementRepository.java
 A	src/main/java/com/smartstock/service/BusinessDayGuard.java
 M	src/main/java/com/smartstock/service/DailyStockClosingService.java
 M	src/main/java/com/smartstock/service/DashboardForecastService.java
+M	src/main/java/com/smartstock/service/EmployeeService.java
 M	src/main/java/com/smartstock/service/IndependentStallService.java
 A	src/main/java/com/smartstock/service/InventoryLossService.java
 M	src/main/java/com/smartstock/service/InventoryService.java
 A	src/main/java/com/smartstock/service/OperationalExceptionService.java
 M	src/main/java/com/smartstock/service/PhysicalStockAuditService.java
+M	src/main/java/com/smartstock/service/RemittanceService.java
+M	src/main/java/com/smartstock/service/ReportService.java
 M	src/main/java/com/smartstock/service/SalesService.java
+A	src/main/java/com/smartstock/service/SecurityActivityService.java
 A	src/main/java/com/smartstock/service/StockLotService.java
 M	src/main/java/com/smartstock/service/StockTransferService.java
 A	src/main/java/com/smartstock/service/SupplierPayableService.java
 M	src/main/java/com/smartstock/service/TransferResolutionService.java
 A	src/main/java/com/smartstock/service/TreasuryService.java
 A	src/main/resources/static/css/control-workspace.css
+M	src/main/resources/static/js/enhancements.js
 M	src/main/resources/templates/audits.html
 M	src/main/resources/templates/batch-delivery-form.html
 M	src/main/resources/templates/daily-closing.html
 M	src/main/resources/templates/dashboard.html
+M	src/main/resources/templates/employees.html
 A	src/main/resources/templates/finance.html
 M	src/main/resources/templates/fragments/navigation.html
 A	src/main/resources/templates/inventory-loss.html
 A	src/main/resources/templates/notifications.html
+M	src/main/resources/templates/sale-form.html
 A	src/main/resources/templates/stock-lots.html
 A	src/main/resources/templates/supplier-payables.html
 M	src/test/java/com/smartstock/DailyStockClosingTest.java
 A	src/test/java/com/smartstock/ErpControlIntegrationTest.java
 A	src/test/java/com/smartstock/ErpMigrationTest.java
 M	src/test/java/com/smartstock/HttpRoleAuthorizationTest.java
+M	src/test/java/com/smartstock/RemittanceVerificationTest.java
 M	src/test/java/com/smartstock/SupplierStockInIntegrationTest.java
+A	tools/deployment/ERP-UPGRADE.md
 A	tools/deployment/H2ErpMaintenance.java
 A	tools/deployment/h2-erp-maintenance.sh
+A	tools/deployment/test-erp-migration.cjs
 A	tools/test-erp-layout.cjs
-??	CODEX-PROGRESS.md
 ~~~

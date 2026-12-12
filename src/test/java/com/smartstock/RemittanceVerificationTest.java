@@ -248,7 +248,7 @@ public class RemittanceVerificationTest {
 
         assertTrue(
                 error.getMessage().contains(
-                        "Manager approval required"
+                        "Authorized remittance reviewer required"
                 )
         );
 

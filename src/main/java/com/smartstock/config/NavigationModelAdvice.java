@@ -13,9 +13,11 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class NavigationModelAdvice {
 
     private final PhysicalStockAuditRepository auditRepository;
+    private final com.smartstock.repository.EmployeeRepository employees;
 
-    public NavigationModelAdvice(PhysicalStockAuditRepository auditRepository) {
+    public NavigationModelAdvice(PhysicalStockAuditRepository auditRepository, com.smartstock.repository.EmployeeRepository employees) {
         this.auditRepository = auditRepository;
+        this.employees = employees;
     }
 
     @ModelAttribute("pendingAuditCount")
@@ -27,6 +29,13 @@ public class NavigationModelAdvice {
         }
 
         return auditRepository.countByStatus(PhysicalStockAudit.Status.PENDING);
+    }
+
+    @ModelAttribute("auditorRemittanceReview")
+    public boolean auditorRemittanceReview(Authentication auth) {
+        return auth != null && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_AUDITOR"))
+                && employees.findByUsername(auth.getName().toLowerCase(java.util.Locale.ROOT))
+                        .filter(com.smartstock.model.Employee::isRemittanceReviewer).isPresent();
     }
 
     @ModelAttribute("nav")

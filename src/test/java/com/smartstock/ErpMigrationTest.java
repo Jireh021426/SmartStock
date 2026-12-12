@@ -20,7 +20,7 @@ class ErpMigrationTest {
         try (var connection = DriverManager.getConnection("jdbc:h2:file:" + directory.resolve("phase1"), "sa", "");
              var statement = connection.createStatement()) {
             for (String table : new String[]{"supplier", "product", "stock_movement", "stock_location",
-                    "stock_transfer", "cashier_remittance", "independent_delivery_dispatch", "daily_stock_closing"}) {
+                    "stock_transfer", "employee", "cashier_remittance", "independent_delivery_dispatch", "daily_stock_closing"}) {
                 statement.execute("CREATE TABLE " + table + " (id BIGINT PRIMARY KEY)");
             }
             statement.execute("CREATE TABLE physical_stock_audit (id BIGINT PRIMARY KEY, product_id BIGINT)");

@@ -23,7 +23,7 @@ async function launch(java, artifact, cwd, url, ddl, env) {
     app.stdout.on("data", (value) => { output += value; });
     app.stderr.on("data", (value) => { output += value; });
     try {
-        const deadline = Date.now() + 60000;
+        const deadline = Date.now() + 120000;
         while (Date.now() < deadline && app.exitCode === null) {
             try {
                 if ((await fetch("http://127.0.0.1:" + listen + "/login", { signal: AbortSignal.timeout(1000) })).ok) {

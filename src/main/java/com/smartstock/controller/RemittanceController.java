@@ -43,9 +43,7 @@ public class RemittanceController {
         var employee = service.current(auth.getName());
 
         boolean cashier = employee.getRole() == EmployeeRole.CASHIER;
-        boolean reviewer =
-                employee.getRole() == EmployeeRole.ADMIN ||
-                employee.getRole() == EmployeeRole.MANAGER;
+        boolean reviewer = employee.isRemittanceReviewer();
 
         model.addAttribute("cashier", cashier);
         model.addAttribute("reviewer", reviewer);

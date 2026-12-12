@@ -395,12 +395,8 @@ public class SecurityConfig {
                 // Remittance viewing
                 .requestMatchers(
                         HttpMethod.GET,
-                        "/remittances"
-                ).hasAnyRole(
-                        "ADMIN",
-                        "MANAGER",
-                        "CASHIER"
-                )
+                        "/remittances", "/remittances/history"
+                ).access((user, context) -> remittanceAccess(user.get(), employeeRepository, true))
 
                 // Cashier submits own remittance
                 .requestMatchers(
@@ -412,16 +408,7 @@ public class SecurityConfig {
                 .requestMatchers(
                         HttpMethod.POST,
                         "/remittances/verify"
-                ).hasAnyRole("ADMIN", "MANAGER")
-
-                .requestMatchers(
-                        HttpMethod.GET,
-                        "/remittances/history"
-                ).hasAnyRole(
-                        "ADMIN",
-                        "MANAGER",
-                        "CASHIER"
-                )
+                ).access((user, context) -> remittanceAccess(user.get(), employeeRepository, false))
 
                 .requestMatchers("/remittances/**").denyAll()
 
@@ -487,6 +474,17 @@ public class SecurityConfig {
         }
 
         return http.build();
+    }
+
+    private org.springframework.security.authorization.AuthorizationDecision remittanceAccess(
+            org.springframework.security.core.Authentication auth, EmployeeRepository employees, boolean allowCashier) {
+        boolean privileged = auth.getAuthorities().stream().anyMatch(a ->
+                a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_MANAGER")
+                        || (allowCashier && a.getAuthority().equals("ROLE_CASHIER")));
+        boolean auditor = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_AUDITOR"));
+        return new org.springframework.security.authorization.AuthorizationDecision(privileged || (auditor
+                && employees.findByUsername(auth.getName().toLowerCase(java.util.Locale.ROOT))
+                        .filter(com.smartstock.model.Employee::isRemittanceReviewer).isPresent()));
     }
 
     private AuthenticationSuccessHandler employeeLanding(

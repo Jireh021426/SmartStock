@@ -34,6 +34,23 @@ public interface SaleRepository extends JpaRepository<Sale,Long>{
          @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate,
          @Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
 
+ @Query("""
+         select p.sku as sku, coalesce(s.businessDate, cast(s.soldAt as LocalDate)) as date,
+                sum(s.weightKg) as kilograms
+         from Sale s join s.product p
+         where (s.businessDate >= :startDate and s.businessDate < :endDate)
+            or (s.businessDate is null and s.soldAt >= :startTime and s.soldAt < :endTime)
+         group by p.sku, coalesce(s.businessDate, cast(s.soldAt as LocalDate))
+         """)
+ List<DailyDemand> forecastDailyDemand(LocalDate startDate, LocalDate endDate,
+                                       LocalDateTime startTime, LocalDateTime endTime);
+
+ interface DailyDemand {
+     String getSku();
+     LocalDate getDate();
+     BigDecimal getKilograms();
+ }
+
  interface ProductSalesTotal {
      String getProductName();
      String getSku();

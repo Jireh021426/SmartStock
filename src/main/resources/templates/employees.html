@@ -151,6 +151,15 @@
                                 <input type="hidden" name="q" th:value="${searchQuery}">
                                     <button type="submit">Unlink Google</button>
                                 </form>
+                                <form th:if="${employee.active and employee.role.name() == 'AUDITOR'}"
+                                      th:action="@{/employees/remittance-review}" method="post">
+                                    <input type="hidden" name="employeeId" th:value="${employee.id}">
+                                    <input type="hidden" name="allowed" th:value="${!employee.remittanceReviewer}">
+                                    <input type="hidden" name="page" th:value="${currentPage}">
+                                    <input type="hidden" name="size" th:value="${pageSize}">
+                                    <input type="hidden" name="q" th:value="${searchQuery}">
+                                    <button type="submit" th:text="${employee.remittanceReviewer ? 'Revoke remittance review' : 'Allow remittance review'}"></button>
+                                </form>
                                 <form th:action="${employee.active} ? @{/employees/deactivate} : @{/employees/activate}"
                                       method="post" class="employee-status-form"
                                       th:attr="data-confirm=${employee.active} ? 'Deactivate this employee?' : null">

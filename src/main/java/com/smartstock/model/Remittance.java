@@ -121,11 +121,9 @@ public class Remittance {
             );
         }
 
-        if (reviewer == null ||
-            (reviewer.getRole() != EmployeeRole.ADMIN &&
-             reviewer.getRole() != EmployeeRole.MANAGER)) {
+        if (reviewer == null || !reviewer.isRemittanceReviewer()) {
             throw new IllegalArgumentException(
-                "Manager approval required"
+                "Authorized remittance reviewer required"
             );
         }
 

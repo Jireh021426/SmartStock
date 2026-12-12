@@ -201,11 +201,29 @@ public class Employee {
         this.passwordHash = passwordHash;
     }
 
+    @Column(nullable = false)
+    private boolean remittanceReviewer;
+
+    public boolean isRemittanceReviewer() {
+        return active && (role == EmployeeRole.ADMIN || role == EmployeeRole.MANAGER
+                || (role == EmployeeRole.AUDITOR && remittanceReviewer));
+    }
+
+    public void setAuditorRemittanceReview(boolean allowed) {
+        if (role != EmployeeRole.AUDITOR || !active) {
+            throw new IllegalArgumentException("Select an active auditor.");
+        }
+        remittanceReviewer = allowed;
+    }
+
     public void changeRole(EmployeeRole role) {
         if (role == null) {
             throw new IllegalArgumentException(
                 "Employee role is required."
             );
+        }
+        if (this.role != role) {
+            remittanceReviewer = false;
         }
         this.role = role;
     }

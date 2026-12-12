@@ -140,3 +140,4 @@ ALTER TABLE operational_exception_event ADD COLUMN IF NOT EXISTS issue_descripti
 ALTER TABLE operational_exception_event ADD COLUMN IF NOT EXISTS issue_link VARCHAR(255);
 ALTER TABLE sale ADD COLUMN IF NOT EXISTS sale_request_id VARCHAR(36);
 CREATE UNIQUE INDEX IF NOT EXISTS uk_sale_request_id ON sale(sale_request_id);
+ALTER TABLE employee ADD COLUMN IF NOT EXISTS remittance_reviewer BOOLEAN DEFAULT FALSE NOT NULL;

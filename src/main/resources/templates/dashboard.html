@@ -201,6 +201,14 @@
                         <tr th:each="product : ${forecast.products}">
                             <th scope="row">
                                 <strong th:text="${product.productName}"></strong>
+                                <details>
+                                    <summary th:text="|${product.salesDays} active sales days|"></summary>
+                                    <p th:text="|Recorded weekly range ${product.profile.minWeek}?${product.profile.maxWeek} kg|"></p>
+                                    <ul th:if="${!#lists.isEmpty(product.profile.weekdays)}">
+                                        <li th:each="day : ${product.profile.weekdays}"
+                                            th:text="|${#temporals.format(day.date, 'EEE d MMM')} / ${day.kilograms} kg estimated|"></li>
+                                    </ul>
+                                </details>
                             </th>
                             <td class="num" th:text="${product.demandKg}"></td>
                             <td class="num" th:text="${product.stockKg}"></td>

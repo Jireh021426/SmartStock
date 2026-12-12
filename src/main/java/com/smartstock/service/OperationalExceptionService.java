@@ -49,6 +49,15 @@ public class OperationalExceptionService {
     }
 
     @Transactional(readOnly = true)
+    public boolean canSeeRemittanceOperations(Authentication auth) {
+        if (hasRole(auth, "ADMIN", "MANAGER")) {
+            return true;
+        }
+        return hasRole(auth, "AUDITOR") && employees.findByUsername(auth.getName().toLowerCase(Locale.ROOT))
+                .filter(Employee::isRemittanceReviewer).isPresent();
+    }
+
+    @Transactional(readOnly = true)
     public List<Issue> issues(Authentication auth) {
         if (auth == null) {
             return List.of();
@@ -58,9 +67,10 @@ public class OperationalExceptionService {
         boolean finance = hasRole(auth, "ADMIN", "MANAGER");
         LocalDate today = BusinessDayGuard.today();
         List<Issue> result = new ArrayList<>();
-        if (operations || hasRole(auth, "CASHIER")) {
+        boolean remittanceOperations = finance || (employee != null && employee.isRemittanceReviewer());
+        if (remittanceOperations || hasRole(auth, "CASHIER")) {
             for (Remittance row : remittances.findAllByOrderBySubmittedAtDesc()) {
-                if (!operations && (employee == null || !employee.getId().equals(row.getCashier().getId()))) {
+                if (!remittanceOperations && (employee == null || !employee.getId().equals(row.getCashier().getId()))) {
                     continue;
                 }
                 if (row.getStatus() == Remittance.Status.SUBMITTED) {
@@ -112,6 +122,7 @@ public class OperationalExceptionService {
                             switch (event.getAction()) {
                                 case "ADJUSTMENT_DENIED" -> "An adjustment request was denied for " + event.getOperation();
                                 case "LOGIN_FAILED" -> "Sign-in failed using " + event.getOperation();
+                                case "REMITTANCE_PERMISSION" -> "Auditor remittance permission changed (" + event.getOperation() + ")";
                                 default -> "Employee signed in using " + event.getOperation();
                             }, "/notifications")));
         }

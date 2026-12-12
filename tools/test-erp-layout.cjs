@@ -11,7 +11,7 @@ const routes = ["/dashboard", "/finance", "/supplier-payables", "/stock-lots", "
     "/audits", "/daily-closing", "/notifications", "/inventory/new", "/remittances"];
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function eventually(check, description, timeout = 45000) {
+async function eventually(check, description, timeout = 120000) {
     const deadline = Date.now() + timeout;
     while (Date.now() < deadline) {
         try {
@@ -76,6 +76,7 @@ async function main() {
     let server;
     let browser;
     let cdp;
+    let bootOutput = "";
     try {
         const java = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, "bin", "java") : "java";
         const appEnv = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: scratch,
@@ -84,8 +85,15 @@ async function main() {
         server = spawn(java, ["-jar", resolve(artifact), "--server.address=127.0.0.1", "--server.port=" + port,
             "--spring.datasource.url=jdbc:h2:mem:layout;DB_CLOSE_DELAY=-1",
             "--spring.jpa.hibernate.ddl-auto=create-drop", "--spring.sql.init.mode=never",
-            "--smartstock.migration.enabled=false"], { cwd: scratch, env: appEnv, stdio: "ignore" });
-        await eventually(async () => (await fetch(base + "/login")).ok, "Isolated SmartStock failed to start.");
+            "--smartstock.migration.enabled=false"], { cwd: scratch, env: appEnv, stdio: ["ignore", "pipe", "pipe"] });
+        server.stdout.on("data", (data) => { bootOutput = (bootOutput + data).slice(-7000); });
+        server.stderr.on("data", (data) => { bootOutput = (bootOutput + data).slice(-7000); });
+        try {
+            await eventually(async () => (await fetch(base + "/login", { signal: AbortSignal.timeout(5000) })).ok,
+                "Isolated SmartStock failed to start.");
+        } catch (error) {
+            throw new Error(error.message + "\n" + bootOutput);
+        }
         browser = spawn(resolve(chromium), ["--headless=new", "--disable-gpu", "--no-first-run",
             "--no-proxy-server", "--disable-background-networking", "--remote-debugging-port=0", "--user-data-dir=" + join(scratch, "chrome"), "about:blank"],
         { cwd: scratch, stdio: "ignore" });

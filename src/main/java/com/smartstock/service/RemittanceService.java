@@ -192,6 +192,9 @@ public class RemittanceService {
 
         Employee e = employee(username);
 
+        if (e.getRole() != EmployeeRole.CASHIER && !e.isRemittanceReviewer()) {
+            throw new org.springframework.security.access.AccessDeniedException("Remittance access is required.");
+        }
         return e.getRole() == EmployeeRole.CASHIER
                 ? remittances
                         .findByCashierIdOrderBySubmittedAtDesc(
@@ -273,11 +276,10 @@ public class RemittanceService {
 
         Employee reviewer = employee(username);
 
-        if (reviewer.getRole() != EmployeeRole.ADMIN &&
-                reviewer.getRole() != EmployeeRole.MANAGER) {
+        if (!reviewer.isRemittanceReviewer()) {
 
             throw new IllegalArgumentException(
-                    "Manager approval required");
+                    "Authorized remittance reviewer required");
         }
 
         validateAmount(countedCash, "Counted cash");

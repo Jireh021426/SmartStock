@@ -41,6 +41,7 @@ public class EmployeeController {
     private final StockLocationRepository locationRepository;
     private final EmployeeGoogleLinkService googleLinks;
     private final GoogleLinkOAuth googleOAuth;
+    private final com.smartstock.service.SecurityActivityService activity;
     @org.springframework.beans.factory.annotation.Autowired
     private com.smartstock.repository.CustomerRepository customers;
 
@@ -48,12 +49,13 @@ public class EmployeeController {
             EmployeeService employeeService,
             StockLocationRepository locationRepository,
             EmployeeGoogleLinkService googleLinks,
-            GoogleLinkOAuth googleOAuth) {
+            GoogleLinkOAuth googleOAuth, com.smartstock.service.SecurityActivityService activity) {
 
         this.employeeService = employeeService;
         this.locationRepository = locationRepository;
         this.googleLinks = googleLinks;
         this.googleOAuth = googleOAuth;
+        this.activity = activity;
     }
 
     private static final List<Integer> PAGE_SIZES = List.of(5, 10, 20, 50);
@@ -72,6 +74,22 @@ public class EmployeeController {
         return "redirect:/employees?page=" + Math.max(0, page)
                 + "&size=" + allowedPageSize(size)
                 + "&q=" + UriUtils.encode(normalizedQuery(query), StandardCharsets.UTF_8);
+    }
+
+    @PostMapping("/remittance-review")
+    public String authorizeAuditor(@RequestParam Long employeeId, @RequestParam boolean allowed,
+                                  @RequestParam(defaultValue = "0") int page,
+                                  @RequestParam(defaultValue = "10") int size,
+                                  @RequestParam(defaultValue = "") String q,
+                                  Authentication auth, RedirectAttributes redirect) {
+        try {
+            employeeService.setAuditorRemittanceReview(employeeId, allowed);
+            activity.record("REMITTANCE_PERMISSION", auth.getName(), (allowed ? "grant " : "revoke ") + employeeId);
+            redirect.addFlashAttribute("message", "Auditor remittance permission updated.");
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return returnUrl(page, size, q);
     }
 
     @GetMapping

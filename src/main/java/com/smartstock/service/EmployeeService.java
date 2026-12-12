@@ -38,6 +38,13 @@ public class EmployeeService {
         this.googleLinks = googleLinks;
     }
 
+    @Transactional
+    public void setAuditorRemittanceReview(Long id, boolean allowed) {
+        Employee employee = employeeRepository.findLockedById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Employee not found."));
+        employee.setAuditorRemittanceReview(allowed);
+    }
+
     @Transactional(readOnly = true)
     public List<Employee> allEmployees() {
         return employeeRepository.findAllWithAssignedLocation();
