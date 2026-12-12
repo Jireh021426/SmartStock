@@ -1,0 +1,137 @@
+/* Shared presentation for the seven ERP workspaces. */
+main.erp-workspace {
+    box-sizing: border-box;
+    width: calc(100% - 32px);
+    max-width: none;
+    min-width: 0;
+    margin: 20px auto;
+    color: #0f1b33;
+}
+
+.erp-workspace :is(h1, .page-title) {
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+.erp-workspace :is(.topbar, .dc-topbar, .erp-lot-toolbar) {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+}
+
+.erp-workspace :is(.topbar-actions, .dc-date-form) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+}
+
+.erp-workspace :is(.panel, .dc-panel) { min-width: 0; margin-block: 12px; }
+.erp-workspace.control-workspace .panel { padding: clamp(12px, 2vw, 20px); }
+.erp-workspace .control-fields { gap: 8px 12px; margin-block: 12px; }
+.erp-workspace .control-fields > label { flex: 0 1 220px; }
+.erp-workspace .control-fields :is(select, input) { box-sizing: border-box; min-width: 0; }
+.erp-workspace .control-fields.erp-entry {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+}
+.erp-workspace .erp-wide { grid-column: span 2; }
+.erp-workspace .erp-submit { display: flex; justify-content: end; grid-column: 1 / -1; }
+
+.erp-workspace .erp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.erp-workspace .erp-pair > .panel { margin: 0; }
+
+.erp-workspace .erp-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 10px 0 12px;
+}
+.erp-workspace .erp-metrics-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.erp-workspace .erp-metrics-aging { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.erp-workspace .erp-metrics-single { grid-template-columns: minmax(0, 1fr); margin: 0; }
+.erp-workspace .erp-metrics > div {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #e3e9f0;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+.erp-workspace .erp-metrics dt { color: #5b6577; font-size: 13px; font-weight: 600; }
+.erp-workspace .erp-metrics dd,
+.erp-workspace .dc-kpi h2 {
+    margin: 0;
+    color: #0f1b33;
+    font-size: clamp(22px, 2.2vw, 28px);
+    font-weight: 800;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.erp-workspace .erp-metrics dd.erp-positive { color: #17633a; }
+.erp-workspace .erp-metrics dd.erp-negative { color: #a61b1b; }
+.erp-workspace .erp-balance .erp-metrics > div { background: #eef6f8; }
+.erp-workspace .erp-balance dd { color: #0b7285; }
+.erp-workspace .erp-lot-toolbar > .erp-metrics { width: min(100%, 320px); }
+.erp-workspace .erp-lot-toolbar { margin-bottom: 12px; }
+.erp-workspace .erp-lot-toolbar > form { margin: 0; }
+
+.erp-workspace :is(.table-wrap, .dc-table-wrap) {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e3e9f0;
+    border-radius: 10px;
+    box-sizing: border-box;
+}
+.erp-workspace :is(.table-wrap, .dc-table-wrap) table { width: 100%; min-width: 560px; }
+.erp-workspace :is(.table-wrap, .dc-table-wrap) :is(th, td) { padding: 8px 10px; vertical-align: middle; }
+.erp-workspace :is(.table-wrap, .dc-table-wrap) th { background: #f4f7fa; color: #43516a; }
+.erp-workspace .erp-numeric { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.erp-workspace .erp-empty {
+    padding: 24px 12px;
+    background: #fafcfe;
+    color: #5b6577;
+    text-align: center;
+    border: 1px dashed #e3e9f0;
+    border-radius: 12px;
+}
+.erp-workspace .erp-empty :is(svg, strong, span) { display: block; margin: 4px auto; }
+.erp-workspace .erp-empty svg { width: 32px; height: 32px; color: #1746a2; }
+.erp-workspace .erp-empty strong { color: #0f1b33; }
+.erp-workspace .erp-status {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: #eef2f6;
+    color: #43516a;
+    font-size: 12px;
+    font-weight: 700;
+}
+.erp-workspace .erp-status.pending { background: #fff3d6; color: #805000; }
+.erp-workspace .erp-status.approved { background: #e7f5ec; color: #17633a; }
+.erp-workspace .erp-status.rejected { background: #fdecec; color: #a61b1b; }
+.erp-workspace :focus-visible { outline: 2px solid #1746a2; outline-offset: 2px; }
+
+@media (max-width: 1024px) {
+    .erp-workspace .erp-metrics:not(.erp-metrics-single, .erp-metrics-three) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+@media (max-width: 650px) {
+    main.erp-workspace { width: calc(100% - 20px); margin-block: 12px; }
+    .erp-workspace :is(h1, .page-title) { font-size: 28px; }
+    .erp-workspace .erp-pair { grid-template-columns: minmax(0, 1fr); }
+    .erp-workspace .erp-metrics:not(.erp-metrics-single) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .erp-workspace .erp-wide { grid-column: auto; }
+    .erp-workspace .erp-submit .btn { width: 100%; }
+    .erp-workspace .control-fields > label { flex-basis: 100%; }
+
+}

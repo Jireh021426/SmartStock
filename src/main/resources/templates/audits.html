@@ -14,11 +14,12 @@
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <link rel="stylesheet" th:href="@{/css/audits-reference.css(v=20261212)}">
-<main class="audits-page">
+<link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
+<main class="audits-page erp-workspace erp-audits">
 
     <div class="topbar">
         <div>
-            <h2 class="page-title">Physical Stock Audits</h2>
+            <h1 class="page-title">Physical Stock Audits</h1>
             <p class="page-sub">Compare counted stock with recorded inventory. Independent review is required before adjustments.</p>
         </div>
     </div>
@@ -116,9 +117,9 @@
                 <div class="rc-details">
                     <p><span>Product:</span> <strong th:text="${a.product.name}"></strong></p>
                     <p><span>Location:</span> <strong th:text="${a.location.name}"></strong></p>
-                    <p><span>Expected:</span> <strong th:text="${a.expectedKg} + ' kg'"></strong></p>
-                    <p><span>Counted:</span> <strong th:text="${a.countedKg} + ' kg'"></strong></p>
-                    <p><span>Variance:</span> <strong th:classappend="${a.varianceKg.signum() != 0} ? 'text-danger' : ''" th:text="${a.varianceKg} + ' kg'"></strong></p>
+                    <p><span>Expected:</span> <strong th:text="${#numbers.formatDecimal(a.expectedKg, 1, 'COMMA', 3, 'POINT')} + ' kg'"></strong></p>
+                    <p><span>Counted:</span> <strong th:text="${#numbers.formatDecimal(a.countedKg, 1, 'COMMA', 3, 'POINT')} + ' kg'"></strong></p>
+                    <p><span>Variance:</span> <strong th:classappend="${a.varianceKg.signum() != 0} ? 'text-danger' : ''" th:text="${#numbers.formatDecimal(a.varianceKg, 1, 'COMMA', 3, 'POINT')} + ' kg'"></strong></p>
                     <p><span>Auditor:</span> <strong th:text="${a.auditor.fullName}"></strong></p>
                     <p class="full-width"><span>Count note:</span> <span th:text="${a.countNote}"></span></p>
                 </div>
@@ -150,7 +151,12 @@
             <h3>Physical Audit History</h3>
         </div>
         
-        <div class="table-wrap">
+        <div class="erp-empty" th:if="${#lists.isEmpty(audits)}">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m8 13 2 2 5-5"/></svg>
+            <strong>No physical audits recorded</strong>
+            <span>Submitted counts and their review history will appear here.</span>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Physical audit history" th:unless="${#lists.isEmpty(audits)}">
             <table>
                 <thead>
                     <tr>
@@ -174,11 +180,11 @@
                         <td class="text-muted" th:text="${a.id}"></td>
                         <td class="product-name" th:text="${a.product.name}"></td>
                         <td th:text="${a.location.name}"></td>
-                        <td style="text-align: right; font-variant-numeric: tabular-nums;" th:text="${a.expectedKg} + ' kg'"></td>
-                        <td style="text-align: right; font-variant-numeric: tabular-nums;" th:text="${a.countedKg} + ' kg'"></td>
+                        <td style="text-align: right; font-variant-numeric: tabular-nums;" th:text="${!isManager and a.status == pendingStatus ? 'Hidden until review' : #numbers.formatDecimal(a.expectedKg, 1, 'COMMA', 3, 'POINT') + ' kg'}"></td>
+                        <td style="text-align: right; font-variant-numeric: tabular-nums;" th:text="${#numbers.formatDecimal(a.countedKg, 1, 'COMMA', 3, 'POINT')} + ' kg'"></td>
                         <td style="text-align: right; font-variant-numeric: tabular-nums; font-weight: 700;" 
-                            th:classappend="${a.varianceKg.signum() != 0} ? 'text-danger' : ''" 
-                            th:text="${a.varianceKg} + ' kg'"></td>
+                            th:classappend="${(isManager or a.status != pendingStatus) and a.varianceKg.signum() != 0} ? 'text-danger' : ''"
+                            th:text="${!isManager and a.status == pendingStatus ? 'Hidden until review' : #numbers.formatDecimal(a.varianceKg, 1, 'COMMA', 3, 'POINT') + ' kg'}"></td>
                         <td th:text="${a.auditor.fullName}"></td>
                         <td class="text-muted" th:text="${#temporals.format(a.countedAt, 'yyyy-MM-dd HH:mm')}"></td>
                         
@@ -193,9 +199,6 @@
                         <td class="text-muted" th:text="${a.reviewedAt != null ? #temporals.format(a.reviewedAt, 'yyyy-MM-dd HH:mm') : '-'}"></td>
                         <td th:text="${a.countNote}"></td>
                         <td th:text="${a.reviewNote != null ? a.reviewNote : '-'}"></td>
-                    </tr>
-                    <tr th:if="${#lists.isEmpty(audits)}">
-                        <td colspan="13" class="empty-state">No physical audits recorded.</td>
                     </tr>
                 </tbody>
             </table>

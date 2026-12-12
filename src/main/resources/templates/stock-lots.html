@@ -1,22 +1,28 @@
 <!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Inventory Lots | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
-<body><header th:replace="~{fragments/navigation :: siteHeader}"></header><main class="control-workspace">
+<body><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
+<main class="control-workspace erp-workspace erp-stock-lots">
 <h1>Inventory lots</h1><p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
 <section class="panel"><h2>Tracked stock by location</h2>
+<p class="erp-guidance">Acquisition value includes tracked lots. Stock without documented acquisition details remains untracked. Age warnings prompt a stock check; expiration is shown separately when known.</p>
+<div class="erp-lot-toolbar">
 <form class="control-fields" method="get" th:action="@{/stock-lots}">
 <label>Location<select name="locationId"><option value="">All locations</option>
 <option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}" th:selected="${selectedLocation == l.id}"></option></select></label>
 <button class="btn">Apply</button></form>
-<p th:text="|Acquisition value of tracked stock PHP ${trackedValue}|"></p>
-<div class="table-wrap"><table>
+<dl class="erp-metrics erp-metrics-single">
+    <div><dt>Acquisition value of tracked stock</dt><dd th:text="'₱' + ${#numbers.formatDecimal(trackedValue, 1, 'COMMA', 2, 'POINT')}"></dd></div>
+</dl>
+</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table>
 <thead><tr><th>Lot</th><th>Product</th><th>Location</th><th>Received</th><th>Age (days)</th><th>Expiration</th><th>Remaining kg</th><th>PHP/kg</th></tr></thead>
 <tbody><tr th:each="p : ${positions}" th:with="age=${today.toEpochDay() - p.lot.receivedDate.toEpochDay()}"><td><a th:href="@{/stock-lots(lotId=${p.lot.id},locationId=${selectedLocation})}" th:text="${p.lot.id}"></a></td><td th:text="${p.lot.product.name}"></td><td th:text="${p.location.name}"></td><td th:text="${p.lot.receivedDate}"></td>
-<td th:text="${age >= warningAge ? age + ' (check stock)' : age}"></td><td th:text="${p.lot.expirationDate == null ? 'Unknown' : p.lot.expirationDate}"></td><td th:text="${p.remaining}"></td><td th:text="${p.lot.unitCost}"></td></tr>
+<td><span th:classappend="${age >= warningAge ? 'erp-status pending' : ''}" th:text="${age >= warningAge ? age + ' (check stock)' : age}"></span></td><td th:text="${p.lot.expirationDate == null ? 'Unknown' : p.lot.expirationDate}"></td><td class="erp-numeric" th:text="${#numbers.formatDecimal(p.remaining, 1, 'COMMA', 3, 'POINT')}"></td><td class="erp-numeric" th:text="'₱' + ${#numbers.formatDecimal(p.lot.unitCost, 1, 'COMMA', 2, 'POINT')}"></td></tr>
 <tr th:if="${#lists.isEmpty(positions)}"><td colspan="8">No tracked stock available.</td></tr></tbody></table></div></section>
 <section class="panel" th:if="${selectedLot != null}">
 <h2 th:text="|Lot #${selectedLot} movement history|"></h2>
-<div class="table-wrap"><table><thead><tr><th>Recorded</th><th>Location</th><th>Weight change (kg)</th><th>Movement</th><th>Transfer</th><th>Sale</th></tr></thead>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table><thead><tr><th>Recorded</th><th>Location</th><th>Weight change (kg)</th><th>Movement</th><th>Transfer</th><th>Sale</th></tr></thead>
 <tbody><tr th:each="r : ${ledger.content}"><td th:text="${r.recordedAt}"></td>
-<td th:text="${r.location == null ? 'In transit' : r.location.name}"></td><td th:text="${r.deltaKg}"></td>
+<td th:text="${r.location == null ? 'In transit' : r.location.name}"></td><td class="erp-numeric" th:text="${#numbers.formatDecimal(r.deltaKg, 1, 'COMMA', 3, 'POINT')}"></td>
 <td th:text="${r.movement == null ? 'Opening reconciliation' : r.movement.reason}"></td>
 <td th:text="${r.transfer == null ? '-' : r.transfer.id}"></td><td th:text="${r.sale == null ? '-' : r.sale.id}"></td></tr>
 <tr th:if="${ledger.empty}"><td colspan="6">No lot movements found.</td></tr></tbody></table></div>
@@ -26,8 +32,8 @@
 <a class="btn" th:if="${ledger.hasNext()}" th:href="@{/stock-lots(lotId=${selectedLot},locationId=${selectedLocation},page=${ledger.number + 1})}">Next</a></nav>
 </section>
 <section class="panel"><h2>Reconcile documented opening stock</h2><p>Assign acquisition details to existing stock using a supporting record. This leaves the recorded weight unchanged.</p>
-<form method="post" th:action="@{/stock-lots/opening}" class="control-fields">
+<form method="post" th:action="@{/stock-lots/opening}" class="control-fields erp-entry">
 <label>Location<select name="locationId" required><option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}"></option></select></label>
 <label>Product<select data-option-search="products" name="productId" required><option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option></select></label>
 <label>Weight (kg)<input name="kg" type="number" step="0.001" min="0.001" inputmode="decimal" required></label><label>Cost (PHP/kg)<input name="cost" type="number" step="0.01" min="0.01" inputmode="decimal" required></label>
-<label>Received<input name="received" type="date" required></label><label>Expiration<input name="expiration" type="date"></label><label>Supporting reference<input name="evidence" maxlength="200" required></label><button class="btn btn-primary">Record opening lot</button></form></section></main></body></html>
+<label>Received<input name="received" type="date" required></label><label>Expiration<input name="expiration" type="date"></label><label>Supporting reference<input name="evidence" maxlength="200" required></label><div class="erp-submit"><button class="btn btn-primary">Record opening lot</button></div></form></section></main></body></html>

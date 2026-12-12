@@ -1,18 +1,19 @@
 <!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inventory Loss | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
-<body><header th:replace="~{fragments/navigation :: siteHeader}"></header><main class="control-workspace">
+<body><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
+<main class="control-workspace erp-workspace erp-inventory-loss">
 <h1>Inventory adjustments</h1><p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
 <section class="panel"><h2>Report an adjustment</h2><p>Enter the approved audit ID to classify a variance already posted by a physical count.</p>
-<form method="post" th:action="@{/inventory-loss/submit}" class="control-fields">
+<form method="post" th:action="@{/inventory-loss/submit}" class="control-fields erp-entry">
 <input type="hidden" name="requestId" th:value="${requestId}">
 <label>Product<select data-option-search="products" name="productId" required><option value="">Select product</option><option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option></select></label>
 <label>Location<select name="locationId" required><option value="">Select location</option><option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}"></option></select></label>
 <label>Cause<select name="cause"><option th:each="c : ${causes}" th:value="${c}" th:text="${c}"></option></select></label>
 <label>Lot ID, if known<input name="lotId" type="number" min="1"></label><label>Approved audit ID, if applicable<input name="auditId" type="number" min="1"></label>
 <label>Weight (kg)<input name="kg" type="number" step="0.001" min="0.001" inputmode="decimal" required></label>
-<label>Business date<input name="date" type="date" th:value="${today}" required></label><label>Reason<input name="reason" maxlength="255" required></label><button class="btn btn-primary">Submit for review</button></form></section>
-<section class="panel"><h2>Adjustment history</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>Date</th><th>Product / location</th><th>Cause</th><th>kg</th><th>Estimated / posted PHP</th><th>Employee / reason</th><th>Status</th><th>Review</th></tr></thead>
-<tbody><tr th:each="r : ${requests}"><td th:text="${r.id}"></td><td th:text="${r.businessDate}"></td><td th:text="|${r.product.name} / ${r.location.name}|"></td><td th:text="${r.cause}"></td><td th:text="${r.kg}"></td><td th:text="|${r.estimatedImpact} / ${r.postedImpact == null ? '-' : r.postedImpact}|"></td><td th:text="|${r.actor} / ${r.reason}|"></td><td th:text="${r.status}"></td><td>
+<label>Business date<input name="date" type="date" th:value="${today}" required></label><label class="erp-wide">Reason<input name="reason" maxlength="255" required></label><div class="erp-submit"><button class="btn btn-primary">Submit for review</button></div></form></section>
+<section class="panel"><h2>Adjustment history</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table><thead><tr><th>ID</th><th>Date</th><th>Product / location</th><th>Cause</th><th>kg</th><th>Estimated / posted PHP</th><th>Employee / reason</th><th>Status</th><th>Review</th></tr></thead>
+<tbody><tr th:each="r : ${requests}"><td th:text="${r.id}"></td><td th:text="${r.businessDate}"></td><td th:text="|${r.product.name} / ${r.location.name}|"></td><td th:text="${r.cause}"></td><td th:text="${#numbers.formatDecimal(r.kg, 1, 'COMMA', 3, 'POINT')}"></td><td class="erp-numeric"><span th:text="'₱' + ${#numbers.formatDecimal(r.estimatedImpact, 1, 'COMMA', 2, 'POINT')}"></span> / <span th:text="${r.postedImpact == null ? '—' : '₱' + #numbers.formatDecimal(r.postedImpact, 1, 'COMMA', 2, 'POINT')}"></span></td><td th:text="|${r.actor} / ${r.reason}|"></td><td><span class="erp-status" th:classappend="|${r.status.name().toLowerCase()}|" th:text="${r.status}"></span></td><td>
 <span th:if="${r.reviewer != null}" th:text="|${r.reviewer} / ${r.reviewNote}|"></span>
 <form th:if="${reviewer and r.status.name() == 'PENDING' and !r.actor.equalsIgnoreCase(actor)}" method="post" th:action="@{/inventory-loss/review}" class="control-fields">
 <input type="hidden" name="id" th:value="${r.id}"><label>Review note<input name="note" maxlength="255" required></label><button class="btn" name="approve" value="false">Reject</button><button class="btn btn-primary" name="approve" value="true">Approve</button></form></td></tr>

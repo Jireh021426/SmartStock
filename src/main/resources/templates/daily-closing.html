@@ -13,7 +13,8 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
-<main class="daily-closing-page">
+<link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
+<main class="daily-closing-page erp-workspace erp-daily-closing">
 
     <!-- TOPBAR -->
     <div class="dc-topbar">
@@ -35,7 +36,11 @@
     <section class="dc-panel" th:if="${canReview}">
         <div class="dc-panel-head"><h3>Collection reconciliation</h3></div>
         <div class="dc-panel-body">
-            <p th:text="|Expected PHP ${report.finances.expectedCollections} / Counted PHP ${report.finances.actualCollections} / Verified PHP ${report.finances.verifiedCollections}|"></p>
+            <dl class="erp-metrics erp-metrics-three">
+    <div><dt>Expected</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.finances.expectedCollections, 1, 'COMMA', 2, 'POINT')}"></dd></div>
+    <div><dt>Counted</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.finances.actualCollections, 1, 'COMMA', 2, 'POINT')}"></dd></div>
+    <div><dt>Verified</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.finances.verifiedCollections, 1, 'COMMA', 2, 'POINT')}"></dd></div>
+</dl>
             <p th:text="|${report.finances.awaitingReconciliation} remittances missing or awaiting reconciliation|"></p>
             <p th:text="|Company-stall gross profit PHP ${report.finances.grossProfit} / Company-wide operating expenses PHP ${report.finances.companyExpenses}|"></p>
             <p><a th:href="@{/finance(from=${report.date},through=${report.date})}">View company-wide daily net profit</a></p>
@@ -53,30 +58,30 @@
                 <div class="dc-kpi">
                     <span class="dc-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h18M12 3v18M5 6l-3 9h6L5 6m14 0-3 9h6l-3-9M8 21h8"/></svg></span>
                     <small>Cashier-recorded sold weight</small>
-                    <h2 th:text="${report.recordedKg} + ' kg'">0 kg</h2>
+                    <h2 th:text="${#numbers.formatDecimal(report.recordedKg, 1, 'COMMA', 3, 'POINT')} + ' kg'">0 kg</h2>
                 </div>
                 <div class="dc-kpi">
                     <span class="dc-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 4h5a4 4 0 0 1 0 8H7M4 8h12M4 11h12"/></svg></span>
                     <small>Recorded sales revenue</small>
-                    <h2 th:text="'₱' + ${report.recordedRevenue}">₱0</h2>
+                    <h2 th:text="'₱' + ${#numbers.formatDecimal(report.recordedRevenue, 1, 'COMMA', 2, 'POINT')}">₱0</h2>
                 </div>
                 <div class="dc-kpi">
                     <span class="dc-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3zm0 6v5m0 3v1"/></svg></span>
                     <small>Possible unrecorded / shortages</small>
-                    <h2 th:text="${report.potentialUnrecordedKg} + ' kg'">0 kg</h2>
+                    <h2 th:text="${#numbers.formatDecimal(report.potentialUnrecordedKg, 1, 'COMMA', 3, 'POINT')} + ' kg'">0 kg</h2>
                 </div>
                 <div class="dc-kpi">
                     <span class="dc-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 18l6-6 4 4 8-9m-6 0h6v6"/></svg></span>
                     <small>Possible additional sales value</small>
-                    <h2 th:text="'₱' + ${report.potentialRevenue}">₱0</h2>
+                    <h2 th:text="'₱' + ${#numbers.formatDecimal(report.potentialRevenue, 1, 'COMMA', 2, 'POINT')}">₱0</h2>
                 </div>
             </div>
 
             <!-- Payment Pills -->
             <div class="dc-payment-pills">
-                <span class="dc-badge dc-badge-in" th:text="'Cash: ₱' + ${report.cashSales}"></span>
-                <span class="dc-badge dc-badge-accent" th:text="'GCash: ₱' + ${report.gcashSales}"></span>
-                <span class="dc-badge dc-badge-warn" th:text="'Credit: ₱' + ${report.creditSales}"></span>
+                <span class="dc-badge dc-badge-in" th:text="'Cash: ' + '₱' + ${#numbers.formatDecimal(report.cashSales, 1, 'COMMA', 2, 'POINT')}"></span>
+                <span class="dc-badge dc-badge-accent" th:text="'GCash: ' + '₱' + ${#numbers.formatDecimal(report.gcashSales, 1, 'COMMA', 2, 'POINT')}"></span>
+                <span class="dc-badge dc-badge-warn" th:text="'Credit: ' + '₱' + ${#numbers.formatDecimal(report.creditSales, 1, 'COMMA', 2, 'POINT')}"></span>
             </div>
 
             <!-- Info Notes -->
@@ -148,7 +153,7 @@
             <h3>Company Stall Closing Records</h3>
         </div>
 
-        <div class="dc-table-wrap">
+        <div class="dc-table-wrap" tabindex="0" role="region" aria-label="Scrollable records">
             <table class="dc-table">
                 <thead>
                     <tr>

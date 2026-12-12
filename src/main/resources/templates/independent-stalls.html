@@ -11,9 +11,10 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
-<main class="customers-page">
+<link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
+<main class="customers-page erp-workspace erp-independent-stalls">
   <div class="topbar">
-    <div><h2 class="page-title">Independent Stalls</h2>
+    <div><h1 class="page-title">Independent Stalls</h1>
       <p class="page-sub">Full-delivery credit accounts. Chickens leave company inventory when delivered; collections only reduce debt.</p></div>
     <div class="topbar-actions">
       <a class="btn btn-ghost" th:href="@{/independent-stalls/new}">+ Add Stall</a>
@@ -23,15 +24,17 @@
   </div>
   <p role="alert" th:if="${error}" th:text="${error}" style="color:#b91c1c"></p>
   <p class="notice" th:if="${notice}" th:text="${notice}"></p>
-  <div class="panel"><h3>Outstanding independent-stall credit</h3><h2 th:text="'₱' + ${outstanding}">₱0</h2></div>
+  <section class="panel erp-balance" aria-label="Outstanding credit"><dl class="erp-metrics erp-metrics-single">
+    <div><dt>Outstanding independent-stall credit</dt><dd th:text="'₱' + ${#numbers.formatDecimal(outstanding, 1, 'COMMA', 2, 'POINT')}"></dd></div>
+</dl></section>
   <div class="panel">
     <div class="panel-head"><h3>Independent Stall Accounts</h3></div>
-    <div class="table-wrap"><table><thead><tr><th>Stall</th><th>Contact / ID</th><th>Unpaid Balance</th><th>Actions</th></tr></thead>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table><thead><tr><th>Stall</th><th>Contact / ID</th><th>Unpaid Balance</th><th>Actions</th></tr></thead>
     <tbody>
       <tr th:each="s : ${stalls}">
         <td th:text="${s.name}"></td>
         <td th:text="${s.phone}"></td>
-        <td th:text="'₱' + ${s.balance}"></td>
+        <td class="erp-numeric" th:text="'₱' + ${#numbers.formatDecimal(s.balance, 1, 'COMMA', 2, 'POINT')}"></td>
         <td><div style="display:flex;justify-content:flex-end;gap:8px;align-items:center;flex-wrap:wrap"><a class="btn btn-ghost" th:href="@{/independent-stalls/{id}/edit(id=${s.id})}">Edit</a>
           <form method="post" th:action="@{/independent-stalls/{id}/remove(id=${s.id})}" style="display:inline-block" onsubmit="return confirm('Remove this independent stall? This cannot be undone.');">
             <button class="btn btn-ghost" style="color:#b91c1c;border:1px solid #fecaca;background:#fff;min-height:44px" type="submit">Remove</button>
@@ -42,7 +45,7 @@
   </div>
   <div class="panel">
     <div class="panel-head"><h3>Credit Deliveries</h3></div>
-    <div class="table-wrap"><table><thead><tr><th>Business Date</th><th>Entered At</th><th>DR / Reference</th><th>Independent Stall</th><th>Source</th><th>Product</th><th>Weight</th><th>Price/kg</th><th>Charge</th><th>Receipt</th></tr></thead>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table><thead><tr><th>Business Date</th><th>Entered At</th><th>DR / Reference</th><th>Independent Stall</th><th>Source</th><th>Product</th><th>Weight</th><th>Price/kg</th><th>Charge</th><th>Receipt</th></tr></thead>
     <tbody>
       <tr th:each="d : ${deliveries}">
         <td th:text="${d.businessDate}"></td>
@@ -51,9 +54,9 @@
         <td th:text="${d.customer.name}"></td>
         <td th:text="${d.location.name}"></td>
         <td th:text="${d.productName}"></td>
-        <td th:text="${d.weightKg} + ' kg'"></td>
-        <td th:text="'₱' + ${d.pricePerKg}"></td>
-        <td th:text="'₱' + ${d.total}"></td>
+        <td class="erp-numeric" th:text="${#numbers.formatDecimal(d.weightKg, 1, 'COMMA', 3, 'POINT')} + ' kg'"></td>
+        <td class="erp-numeric" th:text="'₱' + ${#numbers.formatDecimal(d.pricePerKg, 1, 'COMMA', 2, 'POINT')}"></td>
+        <td class="erp-numeric" th:text="'₱' + ${#numbers.formatDecimal(d.total, 1, 'COMMA', 2, 'POINT')}"></td>
         <td><a th:href="@{/sales/{id}(id=${d.id})}">View</a></td>
       </tr>
       <tr th:if="${#lists.isEmpty(deliveries)}"><td colspan="10">No independent-stall deliveries recorded.</td></tr>
@@ -61,9 +64,9 @@
   </div>
   <div class="panel">
     <div class="panel-head"><h3>Collections (not new sales)</h3></div>
-    <div class="table-wrap"><table><thead><tr><th>Business Date</th><th>Entered At</th><th>Stall</th><th>Method</th><th>Amount</th></tr></thead>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table><thead><tr><th>Business Date</th><th>Entered At</th><th>Stall</th><th>Method</th><th>Amount</th></tr></thead>
     <tbody>
-      <tr th:each="c : ${collections}"><td th:text="${c.businessDate}"></td><td th:text="${#temporals.format(c.paidAt,'yyyy-MM-dd HH:mm')}"></td><td th:text="${c.customer.name}"></td><td th:text="${c.method}"></td><td th:text="'₱' + ${c.amount}"></td></tr>
+      <tr th:each="c : ${collections}"><td th:text="${c.businessDate}"></td><td th:text="${#temporals.format(c.paidAt,'yyyy-MM-dd HH:mm')}"></td><td th:text="${c.customer.name}"></td><td th:text="${c.method}"></td><td class="erp-numeric" th:text="'₱' + ${#numbers.formatDecimal(c.amount, 1, 'COMMA', 2, 'POINT')}"></td></tr>
       <tr th:if="${#lists.isEmpty(collections)}"><td colspan="5">No collections recorded.</td></tr>
     </tbody></table></div>
   </div>
