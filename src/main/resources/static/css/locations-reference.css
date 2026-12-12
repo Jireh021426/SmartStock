@@ -24,3 +24,25 @@
 .locations-page :is(.ss-table-scroll,.table-wrap) {max-width:100%;overflow-x:auto;}
 @media(max-width:1250px){:root body > main.locations-page .location-sections {grid-template-columns:repeat(2,minmax(0,1fr));}.locations-page .location-independent{grid-column:1/-1;}}
 @media(max-width:768px){:root body > main.locations-page .location-sections{grid-template-columns:minmax(0,1fr);}.locations-page .location-manage-head{flex-direction:column;align-items:stretch;}.locations-page #balance-history > .ss-filter-row{flex-direction:column;align-items:stretch;}.locations-page #balance-history > .ss-filter-row > label{flex:auto;}.locations-page .location-tabs{gap:16px!important;}.locations-page .location-independent .button{width:100%;}.locations-page .ss-filter-actions .button{white-space:normal;width:100%;}}
+
+/* Overview V2: independent native disclosures and compact location cards. */
+:root body > main.locations-page .location-sections {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+:root body > main.locations-page .location-independent {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:24px;}
+.locations-page .location-independent-content {min-width:0;flex:1;}
+.locations-page .location-independent .button {margin:0;flex-shrink:0;white-space:normal;}
+.locations-page .location-stock .ss-list-heading {margin:0 0 24px;align-items:flex-start;gap:12px;}
+.locations-page .location-stock .location-total {margin:0 0 16px;}
+.locations-page .location-weight-unit {font-size:18px;font-weight:500;color:#5b6577;}
+.locations-page .location-product-disclosure {margin:0;min-width:0;}
+:root body > main.locations-page .location-product-disclosure > summary {display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;min-height:44px;padding:12px;background:#f4f7fa;border:1px solid #edf1f5;border-radius:8px;color:#1746a2;font-size:14px;font-weight:600;}
+.locations-page .location-product-disclosure > summary::-webkit-details-marker {display:none;}
+.locations-page .location-product-disclosure > summary::after {content:'';width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:4px;flex-shrink:0;}
+.locations-page .location-product-disclosure[open] > summary::after {transform:rotate(225deg);}
+.locations-page .location-product-disclosure > summary:focus-visible {outline:2px solid #1746a2;outline-offset:2px;}
+:root body > main.locations-page .location-product-disclosure > .location-product-balances {margin:8px 0 0;padding:0;max-height:250px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cfd8e3 transparent;border:1px solid #edf1f5;border-radius:8px;}
+:root body > main.locations-page .location-product-balances > div {padding:12px!important;border-top:0;border-bottom:1px solid #edf1f5;gap:12px;}
+.locations-page .location-product-balances > div[hidden] {display:none!important;}
+.locations-page .location-product-balances > div:last-child {border-bottom:0;}
+.locations-page .location-product-balances dt {overflow-wrap:anywhere;min-width:0;}
+.locations-page .location-product-balances dd {white-space:nowrap;}
+@media(max-width:768px){:root body > main.locations-page .location-sections {grid-template-columns:minmax(0,1fr);} :root body > main.locations-page .location-independent {flex-direction:column;align-items:stretch;} }
