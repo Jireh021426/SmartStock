@@ -1,19 +1,19 @@
 <!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notifications | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"><link rel="stylesheet" th:href="@{/css/notifications-redesign.css}"></head>
 <body><header th:replace="~{fragments/navigation :: siteHeader}"></header><main class="control-workspace notifications-page">
-<h1>Notifications</h1><p th:text="|${unread} unread|"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
-<p th:if="${canInvestigate}">These exceptions call for investigation. Similar transactions may be legitimate.</p>
-<section class="panel nt-filters" aria-label="Notification filters"><form method="get" th:action="@{/notifications}" class="control-fields">
-<label>Severity<select name="severity"><option value="">All</option><option th:each="s : ${severities}" th:value="${s}" th:text="${s.name() == 'HIGH' ? 'Critical' : (s.name() == 'MEDIUM' ? 'Warning' : 'Information')}" th:selected="${s == severity}"></option></select></label>
+<div class="nt-heading"><div><h1>Notifications</h1><p class="nt-guidance" th:if="${canInvestigate}">These exceptions call for investigation. Similar transactions may be legitimate.</p></div><p class="nt-count" th:text="|${unread} unread|"></p></div><p class="nt-error" role="alert" th:if="${error}" th:text="${error}"></p>
+
+<section class="panel nt-filters" aria-label="Notification filters"><form method="get" th:action="@{/notifications}" class="nt-filter-form">
+<label class="nt-select">Severity<select name="severity"><option value="">All</option><option th:each="s : ${severities}" th:value="${s}" th:text="${s.name() == 'HIGH' ? 'Critical' : (s.name() == 'MEDIUM' ? 'Warning' : 'Information')}" th:selected="${s == severity}"></option></select></label>
 <label class="nt-check"><input type="checkbox" name="unreadOnly" value="true" th:checked="${unreadOnly}"> Unread only</label>
-<label class="nt-check" th:if="${canInvestigate}"><input type="checkbox" name="includeResolved" value="true" th:checked="${includeResolved}"> Include resolved</label><button class="btn btn-primary nt-apply">Apply</button></form>
-<p th:if="${#lists.isEmpty(issues)}">No notifications match the selected filters.</p>
-<article th:each="i : ${issues}" class="panel nt-item" th:classappend="${!read.contains(i.key) ? 'nt-unread' : ''}"><div class="nt-item-head"><div class="nt-item-content"><h2><a th:href="${i.link}" th:text="${i.description}"></a></h2>
-<div class="nt-meta"><span class="nt-severity" th:classappend="|nt-${i.severity.name()}|" th:text="${i.severity.name() == 'HIGH' ? 'Critical' : (i.severity.name() == 'MEDIUM' ? 'Warning' : 'Information')}"></span><span th:text="${i.date}"></span><span th:text="${i.location}"></span><span th:text="${i.employee ?: '-'}"></span><span class="nt-key" th:text="${i.key}"></span><span class="nt-new" th:unless="${read.contains(i.key)}">Unread</span></div></div>
-<span class="nt-status" th:if="${canInvestigate}" th:classappend="${resolved.contains(i.key) ? 'nt-resolved' : 'nt-open'}" th:text="${resolved.contains(i.key) ? 'Resolved' : 'Open'}"></span></div>
+<label class="nt-check" th:if="${canInvestigate}"><input type="checkbox" name="includeResolved" value="true" th:checked="${includeResolved}"> Include resolved</label><button class="btn btn-primary nt-apply">Apply Filters</button></form></section>
+<section class="nt-list" aria-label="Notification results"><p class="panel nt-empty" th:if="${#lists.isEmpty(issues)}">No notifications match the selected filters.</p>
+<article th:each="i : ${issues}" class="nt-item" th:classappend="${!read.contains(i.key) ? 'nt-unread' : ''}"><div class="nt-item-head"><div class="nt-item-content"><div class="nt-item-title"><h2><a th:href="${i.link}" th:text="${i.description}"></a></h2><span class="nt-new" th:unless="${read.contains(i.key)}">Unread</span></div>
+<div class="nt-meta"><span class="nt-severity" th:classappend="|nt-${i.severity.name()}|" th:text="${i.severity.name() == 'HIGH' ? 'Critical' : (i.severity.name() == 'MEDIUM' ? 'Warning' : 'Information')}"></span><span th:text="${i.date}"></span><span th:text="${i.location}"></span><span th:text="${i.employee ?: '-'}"></span><span class="nt-key" th:text="|Ref ${i.key}|"></span></div></div>
+<div class="nt-actions" th:if="${canInvestigate or !read.contains(i.key)}"><span class="nt-status" th:if="${canInvestigate}" th:classappend="${resolved.contains(i.key) ? 'nt-resolved' : 'nt-open'}" th:text="${resolved.contains(i.key) ? 'Resolved' : 'Open'}"></span>
 <form class="nt-read-form" th:unless="${read.contains(i.key)}" method="post" th:action="@{/notifications/event}">
-<input type="hidden" name="key" th:value="${i.key}"><button class="btn" name="action" value="READ">Mark as read</button></form>
-<details class="nt-investigation" th:if="${canInvestigate}"><summary>Investigation</summary>
+<input type="hidden" name="key" th:value="${i.key}"><button class="btn" name="action" value="READ">Mark as read</button></form></div></div>
+<details class="nt-investigation" th:if="${canInvestigate}"><summary>Investigation details</summary>
 <p class="nt-history-empty" th:unless="${history.containsKey(i.key)}">No investigation details available yet.</p><ul class="nt-history" th:if="${history.containsKey(i.key)}"><li th:each="event : ${history.get(i.key)}" th:text="|${event.occurredAt} / ${event.actor} / ${event.action} / ${event.note}|"></li></ul>
 <form method="post" th:action="@{/notifications/event}" class="nt-investigation-form"><input type="hidden" name="key" th:value="${i.key}">
 <label>Investigation note<input name="note" maxlength="1000" required></label>
