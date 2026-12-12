@@ -120,7 +120,7 @@
         value: Number(row.dataset.revenue),
         formatted: row.cells[1].textContent
     }));
-    window.renderDashboardBars(chart, series, {
+    window.renderStockTrend(chart, series, {
         axisFormat: new Intl.NumberFormat('en-PH', {
             style: 'currency', currency: 'PHP', notation: 'compact', maximumFractionDigits: 2
         }),
