@@ -67,6 +67,7 @@
         </div>
         <nav aria-label="Main navigation">
 
+            <a th:href="@{/notifications}"><span>Notifications</span></a>
             <a th:if="${nav.admin or nav.manager}"
                th:href="@{/dashboard}">
                 <svg class="ss-nav-icon" aria-hidden="true"><use href="#i-grid"/></svg><span>Dashboard</span>

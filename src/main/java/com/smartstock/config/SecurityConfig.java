@@ -291,6 +291,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/inventory-loss").hasAnyRole("ADMIN", "MANAGER", "AUDITOR")
                 .requestMatchers(HttpMethod.POST, "/inventory-loss/submit").hasAnyRole("ADMIN", "MANAGER", "AUDITOR")
                 .requestMatchers("/inventory-loss/**").denyAll()
+                .requestMatchers(HttpMethod.GET, "/notifications").authenticated()
+                .requestMatchers(HttpMethod.POST, "/notifications/event").authenticated()
+                .requestMatchers("/notifications/**").denyAll()
                 .requestMatchers("/supplier-payables", "/supplier-payables/**", "/finance", "/finance/**", "/stock-lots", "/stock-lots/**")
                     .hasAnyRole("ADMIN", "MANAGER")
 

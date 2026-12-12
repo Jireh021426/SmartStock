@@ -78,7 +78,7 @@
         <li><a th:href="@{/remittances}" th:text="|${operationalAlerts['flagged']} flagged remittances|"> </a></li>
         <li><a th:href="@{/transfers}" th:text="|${operationalAlerts['transfers']} dispatched transfers|"> </a></li>
         <li><a th:href="@{/transfers}" th:text="|${operationalAlerts['discrepancies']} transfer discrepancies|"> </a></li>
-        <li><a th:href="@{/audits}" th:text="|${operationalAlerts['audits']} pending physical audits|"> </a></li></ul>
+        <li><a th:href="@{/audits}" th:text="|${operationalAlerts['audits']} pending physical audits|"> </a></li><li><a th:href="@{/notifications}">Investigate exceptions</a></li></ul>
     </section>
     <section aria-label="Business performance">
         <p class="dashboard-empty" th:unless="${hasSales}">No sales recorded in this period</p>

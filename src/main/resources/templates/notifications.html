@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notifications | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
+<body><header th:replace="~{fragments/navigation :: siteHeader}"></header><main class="control-workspace">
+<h1>Notifications</h1><p th:text="|${unread} unread|"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
+<p th:if="${canInvestigate}">These exceptions call for investigation. Similar transactions may be legitimate.</p>
+<section class="panel"><form method="get" th:action="@{/notifications}" class="control-fields">
+<label>Severity<select name="severity"><option value="">All</option><option th:each="s : ${severities}" th:value="${s}" th:text="${s}" th:selected="${s == severity}"></option></select></label>
+<label><input type="checkbox" name="unreadOnly" value="true" th:checked="${unreadOnly}"> Unread only</label>
+<label th:if="${canInvestigate}"><input type="checkbox" name="includeResolved" value="true" th:checked="${includeResolved}"> Include resolved</label><button class="btn btn-primary">Apply</button></form>
+<p th:if="${#lists.isEmpty(issues)}">No notifications match the selected filters.</p>
+<article th:each="i : ${issues}" class="panel"><h2><a th:href="${i.link}" th:text="${i.description}"></a></h2>
+<p th:text="|${i.severity} / ${i.date} / ${i.location} / ${i.employee ?: '-'} / ${i.key}|"></p>
+<p th:if="${canInvestigate}" th:text="${resolved.contains(i.key) ? 'Resolved' : 'Open'}"></p>
+<form th:unless="${read.contains(i.key)}" method="post" th:action="@{/notifications/event}">
+<input type="hidden" name="key" th:value="${i.key}"><button class="btn" name="action" value="READ">Mark as read</button></form>
+<details th:if="${canInvestigate}"><summary>Investigation</summary>
+<ul th:if="${history.containsKey(i.key)}"><li th:each="event : ${history.get(i.key)}" th:text="|${event.occurredAt} / ${event.actor} / ${event.action} / ${event.note}|"></li></ul>
+<form method="post" th:action="@{/notifications/event}" class="control-fields"><input type="hidden" name="key" th:value="${i.key}">
+<label>Investigation note<input name="note" maxlength="1000" required></label>
+<button class="btn" name="action" value="NOTE">Add note</button>
+<button class="btn btn-primary" th:unless="${resolved.contains(i.key)}" name="action" value="RESOLVE">Resolve</button>
+<button class="btn" th:if="${resolved.contains(i.key)}" name="action" value="REOPEN">Reopen</button></form></details></article>
+<nav class="control-fields" aria-label="Notification pages" th:if="${lastPage > 0}">
+<a class="btn" th:if="${page > 0}" th:href="@{/notifications(page=${page - 1},severity=${severity},unreadOnly=${unreadOnly},includeResolved=${includeResolved})}">Previous</a>
+<span th:text="|Page ${page + 1} of ${lastPage + 1}|"></span>
+<a class="btn" th:if="${page < lastPage}" th:href="@{/notifications(page=${page + 1},severity=${severity},unreadOnly=${unreadOnly},includeResolved=${includeResolved})}">Next</a></nav>
+</section></main></body></html>
