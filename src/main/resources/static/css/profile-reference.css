@@ -1,0 +1,14 @@
+@media screen {
+:root body .ss-shell .topbar-profile {position:relative;}
+:root body .ss-shell .topbar-profile summary {gap:10px; padding:6px 12px; min-height:44px; border:1px solid #e3e9f0; border-radius:10px;}
+:root body .ss-shell .topbar-profile summary:focus-visible {outline:2px solid #1746a2; outline-offset:2px;}
+:root body .ss-shell .topbar-profile:not([open]) .topbar-profile-menu {display:none!important;}
+:root body .ss-shell .topbar-profile[open] .topbar-profile-menu {display:flex!important; position:absolute; right:0; top:calc(100% + 8px); width:208px; max-width:calc(100vw - 32px); min-width:0; padding:6px; gap:0; background:#fff; border:1px solid #e3e9f0; border-radius:10px; box-shadow:0 8px 24px rgb(15 27 51 / 12%); z-index:300; box-sizing:border-box;}
+:root body .ss-shell .topbar-profile-menu form {margin:5px 0 0!important; padding:5px 0 0!important; border-top:1px solid #e3e9f0!important; width:100%;}
+:root body .ss-shell .topbar-profile-menu :is(.topbar-account,.topbar-logout) {display:flex!important; align-items:center; justify-content:flex-start; gap:12px; width:100%; min-height:44px; padding:10px 12px!important; border:0!important; border-radius:6px; background:transparent!important; box-shadow:none!important; text-align:left; font-size:14px; font-weight:500; text-decoration:none; box-sizing:border-box;}
+:root body .ss-shell .topbar-profile-menu .topbar-account {color:#0f1b33!important;}
+:root body .ss-shell .topbar-profile-menu .topbar-logout {color:#b91c1c!important; font-weight:600;}
+:root body .ss-shell .topbar-profile-menu .topbar-account:is(:hover,:focus-visible) {background:#f4f7fa!important;}
+:root body .ss-shell .topbar-profile-menu .topbar-logout:is(:hover,:focus-visible) {background:#fef2f2!important;}
+:root body .ss-shell .topbar-profile-menu .ico {width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;}
+}
