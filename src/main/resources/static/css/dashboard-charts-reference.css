@@ -10,14 +10,13 @@
 @media(max-width:1100px){.dashboard-page .dashboard-extra-charts{grid-template-columns:1fr}}
 }
 @media screen {
-:root body > main.dashboard-page {max-width:1600px!important;}
 :root body > main.dashboard-page :is(.dashboard-primary,.dashboard-charts,.dashboard-breakdowns){gap:16px!important;}
 :root body > main.dashboard-page :is(.metric-card,.chart-panel,.forecast-panel,.dashboard-breakdown){padding:22px!important;min-width:0;}
 :root body > main.dashboard-page .dashboard-primary .metric-card{display:grid!important;grid-template-columns:32px minmax(0,1fr);grid-template-rows:32px auto;column-gap:10px;row-gap:12px;align-items:center;min-height:144px!important;}
 :root body > main.dashboard-page .dashboard-primary .metric-copy{display:contents!important;}
 :root body > main.dashboard-page .dashboard-primary .dashboard-kpi-icon{grid-column:1;grid-row:1;width:32px!important;height:32px!important;padding:7px;background:#eef6f8;color:#0b7285;border-radius:9px;}
 :root body > main.dashboard-page .dashboard-primary .metric-label{grid-column:2;grid-row:1;margin:0!important;}
-:root body > main.dashboard-page .dashboard-primary .metric-value{grid-column:1/-1;margin:0!important;line-height:1.15;letter-spacing:-.8px;}
+:root body > main.dashboard-page .dashboard-primary .metric-value{grid-column:1/-1;margin:0!important;line-height:1.15;letter-spacing:-.8px;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;}
 :root body > main.dashboard-page .dashboard-primary .metric-comparison{grid-column:1/-1;margin:0!important;}
 :root body > main.dashboard-page .dashboard-charts{align-items:stretch!important;}
 :root body > main.dashboard-page .ss-bar-scroll{padding-top:12px;}
@@ -29,4 +28,23 @@
 @media(min-width:1101px){:root body > main.dashboard-page .dashboard-charts{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)!important;}}
 @media(max-width:1100px){:root body > main.dashboard-page .dashboard-charts{grid-template-columns:minmax(0,1fr)!important;}}
 @media(max-width:600px){:root body > main.dashboard-page :is(.metric-card,.chart-panel,.forecast-panel,.dashboard-breakdown){padding:14px!important;} :root body > main.dashboard-page .dashboard-primary .metric-card{grid-template-columns:24px minmax(0,1fr);column-gap:6px;row-gap:8px;min-height:120px!important;} :root body > main.dashboard-page .dashboard-primary .dashboard-kpi-icon{width:24px!important;height:24px!important;padding:4px;} :root body > main.dashboard-page .dashboard-primary .metric-value{font-size:clamp(17px,5vw,22px)!important;} }
+}
+
+@media screen and (min-width: 1101px) {
+    :root body > main.dashboard-page .dashboard-charts.dashboard-revenue-controls { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)!important; }
+}
+@media screen and (min-width: 601px) and (max-width: 1100px) {
+    :root body > main.dashboard-page .dashboard-primary .metric-value { font-size: clamp(20px, 3vw, 26px); }
+}
+
+@media screen and (max-width: 1100px) {
+    :root body > main.dashboard-page .dashboard-primary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 760px) {
+    :root body.dashboard-screen > main.dashboard-page .heading-actions form {
+        grid-template-columns: minmax(0, 1fr) auto auto!important;
+        width: 100%;
+    }
+    :root body.dashboard-screen > main.dashboard-page #customDates { grid-row: 2!important; }
+    :root body.dashboard-screen > main.dashboard-page .heading-actions :is(select, input) { width: 100%; }
 }

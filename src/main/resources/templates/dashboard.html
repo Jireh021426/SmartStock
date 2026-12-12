@@ -12,15 +12,15 @@
 
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
-<link rel="stylesheet" th:href="@{/css/dashboard.css(v='20261211-responsive-1')}">
+<link rel="stylesheet" th:href="@{/css/dashboard.css(v='20261213-erp')}">
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
-<link rel="stylesheet" th:href="@{/css/dashboard-charts-reference.css(v=3)}">
+<link rel="stylesheet" th:href="@{/css/dashboard-charts-reference.css(v=4)}">
 <main class="dashboard-page">
 
     <div class="heading">
         <div>
-            <h2>Dashboard</h2>
+            <h1 class="page-title">Dashboard</h1>
             <p class="dashboard-period" th:text="|${#temporals.format(periodStart, 'd MMM yyyy')} – ${#temporals.format(periodLastDay, 'd MMM yyyy')}|"></p>
         </div>
 
@@ -49,7 +49,7 @@
                     </label>
                 </div>
                 <button class="button" type="submit">View</button>
-                <a class="button ghost" th:href="@{/dashboard/export(from=${periodStart},to=${periodLastDay})}">Export</a>
+                <a class="button ghost" th:href="@{/dashboard/export(from=${periodStart},to=${periodLastDay})}"><svg class="dashboard-action-icon" aria-hidden="true"><use href="#i-download"/></svg>Export</a>
             </form>
             <p id="dashboard-range-error" class="dashboard-range-error" role="alert"
                th:hidden="${#strings.isEmpty(revenueRangeError)}" th:text="${revenueRangeError}"></p>
@@ -72,13 +72,57 @@
         </ul>
     </section>
 
-    <section class="panel" th:if="${operationalAlerts != null and !operationalAlerts.isEmpty()}" aria-label="Operational exceptions">
-        <h3>Operational review queue</h3><p>Current records across all dates; discrepancies require investigation.</p>
-        <ul><li><a th:href="@{/remittances}" th:text="|${operationalAlerts['remittances']} submitted remittances|"> </a></li>
-        <li><a th:href="@{/remittances}" th:text="|${operationalAlerts['flagged']} flagged remittances|"> </a></li>
-        <li><a th:href="@{/transfers}" th:text="|${operationalAlerts['transfers']} dispatched transfers|"> </a></li>
-        <li><a th:href="@{/transfers}" th:text="|${operationalAlerts['discrepancies']} transfer discrepancies|"> </a></li>
-        <li><a th:href="@{/audits}" th:text="|${operationalAlerts['audits']} pending physical audits|"> </a></li><li><a th:href="@{/notifications}">Investigate exceptions</a></li></ul>
+    <section class="panel dashboard-review" th:if="${operationalAlerts != null and !operationalAlerts.isEmpty()}"
+             aria-labelledby="dashboard-review-heading">
+        <div class="dashboard-review-head">
+            <div>
+                <h3 id="dashboard-review-heading">Operational review queue</h3>
+                <p>Review outstanding records across all dates.</p>
+            </div>
+            <a class="button ghost" th:href="@{/notifications}">Investigate exceptions</a>
+        </div>
+        <ul class="dashboard-review-grid">
+            <li>
+                <a class="dashboard-review-link dashboard-tone-blue" th:href="@{/remittances}">
+                    <svg class="dashboard-review-icon" aria-hidden="true"><use href="#i-wallet"/></svg>
+                    <span class="dashboard-review-copy"><strong>Submitted remittances</strong><small>Awaiting verification</small></span>
+                    <span class="dashboard-review-count" th:text="${operationalAlerts['remittances']}"></span>
+                    <span class="dashboard-review-arrow" aria-hidden="true">&rsaquo;</span>
+                </a>
+            </li>
+            <li>
+                <a class="dashboard-review-link dashboard-tone-orange" th:href="@{/remittances}">
+                    <svg class="dashboard-review-icon" aria-hidden="true"><use href="#i-bell"/></svg>
+                    <span class="dashboard-review-copy"><strong>Flagged remittances</strong><small>Review reported differences</small></span>
+                    <span class="dashboard-review-count" th:text="${operationalAlerts['flagged']}"></span>
+                    <span class="dashboard-review-arrow" aria-hidden="true">&rsaquo;</span>
+                </a>
+            </li>
+            <li>
+                <a class="dashboard-review-link dashboard-tone-teal" th:href="@{/transfers}">
+                    <svg class="dashboard-review-icon" aria-hidden="true"><use href="#i-truck"/></svg>
+                    <span class="dashboard-review-copy"><strong>Dispatched transfers</strong><small>Awaiting receipt confirmation</small></span>
+                    <span class="dashboard-review-count" th:text="${operationalAlerts['transfers']}"></span>
+                    <span class="dashboard-review-arrow" aria-hidden="true">&rsaquo;</span>
+                </a>
+            </li>
+            <li>
+                <a class="dashboard-review-link dashboard-tone-red" th:href="@{/transfers}">
+                    <svg class="dashboard-review-icon" aria-hidden="true"><use href="#i-swap"/></svg>
+                    <span class="dashboard-review-copy"><strong>Transfer discrepancies</strong><small>Review stock differences</small></span>
+                    <span class="dashboard-review-count" th:text="${operationalAlerts['discrepancies']}"></span>
+                    <span class="dashboard-review-arrow" aria-hidden="true">&rsaquo;</span>
+                </a>
+            </li>
+            <li class="dashboard-review-wide">
+                <a class="dashboard-review-link dashboard-tone-purple" th:href="@{/audits}">
+                    <svg class="dashboard-review-icon" aria-hidden="true"><use href="#i-clipboard"/></svg>
+                    <span class="dashboard-review-copy"><strong>Pending physical audits</strong><small>Review submitted stock counts</small></span>
+                    <span class="dashboard-review-count" th:text="${operationalAlerts['audits']}"></span>
+                    <span class="dashboard-review-arrow" aria-hidden="true">&rsaquo;</span>
+                </a>
+            </li>
+        </ul>
     </section>
     <section aria-label="Business performance">
         <p class="dashboard-empty" th:unless="${hasSales}">No sales recorded in this period</p>
@@ -105,12 +149,12 @@
             <article class="metric-card">
                 <svg class="dashboard-kpi-icon" aria-hidden="true"><use href="#i-peso"/></svg>
                 <div class="metric-copy"><p class="metric-label">Stock value</p>
-                    <p class="metric-value" th:text="'₱' + ${stockCostValue}"></p></div>
+                    <p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(stockCostValue, 1, 'COMMA', 2, 'POINT')}|"></p></div>
             </article>
         </div>
     </section>
 
-    <div class="dashboard-charts">
+    <div class="dashboard-charts dashboard-revenue-controls">
     <section class="panel chart-panel" id="revenue-trend" aria-labelledby="revenue-heading">
         <div class="panel-head">
             <h3 id="revenue-heading">Revenue trend</h3>
@@ -140,12 +184,38 @@
         </details>
     </section>
 
-    <section class="panel" th:if="${financialControls != null and !#maps.isEmpty(financialControls)}">
-        <h3>Financial controls</h3>
-        <p><a th:href="@{/supplier-payables}" th:text="|Outstanding supplier payables PHP ${financialControls.payables}|"></a></p>
-        <p><a th:href="@{/finance}" th:text="|Recorded bank deposits PHP ${financialControls.deposits}|"></a></p>
-        <p th:text="|${operationalAlerts.suppliers} overdue supplier obligations|"></p>
+    <section class="panel dashboard-controls" th:if="${financialControls != null and !#maps.isEmpty(financialControls)}"
+             aria-labelledby="dashboard-controls-heading">
+        <div class="panel-head"><h3 id="dashboard-controls-heading">Financial controls</h3></div>
+        <ul class="dashboard-controls-list">
+            <li>
+                <a class="dashboard-control-link dashboard-tone-blue" th:href="@{/supplier-payables}">
+                    <svg class="dashboard-review-icon" aria-hidden="true"><use href="#i-receipt"/></svg>
+                    <span class="dashboard-review-copy"><span>Outstanding supplier payables</span>
+                        <strong th:text="|&#8369;${#numbers.formatDecimal(financialControls.payables, 1, 'COMMA', 2, 'POINT')}|"></strong></span>
+                    <span class="dashboard-review-arrow" aria-hidden="true">&rsaquo;</span>
+                </a>
+            </li>
+            <li>
+                <a class="dashboard-control-link dashboard-tone-teal" th:href="@{/finance}">
+                    <svg class="dashboard-review-icon" aria-hidden="true"><use href="#i-wallet"/></svg>
+                    <span class="dashboard-review-copy"><span>Recorded bank deposits</span>
+                        <strong th:text="|&#8369;${#numbers.formatDecimal(financialControls.deposits, 1, 'COMMA', 2, 'POINT')}|"></strong></span>
+                    <span class="dashboard-review-arrow" aria-hidden="true">&rsaquo;</span>
+                </a>
+            </li>
+            <li>
+                <a class="dashboard-control-link dashboard-tone-orange" th:href="@{/supplier-payables}">
+                    <svg class="dashboard-review-icon" aria-hidden="true"><use href="#i-clock"/></svg>
+                    <span class="dashboard-review-copy"><span>Overdue supplier obligations</span>
+                        <strong th:text="${operationalAlerts.suppliers}"></strong></span>
+                    <span class="dashboard-review-arrow" aria-hidden="true">&rsaquo;</span>
+                </a>
+            </li>
+        </ul>
     </section>
+    </div>
+
     <section class="panel" th:if="${locationGrossProfit != null and !#lists.isEmpty(locationGrossProfit)}">
         <h3>Gross profit by location and product</h3>
         <details><summary>By sales location</summary>
@@ -226,8 +296,6 @@
             </div>
         </div>
     </section>
-
-    </div>
 
     <section class="dashboard-charts dashboard-extra-charts" aria-label="Sales comparisons">
     <section class="panel chart-panel"><div class="panel-head"><h3>Sales by location</h3></div>
