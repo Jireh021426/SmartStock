@@ -13,6 +13,7 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
+<link rel="stylesheet" th:href="@{/css/audits-reference.css(v=20261212)}">
 <main class="audits-page">
 
     <div class="topbar">
@@ -26,7 +27,7 @@
     <p class="notice-msg" th:if="${notice}" th:text="${notice}"></p>
 
     <!-- AUDITOR FORM -->
-    <div class="panel" th:if="${isAuditor}">
+    <div class="panel audit-count-panel" th:if="${isAuditor}">
         <div class="panel-head">
             <h3>Submit Physical Stock Count</h3>
             <span class="text-muted" style="font-size: 12px;">Count stock physically before entering the quantity.</span>
@@ -87,7 +88,7 @@
                     <p><span>Location:</span> <strong th:text="${a.location.name}"></strong></p>
                     <p><span>Expected:</span> <strong th:text="${a.expectedKg} + ' kg'"></strong></p>
                     <p><span>Counted:</span> <strong th:text="${a.countedKg} + ' kg'"></strong></p>
-                    <p><span>Variance:</span> <strong class="text-danger" th:text="${a.varianceKg} + ' kg'"></strong></p>
+                    <p><span>Variance:</span> <strong th:classappend="${a.varianceKg.signum() != 0} ? 'text-danger' : ''" th:text="${a.varianceKg} + ' kg'"></strong></p>
                     <p><span>Auditor:</span> <strong th:text="${a.auditor.fullName}"></strong></p>
                     <p class="full-width"><span>Count note:</span> <span th:text="${a.countNote}"></span></p>
                 </div>
@@ -114,7 +115,7 @@
     </div>
 
     <!-- AUDIT HISTORY -->
-    <div class="panel">
+    <div class="panel audit-history-panel">
         <div class="panel-head">
             <h3>Physical Audit History</h3>
         </div>
