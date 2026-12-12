@@ -101,6 +101,11 @@ public class Sale {
     @Column(precision = 14, scale = 3)
     private BigDecimal legacyCostWeightKg;
 
+    @Column(precision = 12, scale = 2)
+    private BigDecimal catalogPriceAtSale;
+
+    public BigDecimal getCatalogPriceAtSale() { return catalogPriceAtSale; }
+
     public BigDecimal getLegacyCostWeightKg() { return legacyCostWeightKg; }
 
     public void captureAllocatedCost(BigDecimal cost, BigDecimal legacyKg) {
@@ -236,6 +241,8 @@ public class Sale {
 
         this.pricePerKg = product.getPrice()
                 .setScale(2, RoundingMode.HALF_UP);
+
+        this.catalogPriceAtSale = this.pricePerKg;
 
         // Revenue
         this.total = this.weightKg

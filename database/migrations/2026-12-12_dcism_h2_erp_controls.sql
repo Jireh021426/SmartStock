@@ -131,3 +131,10 @@ CREATE TABLE IF NOT EXISTS security_activity (
     recorded_at TIMESTAMP NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_security_activity_at ON security_activity(recorded_at);
+ALTER TABLE sale ADD COLUMN IF NOT EXISTS catalog_price_at_sale NUMERIC(12,2);
+ALTER TABLE operational_exception_event ADD COLUMN IF NOT EXISTS issue_date DATE;
+ALTER TABLE operational_exception_event ADD COLUMN IF NOT EXISTS issue_severity VARCHAR(16);
+ALTER TABLE operational_exception_event ADD COLUMN IF NOT EXISTS issue_location VARCHAR(255);
+ALTER TABLE operational_exception_event ADD COLUMN IF NOT EXISTS issue_employee VARCHAR(255);
+ALTER TABLE operational_exception_event ADD COLUMN IF NOT EXISTS issue_description VARCHAR(255);
+ALTER TABLE operational_exception_event ADD COLUMN IF NOT EXISTS issue_link VARCHAR(255);

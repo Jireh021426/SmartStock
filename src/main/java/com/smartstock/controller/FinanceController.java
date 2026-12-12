@@ -52,9 +52,11 @@ public class FinanceController {
         }
         var all = remittances.findAllByOrderBySubmittedAtDesc();
         var verified = all.stream().filter(r -> r.getStatus() == Remittance.Status.VERIFIED).toList();
+        var eligible = verified.stream().filter(treasury::eligible).toList();
         var history = allocations.findAllByOrderByBusinessDateDescIdDesc();
-        BigDecimal cash = sum(verified.stream().map(Remittance::getConfirmedCash));
-        BigDecimal gcash = sum(verified.stream().map(Remittance::getConfirmedGcash));
+        var committed = history.stream().filter(a -> treasury.eligible(a.getRemittance())).toList();
+        BigDecimal cash = sum(eligible.stream().map(Remittance::getConfirmedCash));
+        BigDecimal gcash = sum(eligible.stream().map(Remittance::getConfirmedGcash));
         var active = history.stream().filter(a -> a.getReleasedAt() == null).toList();
         BigDecimal deposits = sum(active.stream().filter(a -> a.getKind() == RemittanceAllocation.Kind.BANK_DEPOSIT)
                 .map(RemittanceAllocation::getAmount));
@@ -65,14 +67,16 @@ public class FinanceController {
         model.addAttribute("through", end);
         model.addAttribute("today", today);
         model.addAttribute("verified", verified);
+        model.addAttribute("eligible", eligible);
+        model.addAttribute("fundingStart", treasury.fundingStart());
         model.addAttribute("unverified", all.size() - verified.size());
         model.addAttribute("flagged", all.stream().filter(r -> r.getStatus() == Remittance.Status.FLAGGED).toList());
         model.addAttribute("history", history);
         model.addAttribute("deposits", deposits);
         model.addAttribute("reserved", reserved);
-        model.addAttribute("cashAvailable", cash.subtract(sum(history.stream()
+        model.addAttribute("cashAvailable", cash.subtract(sum(committed.stream()
                 .filter(a -> a.getSource() == RemittanceAllocation.Source.CASH).map(RemittanceAllocation::getCommittedAmount))));
-        model.addAttribute("gcashAvailable", gcash.subtract(sum(history.stream()
+        model.addAttribute("gcashAvailable", gcash.subtract(sum(committed.stream()
                 .filter(a -> a.getSource() == RemittanceAllocation.Source.GCASH).map(RemittanceAllocation::getCommittedAmount))));
         model.addAttribute("receivables", sum(customers.findAll().stream().map(Customer::getBalance)));
         model.addAttribute("payables", sum(payables.findAll().stream().map(SupplierPayable::getOutstanding)));

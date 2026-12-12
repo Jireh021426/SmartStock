@@ -25,12 +25,39 @@ public class NotificationController {
         this.events = events;
     }
 
+    private boolean canReadArchive(Authentication auth, String key) {
+        if (!exceptions.canInvestigate(auth)) return false;
+        if (key.startsWith("security:")) {
+            return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        }
+        if (key.startsWith("supplier:")) {
+            return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")
+                    || a.getAuthority().equals("ROLE_MANAGER"));
+        }
+        return true;
+    }
+
+    private List<Issue> available(Authentication auth, boolean showArchived) {
+        var current = exceptions.issues(auth);
+        if (!showArchived || !exceptions.canInvestigate(auth)) return current;
+        Map<String, Issue> byKey = new LinkedHashMap<>();
+        current.forEach(issue -> byKey.put(issue.key(), issue));
+        for (var event : events.findByActionNotAndIssueDateIsNotNullOrderByIdDesc(Action.READ)) {
+            if (canReadArchive(auth, event.getIssueKey())) {
+                byKey.putIfAbsent(event.getIssueKey(), new Issue(event.getIssueKey(),
+                        Severity.valueOf(event.getIssueSeverity()), event.getIssueDate(), event.getIssueLocation(),
+                        event.getIssueEmployee(), event.getIssueDescription(), event.getIssueLink()));
+            }
+        }
+        return List.copyOf(byKey.values());
+    }
+
     @GetMapping
     public String index(@RequestParam(required = false) Severity severity,
                         @RequestParam(defaultValue = "false") boolean unreadOnly,
                         @RequestParam(defaultValue = "false") boolean includeResolved,
                         @RequestParam(defaultValue = "0") int page, Authentication auth, Model model) {
-        var issues = exceptions.issues(auth);
+        var issues = available(auth, includeResolved);
         Set<String> read = events.findByActorAndActionOrderByIdAsc(auth.getName(), Action.READ).stream()
                 .map(OperationalExceptionEvent::getIssueKey).collect(Collectors.toSet());
         Map<String, List<OperationalExceptionEvent>> history = exceptions.canInvestigate(auth) && !issues.isEmpty()
@@ -70,14 +97,20 @@ public class NotificationController {
         if (action != Action.READ && !exceptions.canInvestigate(auth)) {
             throw new org.springframework.security.access.AccessDeniedException("Investigation access is required.");
         }
-        if (exceptions.issues(auth).stream().noneMatch(i -> i.key().equals(key))) {
+        Issue issue = available(auth, true).stream().filter(i -> i.key().equals(key)).findFirst().orElse(null);
+        if (issue == null) {
             flash.addFlashAttribute("error", "The notification is no longer available.");
         } else if (action != Action.READ && (note == null || note.isBlank() || note.trim().length() > 1000)) {
             flash.addFlashAttribute("error", "Enter an investigation note of up to 1,000 characters.");
         } else if (action != Action.READ || events.findByActorAndActionOrderByIdAsc(auth.getName(), Action.READ)
                 .stream().noneMatch(e -> e.getIssueKey().equals(key))) {
-            events.save(new OperationalExceptionEvent(key, action, auth.getName(),
-                    action == Action.READ ? null : note.trim()));
+            var event = new OperationalExceptionEvent(key, action, auth.getName(),
+                    action == Action.READ ? null : note.trim());
+            if (action != Action.READ) {
+                event.captureIssue(issue.date(), issue.severity().name(), issue.location(), issue.employee(),
+                        issue.description(), issue.link());
+            }
+            events.save(event);
         }
         return "redirect:/notifications";
     }

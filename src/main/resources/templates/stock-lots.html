@@ -1,11 +1,30 @@
 <!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Inventory Lots | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
 <body><header th:replace="~{fragments/navigation :: siteHeader}"></header><main class="control-workspace">
 <h1>Inventory lots</h1><p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
-<section class="panel"><h2>Tracked stock by location</h2><div class="table-wrap"><table>
+<section class="panel"><h2>Tracked stock by location</h2>
+<form class="control-fields" method="get" th:action="@{/stock-lots}">
+<label>Location<select name="locationId"><option value="">All locations</option>
+<option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}" th:selected="${selectedLocation == l.id}"></option></select></label>
+<button class="btn">Apply</button></form>
+<p th:text="|Acquisition value of tracked stock PHP ${trackedValue}|"></p>
+<div class="table-wrap"><table>
 <thead><tr><th>Lot</th><th>Product</th><th>Location</th><th>Received</th><th>Age (days)</th><th>Expiration</th><th>Remaining kg</th><th>PHP/kg</th></tr></thead>
-<tbody><tr th:each="p : ${positions}" th:with="age=${today.toEpochDay() - p.lot.receivedDate.toEpochDay()}"><td th:text="${p.lot.id}"></td><td th:text="${p.lot.product.name}"></td><td th:text="${p.location.name}"></td><td th:text="${p.lot.receivedDate}"></td>
+<tbody><tr th:each="p : ${positions}" th:with="age=${today.toEpochDay() - p.lot.receivedDate.toEpochDay()}"><td><a th:href="@{/stock-lots(lotId=${p.lot.id},locationId=${selectedLocation})}" th:text="${p.lot.id}"></a></td><td th:text="${p.lot.product.name}"></td><td th:text="${p.location.name}"></td><td th:text="${p.lot.receivedDate}"></td>
 <td th:text="${age >= warningAge ? age + ' (check stock)' : age}"></td><td th:text="${p.lot.expirationDate == null ? 'Unknown' : p.lot.expirationDate}"></td><td th:text="${p.remaining}"></td><td th:text="${p.lot.unitCost}"></td></tr>
 <tr th:if="${#lists.isEmpty(positions)}"><td colspan="8">No tracked stock available.</td></tr></tbody></table></div></section>
+<section class="panel" th:if="${selectedLot != null}">
+<h2 th:text="|Lot #${selectedLot} movement history|"></h2>
+<div class="table-wrap"><table><thead><tr><th>Recorded</th><th>Location</th><th>Weight change (kg)</th><th>Movement</th><th>Transfer</th><th>Sale</th></tr></thead>
+<tbody><tr th:each="r : ${ledger.content}"><td th:text="${r.recordedAt}"></td>
+<td th:text="${r.location == null ? 'In transit' : r.location.name}"></td><td th:text="${r.deltaKg}"></td>
+<td th:text="${r.movement == null ? 'Opening reconciliation' : r.movement.reason}"></td>
+<td th:text="${r.transfer == null ? '-' : r.transfer.id}"></td><td th:text="${r.sale == null ? '-' : r.sale.id}"></td></tr>
+<tr th:if="${ledger.empty}"><td colspan="6">No lot movements found.</td></tr></tbody></table></div>
+<nav class="control-fields" aria-label="Lot history pages" th:if="${ledger.totalPages > 1}">
+<a class="btn" th:if="${ledger.hasPrevious()}" th:href="@{/stock-lots(lotId=${selectedLot},locationId=${selectedLocation},page=${ledger.number - 1})}">Previous</a>
+<span th:text="|Page ${ledger.number + 1} of ${ledger.totalPages}|"></span>
+<a class="btn" th:if="${ledger.hasNext()}" th:href="@{/stock-lots(lotId=${selectedLot},locationId=${selectedLocation},page=${ledger.number + 1})}">Next</a></nav>
+</section>
 <section class="panel"><h2>Reconcile documented opening stock</h2><p>Assign acquisition details to existing stock using a supporting record. This leaves the recorded weight unchanged.</p>
 <form method="post" th:action="@{/stock-lots/opening}" class="control-fields">
 <label>Location<select name="locationId" required><option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}"></option></select></label>

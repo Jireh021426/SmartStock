@@ -155,9 +155,22 @@ public class OperationalExceptionService {
     private void addSalesAlerts(List<Issue> result, LocalDate today) {
         LocalDate yesterday = today.minusDays(1);
         var closingRows = closings.findByBusinessDateOrderByIdDesc(yesterday);
+        var reopenedBy = closingRows.stream().filter(c -> c.getReopenedBy() != null)
+                .collect(java.util.stream.Collectors.groupingBy(DailyStockClosing::getReopenedBy));
+        for (var reopened : reopenedBy.entrySet()) {
+            if (reopened.getValue().size() >= 3) {
+                var first = reopened.getValue().getFirst();
+                result.add(new Issue("reopened-closing:" + first.getId(), Severity.MEDIUM, yesterday,
+                        first.getLocation().getName(), reopened.getKey(), "Employee reopened three or more daily counts.",
+                        "/daily-closing?date=" + yesterday));
+            }
+        }
         Set<String> observed = new HashSet<>();
         Map<String, Sale> previous = new HashMap<>();
-        for (Sale row : sales.findByBusinessDateGreaterThanEqualAndBusinessDateLessThan(today.minusDays(30), today.plusDays(1))) {
+        var periodSales = sales.findByBusinessDateGreaterThanEqualAndBusinessDateLessThan(today.minusDays(30), today.plusDays(1))
+                .stream().sorted(Comparator.comparing(Sale::getSoldAt).thenComparing(Sale::getId)).toList();
+        Map<String, Integer> shiftVolume = new HashMap<>();
+        for (Sale row : periodSales) {
             if (row.getLocation() == null) {
                 continue;
             }
@@ -167,7 +180,17 @@ public class OperationalExceptionService {
                 result.add(new Issue("below-cost:" + row.getId(), Severity.HIGH, row.getBusinessDate(),
                         location, actor, "Recorded sale is below its acquisition cost.", "/sales"));
             }
+            if (row.getCatalogPriceAtSale() != null && row.getPricePerKg().compareTo(
+                    row.getCatalogPriceAtSale().multiply(new java.math.BigDecimal("0.85"))) < 0) {
+                result.add(new Issue("discount:" + row.getId(), Severity.MEDIUM, row.getBusinessDate(),
+                        location, actor, "Sale price was more than 15% below the catalog price recorded at sale.", "/sales"));
+            }
             if (row.getCashier() != null && !row.isIndependentDelivery()) {
+                String hour = row.getCashier().getId() + ":" + row.getSoldAt().truncatedTo(java.time.temporal.ChronoUnit.HOURS);
+                if (shiftVolume.merge(hour, 1, Integer::sum) == 60) {
+                    result.add(new Issue("sales-volume:" + row.getId(), Severity.INFORMATION, row.getBusinessDate(),
+                            location, actor, "Cashier recorded 60 sales within one clock hour.", "/sales"));
+                }
                 String fingerprint = row.getCashier().getId() + ":" + row.getProduct().getId() + ":"
                         + row.getLocation().getId() + ":" + row.getWeightKg() + ":" + row.getTotal()
                         + ":" + row.getPaymentMethod();

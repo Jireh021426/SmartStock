@@ -6,5 +6,7 @@ import java.util.List;
 
 public interface OperationalExceptionEventRepository extends JpaRepository<OperationalExceptionEvent, Long> {
     List<OperationalExceptionEvent> findByIssueKeyInOrderByIdAsc(List<String> keys);
+
+    List<OperationalExceptionEvent> findByActionNotAndIssueDateIsNotNullOrderByIdDesc(OperationalExceptionEvent.Action action);
     List<OperationalExceptionEvent> findByActorAndActionOrderByIdAsc(String actor, OperationalExceptionEvent.Action action);
 }

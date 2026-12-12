@@ -17,6 +17,30 @@ public class OperationalExceptionEvent {
     @Column(length = 1000) private String note;
     @Column(nullable = false) private LocalDateTime occurredAt;
 
+    private java.time.LocalDate issueDate;
+    @Column(length = 16) private String issueSeverity;
+    @Column(length = 255) private String issueLocation;
+    @Column(length = 255) private String issueEmployee;
+    @Column(length = 255) private String issueDescription;
+    @Column(length = 255) private String issueLink;
+
+    public void captureIssue(java.time.LocalDate date, String severity, String location, String employee,
+                             String description, String link) {
+        issueDate = date;
+        issueSeverity = severity;
+        issueLocation = location;
+        issueEmployee = employee;
+        issueDescription = description;
+        issueLink = link;
+    }
+
+    public java.time.LocalDate getIssueDate() { return issueDate; }
+    public String getIssueSeverity() { return issueSeverity; }
+    public String getIssueLocation() { return issueLocation; }
+    public String getIssueEmployee() { return issueEmployee; }
+    public String getIssueDescription() { return issueDescription; }
+    public String getIssueLink() { return issueLink; }
+
     protected OperationalExceptionEvent() {}
 
     public OperationalExceptionEvent(String issueKey, Action action, String actor, String note) {

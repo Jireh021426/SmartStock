@@ -35,8 +35,21 @@ public class StockLotController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public String index(Model model) {
-        model.addAttribute("positions", entries.available());
+    public String index(@RequestParam(required = false) Long locationId,
+                        @RequestParam(required = false) Long lotId,
+                        @RequestParam(defaultValue = "0") int page, Model model) {
+        var positions = entries.available().stream()
+                .filter(p -> locationId == null || locationId.equals(p.getLocation().getId())).toList();
+        model.addAttribute("positions", positions);
+        var trackedValue = positions.stream().map(p -> p.getRemaining().multiply(p.getLot().getUnitCost()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, java.math.RoundingMode.HALF_UP);
+        model.addAttribute("trackedValue", trackedValue);
+        model.addAttribute("selectedLocation", locationId);
+        model.addAttribute("selectedLot", lotId);
+        if (lotId != null) {
+            model.addAttribute("ledger", entries.findByLotIdOrderByIdDesc(lotId,
+                    org.springframework.data.domain.PageRequest.of(Math.max(0, page), 25)));
+        }
         model.addAttribute("locations", locations.findByActiveTrueOrderByNameAsc());
         model.addAttribute("products", products.findAll());
         model.addAttribute("today", LocalDate.now(ZoneId.of("Asia/Manila")));

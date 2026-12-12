@@ -27,6 +27,15 @@ public class StockLotEntry {
     @Column(nullable = false)
     private LocalDateTime recordedAt;
 
+    public Long getId() { return id; }
+    public StockLot getLot() { return lot; }
+    public StockLocation getLocation() { return location; }
+    public StockTransfer getTransfer() { return transfer; }
+    public StockMovement getMovement() { return movement; }
+    public Sale getSale() { return sale; }
+    public BigDecimal getDeltaKg() { return deltaKg; }
+    public LocalDateTime getRecordedAt() { return recordedAt; }
+
     protected StockLotEntry() {}
 
     public StockLotEntry(StockLot lot, StockLocation location, StockTransfer transfer,

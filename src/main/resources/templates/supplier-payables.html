@@ -15,6 +15,9 @@
 <div class="table-wrap"><table><thead><tr><th>Supplier</th><th>Delivery</th><th>Invoice</th><th>Due</th><th>Amount (PHP)</th><th>Balance (PHP)</th><th>Days overdue</th><th>Evidence</th></tr></thead>
 <tbody><tr th:each="row : ${lines}"><td th:text="${row.payable.supplier.name}"></td><td th:text="${row.payable.deliveryKey}"></td><td th:text="${row.payable.invoice}"></td><td th:text="${row.payable.dueDate}"></td><td th:text="${row.payable.amount}"></td><td th:text="${row.closing}"></td><td th:text="${row.daysOverdue}"></td><td th:text="${row.payable.evidence}"></td></tr>
 <tr th:if="${#lists.isEmpty(lines)}"><td colspan="8">No obligations for this statement.</td></tr></tbody></table></div>
+<h3>Aging as of statement end</h3>
+<dl class="control-fields"><div th:each="bucket : ${aging}"><dt th:text="${bucket.key}"></dt>
+<dd th:text="|PHP ${bucket.value}|"></dd></div></dl>
 <h3>Payment history</h3><div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Reference</th><th>Amount (PHP)</th><th>Recorded by</th></tr></thead>
 <tbody><tr th:each="p : ${settlements}"><td th:text="${p.payable.invoice}"></td><td th:text="${p.paymentDate}"></td><td th:text="${p.paymentReference}"></td><td th:text="${p.amount}"></td><td th:text="${p.recordedBy}"></td></tr>
 <tr th:if="${#lists.isEmpty(settlements)}"><td colspan="5">No payments this month.</td></tr></tbody></table></div></section>
@@ -34,6 +37,11 @@
 <section class="panel control-action"><h2>Supplier payment terms</h2>
 <form th:action="@{/supplier-payables/terms}" method="post" class="control-fields">
 <label>Supplier<select name="supplierId" required><option th:each="s : ${suppliers}" th:value="${s.id}" th:text="|${s.name} (${s.paymentTermDays} days)|"></option></select></label><label>Days after invoice<input type="number" name="days" min="0" max="365" required></label><button class="btn btn-primary">Save terms</button></form></section>
+<section class="panel"><h2>Supplier activity</h2>
+<div class="table-wrap"><table><thead><tr><th>Supplier</th><th>Delivery references</th><th>Received kg</th><th>Recorded cost (PHP)</th></tr></thead>
+<tbody><tr th:each="r : ${supplierActivity}"><td th:text="${r.supplier}"></td><td th:text="${r.deliveries}"></td><td th:text="${r.kilograms}"></td><td th:text="${r.cost}"></td></tr>
+<tr th:if="${#lists.isEmpty(supplierActivity)}"><td colspan="4">No supplier activity for this month.</td></tr></tbody></table></div>
+</section>
 <section class="panel"><h2>Purchase price history</h2><div class="table-wrap"><table><thead><tr><th>Product</th><th>Supplier</th><th>Received</th><th>Delivery</th><th>kg</th><th>PHP/kg</th></tr></thead>
 <tbody><tr th:each="m : ${purchases}"><td th:text="${m.product.name}"></td><td th:text="${m.supplier.name}"></td><td th:text="${m.businessDate}"></td><td th:text="${m.deliveryReceiptNumber}"></td><td th:text="${m.weightKg}"></td><td th:text="${m.purchaseCostPerKg}"></td></tr>
 <tr th:if="${#lists.isEmpty(purchases)}"><td colspan="6">No supplier deliveries for this month.</td></tr></tbody></table></div></section>

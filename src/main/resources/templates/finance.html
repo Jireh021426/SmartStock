@@ -15,8 +15,9 @@
 </dl><p><a th:href="@{/remittances}">Remittance history</a></p>
 <p th:each="r : ${flagged}" th:text="|Flagged remittance #${r.id} / ${r.location.name} / ${r.businessDate} / cash variance ${r.cashVariance} / GCash variance ${r.gcashVariance}|"></p></section>
 <section class="panel"><h2>Allocate verified funds</h2>
+<p th:if="${fundingStart != null}" th:text="|Funding is available from verified remittances dated ${fundingStart} or later.|"></p>
 <form method="post" th:action="@{/finance/allocate}" class="control-fields"><label>Remittance<select name="remittanceId" required><option value="">Select verified remittance</option>
-<option th:each="r : ${verified}" th:value="${r.id}" th:text="|#${r.id} / ${r.location.name} / ${r.businessDate}|"></option></select></label>
+<option th:each="r : ${eligible}" th:value="${r.id}" th:text="|#${r.id} / ${r.location.name} / ${r.businessDate}|"></option></select></label>
 <label>Type<select name="kind"><option value="BANK_DEPOSIT">Bank deposit</option><option value="SUPPLIER_RESERVE">Supplier reserve</option></select></label>
 <label>Source<select name="source"><option value="CASH">Cash</option><option value="GCASH">GCash</option></select></label>
 <label>Amount (PHP)<input name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" required></label><label>Date<input type="date" name="date" th:value="${today}" required></label>

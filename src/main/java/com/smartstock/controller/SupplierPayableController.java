@@ -41,7 +41,28 @@ public class SupplierPayableController {
         this.allocations = allocations;
     }
 
-    public record Line(SupplierPayable payable, BigDecimal closing, long daysOverdue) {}
+    public record Line(SupplierPayable payable, BigDecimal closing, long daysOverdue) {
+        String agingGroup() {
+            if (daysOverdue == 0) return "Current";
+            if (daysOverdue <= 30) return "1?30 days";
+            if (daysOverdue <= 60) return "31?60 days";
+            if (daysOverdue <= 90) return "61?90 days";
+            return "Over 90 days";
+        }
+    }
+
+    public record SupplierActivity(String supplier, long deliveries, BigDecimal kilograms, BigDecimal cost) {}
+
+    private List<SupplierActivity> supplierActivity(List<StockMovement> purchases) {
+        return purchases.stream().collect(java.util.stream.Collectors.groupingBy(m -> m.getSupplier().getName(),
+                java.util.TreeMap::new, java.util.stream.Collectors.toList())).entrySet().stream()
+                .map(group -> new SupplierActivity(group.getKey(), group.getValue().stream()
+                        .map(StockMovement::getDeliveryReceiptNumber).filter(java.util.Objects::nonNull).distinct().count(),
+                        group.getValue().stream().map(StockMovement::getWeightKg).reduce(BigDecimal.ZERO, BigDecimal::add),
+                        group.getValue().stream().map(StockMovement::getTotalPurchaseCost)
+                                .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add)))
+                .toList();
+    }
     private record Statement(List<Line> lines, List<SupplierSettlement> payments, BigDecimal opening,
                              BigDecimal newPurchases, BigDecimal paid, BigDecimal closing) {}
 
@@ -62,11 +83,19 @@ public class SupplierPayableController {
         model.addAttribute("paid", statement.paid());
         model.addAttribute("closing", statement.closing());
         model.addAttribute("today", today());
-        model.addAttribute("purchases", movements.findAllByOrderByRecordedAtDescIdDesc().stream()
+        var aging = new java.util.LinkedHashMap<String, BigDecimal>();
+        for (String bucket : List.of("Current", "1?30 days", "31?60 days", "61?90 days", "Over 90 days")) {
+            aging.put(bucket, BigDecimal.ZERO.setScale(2));
+        }
+        statement.lines().forEach(line -> aging.merge(line.agingGroup(), line.closing(), BigDecimal::add));
+        model.addAttribute("aging", aging);
+        var purchases = movements.findAllByOrderByRecordedAtDescIdDesc().stream()
                 .filter(m -> m.getSupplier() != null && (supplierId == null || supplierId.equals(m.getSupplier().getId())))
                 .filter(m -> YearMonth.from(m.getBusinessDate()).equals(period))
                 .sorted(java.util.Comparator.comparing((StockMovement m) -> m.getProduct().getName())
-                        .thenComparing(StockMovement::getBusinessDate)).toList());
+                        .thenComparing(StockMovement::getBusinessDate)).toList();
+        model.addAttribute("purchases", purchases);
+        model.addAttribute("supplierActivity", supplierActivity(purchases));
         return "supplier-payables";
     }
 

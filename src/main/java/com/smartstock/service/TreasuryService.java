@@ -17,18 +17,28 @@ import java.util.Locale;
 public class TreasuryService {
     private final RemittanceRepository remittances;
     private final RemittanceAllocationRepository allocations;
+    private final LocalDate fundingStart;
 
-    public TreasuryService(RemittanceRepository remittances, RemittanceAllocationRepository allocations) {
+    public TreasuryService(RemittanceRepository remittances, RemittanceAllocationRepository allocations,
+                           @org.springframework.beans.factory.annotation.Value("${smartstock.treasury-start-date:}") String fundingStart) {
         this.remittances = remittances;
         this.allocations = allocations;
+        this.fundingStart = fundingStart.isBlank() ? null : LocalDate.parse(fundingStart.trim());
+    }
+
+    public LocalDate fundingStart() { return fundingStart; }
+
+    public boolean eligible(Remittance receipt) {
+        return receipt.getStatus() == Remittance.Status.VERIFIED && receipt.getVerifiedAt() != null
+                && (fundingStart == null || !receipt.getBusinessDate().isBefore(fundingStart));
     }
 
     @Transactional
     public void allocate(Long remittanceId, Kind kind, Source source, BigDecimal amount, LocalDate date,
                          String reference, String note, String actor) {
         Remittance receipt = lock(remittanceId);
-        if (receipt.getStatus() != Remittance.Status.VERIFIED || receipt.getVerifiedAt() == null) {
-            throw new IllegalStateException("Only verified remittances can fund an allocation.");
+        if (!eligible(receipt)) {
+            throw new IllegalStateException("Only verified remittances within the configured funding period can fund an allocation.");
         }
         if (date == null || date.isBefore(receipt.getBusinessDate())
                 || date.isAfter(LocalDate.now(ZoneId.of("Asia/Manila")))) {
