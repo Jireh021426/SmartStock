@@ -1,0 +1,30 @@
+@media screen {
+:root body > main.rem-reference {max-width:1400px;gap:24px!important;}
+.rem-reference > section {display:grid;gap:24px;min-width:0;}
+:root body > main.rem-reference .topbar {align-items:flex-end;gap:20px;}
+:root body > main.rem-reference .rem-history-link {background:#fff!important;color:#1746a2!important;border:1px solid #cfd8e3!important;white-space:nowrap;min-height:46px;}
+:root body > main.rem-reference .stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px!important;margin:0!important;}
+:root body > main.rem-reference .stats.triple {grid-template-columns:repeat(3,minmax(0,1fr));}
+:root body > main.rem-reference .rem-kpi {padding:24px!important;gap:6px!important;min-height:150px;}
+.rem-reference .rem-kpi::after {display:none!important;}
+.rem-reference .rem-kpi .kpi-icon {width:40px;height:40px;border-radius:8px;margin-bottom:10px;}
+.rem-reference section .rem-kpi:first-child .kpi-icon,.rem-reference .rem-summary .rem-kpi:last-child .kpi-icon {background:#e6f4ea;color:#137333;}
+.rem-reference section .rem-kpi:nth-child(2) .kpi-icon,.rem-reference .rem-summary .rem-kpi:first-child .kpi-icon {background:#e0f2fe;color:#0369a1;}
+.rem-reference .rem-summary .rem-kpi:nth-child(2) .kpi-icon {background:#fef7e0;color:#a15c00;}
+:root body > main.rem-reference .rem-kpi small {font-size:14px!important;font-weight:500!important;color:#5b6577!important;letter-spacing:0;}
+:root body > main.rem-reference .rem-kpi h2 {font-size:30px!important;font-weight:800!important;color:#0f1b33!important;}
+:root body > main.rem-reference .rem-submit-card {padding:24px!important;margin:0!important;}
+.rem-reference .rem-submit-card .panel-head {padding:0!important;border:0!important;margin:0 0 8px!important;}
+.rem-reference .rem-submit-card .panel-body {padding:0!important;}
+.rem-reference .panel-desc {font-size:14px;color:#5b6577;padding-bottom:16px;border-bottom:1px solid #e3e9f0;margin-bottom:24px;}
+:root body > main.rem-reference .rem-form {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:end;margin:0;}
+:root body > main.rem-reference .rem-form .form-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:24px;}
+.rem-reference .rem-form label {font-size:14px!important;font-weight:500!important;color:#5b6577!important;gap:6px;}
+.rem-reference .rem-currency {display:block;position:relative;min-width:0;}
+.rem-reference .rem-currency > span {position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:#5b6577;z-index:1;}
+:root body > main.rem-reference .rem-currency input {padding-left:32px!important;width:100%;height:46px!important;min-height:46px!important;}
+.rem-reference .rem-form .form-actions {margin:0!important;padding:0!important;}
+:root body > main.rem-reference .rem-form .form-actions .btn {width:100%;min-height:46px!important;background:#1746a2!important;color:#fff!important;}
+@media(max-width:1100px){:root body > main.rem-reference .rem-form {grid-template-columns:1fr;gap:16px;}}
+@media(max-width:768px){:root body > main.rem-reference .topbar {flex-direction:column;align-items:stretch;} :root body > main.rem-reference .stats,:root body > main.rem-reference .stats.triple,:root body > main.rem-reference .rem-form .form-grid {grid-template-columns:1fr!important;gap:16px!important;} :root body > main.rem-reference .rem-submit-card,:root body > main.rem-reference .rem-kpi {padding:16px!important;} }
+}

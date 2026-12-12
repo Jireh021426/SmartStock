@@ -14,7 +14,8 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
-<main class="remittances-page">
+<link rel="stylesheet" th:href="@{/css/remittance-reference.css(v=20261212)}">
+<main class="remittances-page rem-reference">
 
     <div class="topbar">
         <div>
@@ -28,7 +29,7 @@
         </div>
 
         <a th:href="@{/remittances/history}"
-           class="btn btn-primary">
+           class="btn btn-primary rem-history-link">
             View Remittance History
         </a>
     </div>
@@ -83,7 +84,7 @@
 
         </div>
 
-        <div class="panel spaced">
+        <div class="panel spaced rem-submit-card">
 
             <div class="panel-head">
                 <h3>Submit today's remittance</h3>
@@ -112,23 +113,23 @@
                         <label>
                             Actual cash handed over
 
-                            <input type="number"
+                            <span class="rem-currency"><span aria-hidden="true">₱</span><input type="number"
                                    name="declaredCash"
                                    min="0"
                                    step="0.01"
                                    placeholder="0.00"
-                                   required>
+                                   required></span>
                         </label>
 
                         <label>
                             Actual GCash confirmed
 
-                            <input type="number"
+                            <span class="rem-currency"><span aria-hidden="true">₱</span><input type="number"
                                    name="declaredGcash"
                                    min="0"
                                    step="0.01"
                                    placeholder="0.00"
-                                   required>
+                                   required></span>
                         </label>
 
                     </div>
