@@ -21,3 +21,11 @@
 :root body.hr-body > main.hr-page .hr-form-actions {width:100%;flex-direction:column;}
 :root body.hr-body > main.hr-page .hr-btn {width:100%;}
 }
+
+@media screen {
+:root[data-theme="light"] body.hr-body > main.hr-page .hr-create-card .hr-form {margin:0!important;padding:0!important;}
+:root[data-theme="light"] body.hr-body > main.hr-page .hr-form-footer {display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;}
+:root[data-theme="light"] body.hr-body > main.hr-page .hr-form-actions {justify-content:flex-start;}
+:root[data-theme="light"] body.hr-body > main.hr-page .hr-evidence {background:#fff;border:1px solid #cfd8e3;border-radius:10px;min-height:46px;padding:0 20px;color:#1746a2;display:inline-flex;align-items:center;gap:8px;}
+:root[data-theme="light"] body.hr-body > main.hr-page .hr-empty-icon {display:grid!important;}
+}

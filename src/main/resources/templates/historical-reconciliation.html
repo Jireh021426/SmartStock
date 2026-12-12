@@ -12,7 +12,7 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
-<link rel="stylesheet" th:href="@{/css/historical-reference-final.css(v=20261211)}">
+<link rel="stylesheet" th:href="@{/css/historical-reference-final.css(v=20261212)}">
 <main class="hr-page" id="main-content">
     <svg class="hr-icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
         <symbol id="hr-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></symbol>
@@ -37,15 +37,7 @@
     <p class="hr-alert hr-alert-error" role="alert" th:if="${error}" th:text="${error}"></p>
     <p class="hr-alert hr-alert-success" role="status" th:if="${notice}" th:text="${notice}"></p>
 
-    <section class="hr-card hr-create-card" th:if="${canEdit}" aria-labelledby="hr-create-title">
-        <div class="hr-card-heading">
-            <span class="hr-section-icon" aria-hidden="true"><svg><use href="#hr-calendar"/></svg></span>
-            <div class="hr-title-group">
-                <h2 id="hr-create-title">Create historical day</h2>
-                <p>Add a stall, date, collection amount and its original reference.</p>
-            </div>
-        </div>
-
+    <section class="hr-card hr-create-card" th:if="${canEdit}" aria-label="Create historical day">
         <form class="hr-form" th:action="@{/historical-reconciliation}" th:object="${form}" method="post">
             <div class="hr-fields">
                 <label class="hr-field">
