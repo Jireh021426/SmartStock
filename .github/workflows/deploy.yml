@@ -17,7 +17,10 @@ jobs:
     if: github.repository == 'Jireh021426/SmartStock' && github.ref == 'refs/heads/frontend-professor-demo' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
+    concurrency:
+      group: smartstock-maven-test
+      queue: max
     permissions:
       contents: read
     steps:
@@ -29,6 +32,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: maven
+          cache-dependency-path: '**/pom.xml'
       - name: Cache the Maven distribution archive
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -78,7 +83,22 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
-          mvn --batch-mode --no-transfer-progress clean package -DskipTests
+          for attempt in 1 2 3; do
+            log=$(mktemp "$RUNNER_TEMP/maven-build.XXXXXX")
+            if mvn --batch-mode --no-transfer-progress -U clean verify 2>&1 | tee "$log"; then
+              rm -f "$log"
+              exit 0
+            fi
+            if (( attempt == 3 )) || ! grep -Eiq 'HTTP Status: (429|502|503|504)|status code: (429|502|503|504)|Too Many Requests' "$log"; then
+              rm -f "$log"
+              exit 1
+            fi
+            rm -f "$log"
+            delay=$((attempt * 90))
+            echo "::warning::Transient repository failure; retrying in ${delay}s."
+            sleep "$delay"
+          done
+          exit 1
 
   deploy:
     if: github.repository == 'Jireh021426/SmartStock' && github.ref == 'refs/heads/frontend-professor-demo' &&
