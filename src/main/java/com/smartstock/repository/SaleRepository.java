@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.List;
 public interface SaleRepository extends JpaRepository<Sale,Long>{
    boolean existsByProductId(Long productId);
+   java.util.Optional<Sale> findBySaleRequestId(String requestId);
   java.util.List<Sale> findByBusinessDate(LocalDate businessDate);
   java.util.List<Sale> findByBusinessDateGreaterThanEqualAndBusinessDateLessThan(LocalDate start, LocalDate end);
   java.util.List<Sale> findByBusinessDateIsNullAndSoldAtGreaterThanEqualAndSoldAtLessThan(LocalDateTime start, LocalDateTime end);

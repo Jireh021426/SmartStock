@@ -24,6 +24,7 @@
 
     <p class="error-msg" role="alert" th:if="${error}" th:text="${error}"></p>
     <form id="saleEntryForm" class="sale-layout" th:action="@{/sales/save}" th:object="${saleForm}" method="post">
+        <input type="hidden" th:field="*{requestId}">
         <section class="panel sale-details" aria-labelledby="saleDetailsTitle">
             <h2 id="saleDetailsTitle">Sale details</h2>
 

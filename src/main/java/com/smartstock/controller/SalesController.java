@@ -80,6 +80,10 @@ public class SalesController {
 
             return "redirect:/sales/" + sale.getId();
 
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            model.addAttribute("error", "The sale conflicts with a recorded submission. Check your sales history.");
+            fillSaleOptions(model, authentication);
+            return "sale-form";
         } catch (IllegalArgumentException |
                  IllegalStateException ex) {
 

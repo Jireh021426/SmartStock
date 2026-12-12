@@ -7,7 +7,7 @@
 <h1>Supplier payables</h1><p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
 <section class="panel"><h2>Monthly statement</h2>
 <form th:action="@{/supplier-payables}" method="get" class="control-fields">
-<label>Supplier<select name="supplierId"><option value="">All suppliers</option><option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}" th:selected="${s.id == supplierId}"></option></select></label>
+<label>Supplier<select data-option-search="suppliers" name="supplierId"><option value="">All suppliers</option><option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}" th:selected="${s.id == supplierId}"></option></select></label>
 <label>Month<input type="month" name="month" th:value="${month}" required></label>
 <button class="btn btn-primary">Apply</button><a class="btn" th:href="@{/supplier-payables/statement.csv(month=${month},supplierId=${supplierId})}">Download CSV</a>
 </form>
@@ -23,20 +23,20 @@
 <tr th:if="${#lists.isEmpty(settlements)}"><td colspan="5">No payments this month.</td></tr></tbody></table></div></section>
 <section class="panel control-action"><h2>Record settlement</h2>
 <form th:action="@{/supplier-payables/settle}" method="post" class="control-fields">
-<label>Invoice<select name="payableId" required><option value="">Select invoice</option><option th:each="r : ${lines}" th:if="${r.payable.outstanding.signum() > 0}" th:value="${r.payable.id}" th:text="|${r.payable.supplier.name} / ${r.payable.invoice} / PHP ${r.payable.outstanding}|"></option></select></label>
+<label>Invoice<select data-option-search="invoices" name="payableId" required><option value="">Select invoice</option><option th:each="r : ${lines}" th:if="${r.payable.outstanding.signum() > 0}" th:value="${r.payable.id}" th:text="|${r.payable.supplier.name} / ${r.payable.invoice} / PHP ${r.payable.outstanding}|"></option></select></label>
 <label>Funding source<select name="reserveId"><option value="">External funds</option>
 <option th:each="a : ${reserves}" th:value="${a.id}" th:text="|${a.reference} / PHP ${a.remainingReserve}|"></option>
 </select></label><label>Payment reference<input name="reference" maxlength="80" required></label><label>Date<input type="date" name="date" th:value="${today}" required></label>
 <label>Amount (PHP)<input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" required></label><button class="btn btn-primary">Record payment</button></form></section>
 <section class="panel control-action"><h2>Documented opening balance</h2>
 <form th:action="@{/supplier-payables/opening}" method="post" class="control-fields">
-<label>Supplier<select name="supplierId" required><option value="">Select supplier</option><option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}"></option></select></label>
+<label>Supplier<select data-option-search="suppliers" name="supplierId" required><option value="">Select supplier</option><option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}"></option></select></label>
 <label>Delivery reference<input name="delivery" maxlength="80" required></label><label>Invoice reference<input name="invoice" maxlength="80" required></label>
 <label>Invoice date<input type="date" name="date" required></label><label>Due date<input type="date" name="due" required></label>
 <label>Confirmed unpaid amount (PHP)<input type="number" name="amount" min="0.01" step="0.01" required></label><label>Supporting reference<input name="evidence" maxlength="255" required></label><button class="btn btn-primary">Record opening balance</button></form></section>
 <section class="panel control-action"><h2>Supplier payment terms</h2>
 <form th:action="@{/supplier-payables/terms}" method="post" class="control-fields">
-<label>Supplier<select name="supplierId" required><option th:each="s : ${suppliers}" th:value="${s.id}" th:text="|${s.name} (${s.paymentTermDays} days)|"></option></select></label><label>Days after invoice<input type="number" name="days" min="0" max="365" required></label><button class="btn btn-primary">Save terms</button></form></section>
+<label>Supplier<select data-option-search="suppliers" name="supplierId" required><option th:each="s : ${suppliers}" th:value="${s.id}" th:text="|${s.name} (${s.paymentTermDays} days)|"></option></select></label><label>Days after invoice<input type="number" name="days" min="0" max="365" required></label><button class="btn btn-primary">Save terms</button></form></section>
 <section class="panel"><h2>Supplier activity</h2>
 <div class="table-wrap"><table><thead><tr><th>Supplier</th><th>Delivery references</th><th>Received kg</th><th>Recorded cost (PHP)</th></tr></thead>
 <tbody><tr th:each="r : ${supplierActivity}"><td th:text="${r.supplier}"></td><td th:text="${r.deliveries}"></td><td th:text="${r.kilograms}"></td><td th:text="${r.cost}"></td></tr>

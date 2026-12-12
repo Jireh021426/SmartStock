@@ -5,6 +5,11 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
 public class SaleForm {
+    @NotNull
+    private java.util.UUID requestId = java.util.UUID.randomUUID();
+
+    public java.util.UUID getRequestId() { return requestId; }
+    public void setRequestId(java.util.UUID requestId) { this.requestId = requestId; }
 
     // ========================================
     // PRODUCT

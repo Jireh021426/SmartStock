@@ -5,7 +5,7 @@
 <section class="panel"><h2>Report an adjustment</h2><p>Enter the approved audit ID to classify a variance already posted by a physical count.</p>
 <form method="post" th:action="@{/inventory-loss/submit}" class="control-fields">
 <input type="hidden" name="requestId" th:value="${requestId}">
-<label>Product<select name="productId" required><option value="">Select product</option><option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option></select></label>
+<label>Product<select data-option-search="products" name="productId" required><option value="">Select product</option><option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option></select></label>
 <label>Location<select name="locationId" required><option value="">Select location</option><option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}"></option></select></label>
 <label>Cause<select name="cause"><option th:each="c : ${causes}" th:value="${c}" th:text="${c}"></option></select></label>
 <label>Lot ID, if known<input name="lotId" type="number" min="1"></label><label>Approved audit ID, if applicable<input name="auditId" type="number" min="1"></label>

@@ -18,6 +18,13 @@ public class Sale {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(length = 36, unique = true, updatable = false)
+    private String saleRequestId;
+
+    public void assignSaleRequestId(java.util.UUID requestId) {
+        this.saleRequestId = requestId.toString();
+    }
+
     // ========================================
     // PRODUCT AND CUSTOMER
     // ========================================

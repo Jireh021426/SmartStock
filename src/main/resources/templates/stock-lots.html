@@ -28,6 +28,6 @@
 <section class="panel"><h2>Reconcile documented opening stock</h2><p>Assign acquisition details to existing stock using a supporting record. This leaves the recorded weight unchanged.</p>
 <form method="post" th:action="@{/stock-lots/opening}" class="control-fields">
 <label>Location<select name="locationId" required><option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}"></option></select></label>
-<label>Product<select name="productId" required><option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option></select></label>
+<label>Product<select data-option-search="products" name="productId" required><option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option></select></label>
 <label>Weight (kg)<input name="kg" type="number" step="0.001" min="0.001" inputmode="decimal" required></label><label>Cost (PHP/kg)<input name="cost" type="number" step="0.01" min="0.01" inputmode="decimal" required></label>
 <label>Received<input name="received" type="date" required></label><label>Expiration<input name="expiration" type="date"></label><label>Supporting reference<input name="evidence" maxlength="200" required></label><button class="btn btn-primary">Record opening lot</button></form></section></main></body></html>

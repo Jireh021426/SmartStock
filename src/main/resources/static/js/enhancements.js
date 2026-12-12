@@ -295,6 +295,24 @@
         render(false);
     }
 
+    function setupSelectSearch() {
+        document.querySelectorAll("select[data-option-search]").forEach(function (select) {
+            if (select.options.length < 8) return;
+            var field = document.createElement("input");
+            field.type = "search";
+            field.placeholder = "Search " + select.dataset.optionSearch;
+            field.setAttribute("aria-label", field.placeholder);
+            select.before(field);
+            field.addEventListener("input", function () {
+                var term = field.value.trim().toLocaleLowerCase();
+                Array.from(select.options).forEach(function (option) {
+                    option.hidden = Boolean(option.value && !option.selected
+                        && !option.textContent.toLocaleLowerCase().includes(term));
+                });
+            });
+        });
+    }
+
     /* ---------- Double-submit guard ---------- */
     function setupSubmitLock() {
         document.addEventListener('submit', function (e) {
@@ -327,6 +345,7 @@
         setupNotices();
         formatPesos();
         document.querySelectorAll('main table').forEach(enhanceTable);
+        setupSelectSearch();
         setupSubmitLock();
     });
 })();

@@ -116,12 +116,11 @@ public class SalesService {
 
     private Sale recordSaleForCashier(
             Employee cashier, SaleForm form, String recordedBy) {
-        requireOpenRemittanceDay(cashier);
-
         StockLocation assignedLocation = cashier.getAssignedLocation();
 
         // Validate form.
         if (form == null ||
+                form.getRequestId() == null ||
                 form.getProductId() == null ||
                 form.getLocationId() == null ||
                 form.getPaymentMethod() == null ||
@@ -136,6 +135,22 @@ public class SalesService {
         }
 
         BigDecimal weight = form.getWeightKg().setScale(3);
+        var prior = sales.findBySaleRequestId(form.getRequestId().toString());
+        if (prior.isPresent()) {
+            Sale original = prior.get();
+            Long customerId = original.getCustomer() == null ? null : original.getCustomer().getId();
+            Long suppliedCustomer = form.getPaymentMethod() == PaymentMethod.CREDIT ? form.getCustomerId() : null;
+            if (original.getCashier() == null || !cashier.getId().equals(original.getCashier().getId())
+                    || !recordedBy.equals(original.getRecordedBy())
+                    || !form.getProductId().equals(original.getProduct().getId())
+                    || !form.getLocationId().equals(original.getLocation().getId())
+                    || original.getWeightKg().compareTo(weight) != 0 || original.getPaymentMethod() != form.getPaymentMethod()
+                    || !java.util.Objects.equals(customerId, suppliedCustomer)) {
+                throw new IllegalArgumentException("This submission ID was already used. Open a new sale form.");
+            }
+            return original;
+        }
+        requireOpenRemittanceDay(cashier);
 
         // Lock product before changing inventory.
         Product product = products
@@ -240,18 +255,11 @@ public class SalesService {
         product.changeStock(weight.negate());
 
         // Save sale.
-        Sale sale = sales.save(
-                new Sale(
-                        product,
-                        customer,
-                        location,
-                        weight,
-                        form.getPaymentMethod()
-                )
-        );
-
+        Sale sale = new Sale(product, customer, location, weight, form.getPaymentMethod());
+        sale.assignSaleRequestId(form.getRequestId());
         sale.assignCashier(cashier);
         sale.assignRecordedBy(recordedBy);
+        sales.save(sale);
 
         // Update customer balance for credit sales.
         if (customer != null) {

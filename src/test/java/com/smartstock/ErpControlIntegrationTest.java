@@ -141,6 +141,9 @@ class ErpControlIntegrationTest {
         Sale sale = salesService.recordSale(cashier.getUsername(), form);
         assertEquals(new BigDecimal("300.00"), sale.getCostAtSale());
         assertEquals(new BigDecimal("0.000"), sale.getLegacyCostWeightKg());
+        assertEquals(sale.getId(), salesService.recordSale(cashier.getUsername(), form).getId());
+        form.setWeightKg(new BigDecimal("0.250"));
+        assertThrows(IllegalArgumentException.class, () -> salesService.recordSale(cashier.getUsername(), form));
 
     }
 
