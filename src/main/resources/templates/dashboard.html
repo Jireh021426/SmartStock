@@ -15,6 +15,7 @@
 <link rel="stylesheet" th:href="@{/css/dashboard.css(v='20261211-responsive-1')}">
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
+<link rel="stylesheet" th:href="@{/css/dashboard-charts-reference.css(v=1)}">
 <main class="dashboard-page">
 
     <div class="heading">
@@ -196,6 +197,18 @@
 
     </div>
 
+    <section class="dashboard-charts dashboard-extra-charts" aria-label="Sales comparisons">
+    <section class="panel chart-panel"><div class="panel-head"><h3>Sales by location</h3></div>
+      <div class="ss-new-bars" id="locationBars" hidden></div>
+      <p class="empty-state" th:if="${#lists.isEmpty(locationChartSales)}">No sales in this range.</p>
+      <details class="dashboard-disclosure" th:unless="${#lists.isEmpty(locationChartSales)}"><summary>Location breakdown</summary><table><thead><tr><th>Location</th><th>Sales</th></tr></thead><tbody id="locationChartRows"><tr th:each="r : ${locationChartSales}" th:attr="data-value=${r.value}"><th scope="row" th:text="${r.key}"></th><td th:text="|₱${#numbers.formatDecimal(r.value,1,'COMMA',2,'POINT')}|"></td></tr></tbody></table></details>
+    </section>
+    <section class="panel chart-panel"><div class="panel-head"><h3>Sales by product</h3></div>
+      <div id="productDonut" class="ss-donut-layout" hidden></div>
+      <p class="empty-state" th:if="${#lists.isEmpty(productChartSales)}">No sales in this range.</p>
+      <details class="dashboard-disclosure" th:unless="${#lists.isEmpty(productChartSales)}"><summary>Product breakdown</summary><table><thead><tr><th>Product</th><th>Sales</th></tr></thead><tbody id="productChartRows"><tr th:each="r : ${productChartSales}" th:attr="data-value=${r.value}"><th scope="row" th:text="${r.key}"></th><td th:text="|₱${#numbers.formatDecimal(r.value,1,'COMMA',2,'POINT')}|"></td></tr></tbody></table></details>
+    </section>
+    </section>
     <section class="dashboard-breakdowns dashboard-grid" aria-label="Breakdowns">
         <div class="dashboard-breakdown panel">
             <div class="panel-head"><h3>Sales breakdown</h3></div>
@@ -376,8 +389,8 @@
 
 </main>
 
-<script th:src="@{/js/trend-chart.js(v=2)}" defer></script>
-<script th:src="@{/js/revenue-chart.js(v='20261210-trend-5')}" defer></script>
+<script th:src="@{/js/dashboard-charts-reference.js(v=1)}" defer></script>
+<script th:src="@{/js/revenue-chart.js(v='20261212-bars')}" defer></script>
 
 </body>
 </html>
