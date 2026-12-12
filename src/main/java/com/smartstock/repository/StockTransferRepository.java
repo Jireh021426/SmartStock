@@ -16,6 +16,8 @@ import java.util.Optional;
 
 public interface StockTransferRepository
         extends JpaRepository<StockTransfer, Long> {
+    long countByStatus(com.smartstock.model.StockTransferStatus status);
+
 
     @Query("""
             SELECT t

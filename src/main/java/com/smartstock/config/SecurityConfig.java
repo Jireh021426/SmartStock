@@ -278,7 +278,7 @@ public class SecurityConfig {
 
                 .requestMatchers(
                         HttpMethod.POST,
-                        "/audits/count"
+                        "/audits/count", "/audits/batch-count"
                 ).hasRole("AUDITOR")
 
                 .requestMatchers(

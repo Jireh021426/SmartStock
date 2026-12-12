@@ -15,6 +15,8 @@ import java.util.Optional;
 
 public interface RemittanceRepository
         extends JpaRepository<Remittance, Long> {
+    long countByStatus(com.smartstock.model.Remittance.Status status);
+
 
     Optional<Remittance> findByCashierIdAndBusinessDate(
             Long cashierId,

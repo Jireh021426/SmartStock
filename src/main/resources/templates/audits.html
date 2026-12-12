@@ -68,6 +68,19 @@
         </form>
     </div>
 
+    <div class="panel audit-count-panel" th:if="${isAuditor}">
+        <div class="panel-head"><h3>Batch physical stock count</h3></div>
+        <form class="nova-form" th:action="@{/audits/batch-count}" method="post" id="batch-audit">
+            <label>Location<select name="locationId" required><option value="">Select location</option><option th:each="loc : ${locations}" th:if="${loc.code != 'LEGACY'}" th:value="${loc.id}" th:text="${loc.name}"></option></select></label>
+            <p>Enter only products physically counted. Expected weights are hidden until review. Zero is a valid count.</p>
+            <div id="batch-audit-rows"></div>
+            <template id="batch-audit-row"><div class="form-grid batch-audit-row"><label>Product<select name="productId" required><option value="">Select product</option><option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option></select></label><label>Counted kg<input name="countedKg" type="number" min="0" step="0.001" required></label><button type="button" class="btn batch-remove">Remove row</button></div></template>
+            <button type="button" class="btn" id="batch-audit-add">+ Add product</button>
+            <label>Count notes / evidence reference<textarea name="note" required maxlength="1000" rows="3"></textarea></label>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">Submit counts for review</button></div>
+        </form>
+        <script th:src="@{/js/batch-audit.js(v=1)}" defer></script>
+    </div>
     <!-- MANAGER REVIEW -->
     <div class="panel" th:if="${isManager}">
         <div class="panel-head">

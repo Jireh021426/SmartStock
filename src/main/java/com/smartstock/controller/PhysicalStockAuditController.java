@@ -98,6 +98,20 @@ public class PhysicalStockAuditController {
         return "redirect:/audits";
     }
 
+    @PostMapping("/batch-count")
+    public String batchCount(Authentication auth, @RequestParam Long locationId,
+            @RequestParam java.util.List<Long> productId,
+            @RequestParam java.util.List<BigDecimal> countedKg,
+            @RequestParam String note, RedirectAttributes redirect) {
+        try {
+            int total = audits.countBatch(auth.getName(), locationId, productId, countedKg, note);
+            redirect.addFlashAttribute("notice", total + " physical counts submitted for individual manager review.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/audits";
+    }
+
     @PostMapping("/review")
     public String review(
             Authentication auth,

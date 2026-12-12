@@ -43,6 +43,23 @@ public class PhysicalStockAuditService {
     }
 
     @Transactional
+    public int countBatch(String username, Long locationId, List<Long> productIds,
+                          List<BigDecimal> weights, String note) {
+        if (productIds == null || weights == null || productIds.isEmpty()
+                || productIds.size() != weights.size() || productIds.size() > 200
+                || productIds.contains(null) || new java.util.HashSet<>(productIds).size() != productIds.size()) {
+            throw new IllegalArgumentException("Select 1–200 distinct products with counted weights.");
+        }
+        java.util.Map<Long, BigDecimal> sorted = new java.util.TreeMap<>();
+        for (int i = 0; i < productIds.size(); i++) {
+            validateWeight(weights.get(i));
+            sorted.put(productIds.get(i), weights.get(i));
+        }
+        sorted.forEach((id, weight) -> count(username, id, locationId, weight, note));
+        return sorted.size();
+    }
+
+    @Transactional
     public Long count(
             String username,
             Long productId,
