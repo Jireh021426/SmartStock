@@ -32,7 +32,9 @@ public class DashboardForecastService {
     public Forecast currentForecast() {
         LocalDate today = LocalDate.now(BUSINESS_ZONE);
         LocalDate historyStart = today.minusWeeks(HISTORY_WEEKS);
-        var totals = sales.forecastSales(historyStart, today, historyStart.atStartOfDay(), today.atStartOfDay());
+        var totals = sales.forecastSales(historyStart, today, historyStart.atStartOfDay(), today.atStartOfDay())
+                .stream().filter(row -> row.getSalesDays() >= 8
+                        && !row.getLastSaleDate().isBefore(row.getFirstSaleDate().plusDays(14))).toList();
         var excluded = dashboardStock.excludedBySku();
 
         List<ProductForecast> products = totals.stream().map(total -> {

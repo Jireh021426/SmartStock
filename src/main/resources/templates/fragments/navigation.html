@@ -99,6 +99,7 @@
                     <span>Transfers</span>
                 </a>
 
+                <a th:if="${nav.canViewAudits}" th:href="@{/inventory-loss}"><span>Inventory Adjustments</span></a>
                 <a th:if="${nav.canViewAudits}"
                    th:href="@{/audits}">
                     <span>Audits</span>

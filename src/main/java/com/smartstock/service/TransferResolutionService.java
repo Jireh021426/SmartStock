@@ -22,6 +22,7 @@ public class TransferResolutionService {
     private final EmployeeRepository employees;
     private final StockMovementRepository movements;
     private final StockLotService stockLots;
+    private final BusinessDayGuard businessDays;
 
     public TransferResolutionService(
             TransferResolutionRepository resolutions,
@@ -29,7 +30,7 @@ public class TransferResolutionService {
             ProductRepository products,
             LocationInventoryRepository inventories,
             EmployeeRepository employees,
-            StockMovementRepository movements, StockLotService stockLots) {
+            StockMovementRepository movements, StockLotService stockLots, BusinessDayGuard businessDays) {
 
         this.resolutions = resolutions;
         this.transfers = transfers;
@@ -38,6 +39,7 @@ public class TransferResolutionService {
         this.employees = employees;
         this.movements = movements;
         this.stockLots = stockLots;
+        this.businessDays = businessDays;
     }
 
     @Transactional(readOnly = true)
@@ -137,6 +139,7 @@ public class TransferResolutionService {
                     destination, product);
             }
 
+            businessDays.requireOpen(destination, product, BusinessDayGuard.today());
             balance.changeStock(recoveredKg);
             inventories.save(balance);
 

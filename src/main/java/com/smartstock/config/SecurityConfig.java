@@ -287,6 +287,10 @@ public class SecurityConfig {
                 ).hasAnyRole("ADMIN", "MANAGER")
 
                 .requestMatchers("/audits/**").denyAll()
+                .requestMatchers(HttpMethod.POST, "/inventory-loss/review").hasAnyRole("ADMIN", "MANAGER")
+                .requestMatchers(HttpMethod.GET, "/inventory-loss").hasAnyRole("ADMIN", "MANAGER", "AUDITOR")
+                .requestMatchers(HttpMethod.POST, "/inventory-loss/submit").hasAnyRole("ADMIN", "MANAGER", "AUDITOR")
+                .requestMatchers("/inventory-loss/**").denyAll()
                 .requestMatchers("/supplier-payables", "/supplier-payables/**", "/finance", "/finance/**", "/stock-lots", "/stock-lots/**")
                     .hasAnyRole("ADMIN", "MANAGER")
 
@@ -295,7 +299,7 @@ public class SecurityConfig {
                 .hasAnyRole("ADMIN", "MANAGER", "AUDITOR")
                 .requestMatchers(HttpMethod.POST, "/daily-closing/count")
                 .hasAnyRole("ADMIN", "MANAGER", "AUDITOR")
-                .requestMatchers(HttpMethod.POST, "/daily-closing/review")
+                .requestMatchers(HttpMethod.POST, "/daily-closing/review", "/daily-closing/reopen")
                 .hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/daily-closing/**").denyAll()
 

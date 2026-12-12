@@ -21,6 +21,7 @@ public class PhysicalStockAuditService {
     private final LocationInventoryRepository inventories;
     private final StockMovementRepository movements;
     private final StockLotService stockLots;
+    private final BusinessDayGuard businessDays;
 
     public PhysicalStockAuditService(
             PhysicalStockAuditRepository audits,
@@ -28,7 +29,7 @@ public class PhysicalStockAuditService {
             ProductRepository products,
             StockLocationRepository locations,
             LocationInventoryRepository inventories,
-            StockMovementRepository movements, StockLotService stockLots) {
+            StockMovementRepository movements, StockLotService stockLots, BusinessDayGuard businessDays) {
 
         this.audits = audits;
         this.employees = employees;
@@ -37,6 +38,7 @@ public class PhysicalStockAuditService {
         this.inventories = inventories;
         this.movements = movements;
         this.stockLots = stockLots;
+        this.businessDays = businessDays;
     }
 
     @Transactional(readOnly = true)
@@ -220,6 +222,7 @@ public class PhysicalStockAuditService {
             BigDecimal variance = audit.getVarianceKg();
 
             if (variance.signum() != 0) {
+                businessDays.requireOpen(location, product, BusinessDayGuard.today());
 
                 if (variance.signum() > 0 && balance == null) {
                     balance = new LocationInventory(location, product);

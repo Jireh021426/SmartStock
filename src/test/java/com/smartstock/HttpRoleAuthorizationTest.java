@@ -150,8 +150,7 @@ public class HttpRoleAuthorizationTest {
                 .andExpect(model().attribute("stockCostValue", new BigDecimal("38280.00")))
                 .andReturn();
         var forecast = (Forecast) dashboard.getModelAndView().getModel().get("forecast");
-        assertEquals(new BigDecimal("382.800"), forecast.products().stream()
-                .filter(item -> item.sku().equals(product.getSku())).findFirst().orElseThrow().stockKg());
+        assertTrue(forecast.products().stream().noneMatch(item -> item.sku().equals(product.getSku())));
     }
 
     @Test
@@ -164,14 +163,19 @@ public class HttpRoleAuthorizationTest {
         products.saveAndFlush(product);
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Manila"));
 
-        var backdated = sales.saveAndFlush(new Sale(product, null, new BigDecimal("40.000"), PaymentMethod.CASH));
-        var legacy = sales.saveAndFlush(new Sale(product, null, new BigDecimal("40.000"), PaymentMethod.CASH));
+        var backdated = sales.saveAndFlush(new Sale(product, null, new BigDecimal("10.000"), PaymentMethod.CASH));
+        var legacy = sales.saveAndFlush(new Sale(product, null, new BigDecimal("10.000"), PaymentMethod.CASH));
         var outside = sales.saveAndFlush(new Sale(product, null, new BigDecimal("100.000"), PaymentMethod.CASH));
         sales.saveAndFlush(new Sale(product, null, new BigDecimal("100.000"), PaymentMethod.CASH));
         jdbc.update("update sale set business_date = ? where id = ?", today.minusDays(28), backdated.getId());
         jdbc.update("update sale set business_date = null, sold_at = ? where id = ?",
                 today.minusDays(1).atStartOfDay(), legacy.getId());
         jdbc.update("update sale set business_date = ? where id = ?", today.minusDays(29), outside.getId());
+
+        for (int daysAgo : List.of(4, 7, 11, 15, 19, 23)) {
+            var entry = sales.saveAndFlush(new Sale(product, null, new BigDecimal("10.000"), PaymentMethod.CASH));
+            jdbc.update("update sale set business_date = ? where id = ?", today.minusDays(daysAgo), entry.getId());
+        }
 
         var result = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
                         .param("date", today.minusMonths(2).toString()))

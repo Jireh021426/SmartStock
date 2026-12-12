@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
         @Index(name = "idx_daily_closing_date_location", columnList = "business_date,location_id")
 })
 public class DailyStockClosing {
-    public enum Status { PENDING, APPROVED, REJECTED }
+    public enum Status { PENDING, APPROVED, REJECTED, REOPENED }
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -124,6 +124,28 @@ public class DailyStockClosing {
         status = approve ? Status.APPROVED : Status.REJECTED;
     }
 
+    @Column(length = 100)
+    private String reopenedBy;
+    private LocalDateTime reopenedAt;
+    @Column(length = 1000)
+    private String reopenReason;
+
+    public void reopen(String actor, String reason) {
+        if (status != Status.APPROVED || reopenedAt != null) {
+            throw new IllegalStateException("Only an approved closing can be reopened.");
+        }
+        if (reason == null || reason.isBlank() || reason.trim().length() > 1000) {
+            throw new IllegalArgumentException("A reopening explanation is required.");
+        }
+        reopenedBy = actor;
+        reopenedAt = LocalDateTime.now(java.time.ZoneId.of("Asia/Manila"));
+        reopenReason = reason.trim();
+    }
+
+    public String getReopenedBy() { return reopenedBy; }
+    public LocalDateTime getReopenedAt() { return reopenedAt; }
+    public String getReopenReason() { return reopenReason; }
+
     public Long getId() { return id; }
     public StockLocation getLocation() { return location; }
     public Product getProduct() { return product; }
@@ -143,7 +165,7 @@ public class DailyStockClosing {
     public BigDecimal getPotentialTotalSoldKg() {
         return recordedSalesKg.add(getPotentialUnrecordedKg());
     }
-    public Status getStatus() { return status; }
+    public Status getStatus() { return reopenedAt == null ? status : Status.REOPENED; }
     public String getCountedBy() { return countedBy; }
     public LocalDateTime getCountedAt() { return countedAt; }
     public String getCountNote() { return countNote; }

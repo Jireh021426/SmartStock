@@ -34,6 +34,7 @@ public class InventoryService {
     private final InventoryBatchRepository batches;
     private final SupplierPayableService supplierPayables;
     private final StockLotService stockLots;
+    private final BusinessDayGuard businessDays;
 
     public InventoryService(
             SupplierRepository suppliers,
@@ -42,7 +43,7 @@ public class InventoryService {
             StockLocationRepository locations,
             LocationInventoryRepository locationInventories,
             InventoryBatchRepository batches,
-            SupplierPayableService supplierPayables, StockLotService stockLots) {
+            SupplierPayableService supplierPayables, StockLotService stockLots, BusinessDayGuard businessDays) {
 
         this.suppliers = suppliers;
         this.products = products;
@@ -52,6 +53,7 @@ public class InventoryService {
         this.batches = batches;
         this.supplierPayables = supplierPayables;
         this.stockLots = stockLots;
+        this.businessDays = businessDays;
     }
 
     @Transactional(readOnly = true)
@@ -214,6 +216,7 @@ public class InventoryService {
                     "Cannot record inventory at an inactive location");
         }
 
+        businessDays.requireOpen(location, product, businessDate);
         LocationInventory balance = locationInventories
                 .findLockedByLocationAndProduct(
                         location.getId(),

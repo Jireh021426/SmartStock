@@ -151,11 +151,12 @@
         </div>
 
         <div class="forecast-empty" th:if="${#lists.isEmpty(forecast.products)}">
-            <strong>No recent sales to forecast</strong>
-            <p>Forecasts will appear when recent sales data is available.</p>
+            <strong>Insufficient sales history for a forecast</strong>
+            <p>A product needs sales on at least eight days spanning at least two weeks in the last four weeks.</p>
         </div>
 
         <div th:unless="${#lists.isEmpty(forecast.products)}">
+            <p>Coverage uses recent sales. Check lot expiration dates before planning storage or sale.</p>
             <dl class="forecast-summary dashboard-grid">
                 <div>
                     <dt>Projected sales</dt>
@@ -177,7 +178,7 @@
                             <th scope="col">Product</th>
                             <th scope="col" class="num">Demand (kg)</th>
                             <th scope="col" class="num">Stock (kg)</th>
-                            <th scope="col" class="num">Days of stock left</th>
+                            <th scope="col" class="num">Estimated demand coverage (days)</th>
                             <th scope="col" class="num">Status</th>
                         </tr>
                     </thead>

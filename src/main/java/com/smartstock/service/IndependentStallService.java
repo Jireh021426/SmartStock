@@ -25,6 +25,7 @@ public class IndependentStallService {
     private final IndependentDeliveryDispatchRepository dispatches;
     private final EmployeeRepository employees;
     private final StockLotService stockLots;
+    private final BusinessDayGuard businessDays;
 
     public IndependentStallService(
             CustomerRepository customers,
@@ -35,7 +36,7 @@ public class IndependentStallService {
             CreditPaymentRepository payments,
             StockMovementRepository movements,
             IndependentDeliveryDispatchRepository dispatches,
-            EmployeeRepository employees, StockLotService stockLots) {
+            EmployeeRepository employees, StockLotService stockLots, BusinessDayGuard businessDays) {
         this.customers = customers;
         this.products = products;
         this.locations = locations;
@@ -46,6 +47,7 @@ public class IndependentStallService {
         this.dispatches = dispatches;
         this.employees = employees;
         this.stockLots = stockLots;
+        this.businessDays = businessDays;
     }
 
     @Transactional(readOnly = true)
@@ -155,6 +157,7 @@ public class IndependentStallService {
         }
         StockLocation location = deliverySource(form.getLocationId());
         Customer stall = lockStall(form.getCustomerId());
+        businessDays.requireOpen(location, product, form.getBusinessDate());
         LocationInventory balance = deductDeliveryStock(product, location, form.getWeightKg().setScale(3));
 
         IndependentDeliveryDispatch dispatch = dispatches.saveAndFlush(
@@ -195,6 +198,7 @@ public class IndependentStallService {
         }
 
         Customer stall = lockStall(dispatch.getCustomer().getId());
+        businessDays.requireOpen(dispatch.getLocation(), product, BusinessDayGuard.today());
         Sale sale = postDelivery(product, stall, dispatch.getLocation(),
                 dispatch.getWeightKg(), dispatch.getPricePerKg(), LocalDate.now(BUSINESS_ZONE),
                 dispatch.getRequestId());
@@ -214,6 +218,7 @@ public class IndependentStallService {
         StockLocation location = deliverySource(form.getLocationId());
         Customer stall = lockStall(form.getCustomerId());
         BigDecimal weight = form.getWeightKg().setScale(3);
+        businessDays.requireOpen(location, product, form.getBusinessDate());
         LocationInventory balance = deductDeliveryStock(product, location, weight);
         Sale sale = postDelivery(product, stall, location, weight, form.getPricePerKg(),
                 form.getBusinessDate(), requestId);

@@ -24,6 +24,7 @@ public class StockTransferService {
     private final StockMovementRepository movements;
     private final TransferResolutionRepository resolutions;
     private final StockLotService stockLots;
+    private final BusinessDayGuard businessDays;
 
     public StockTransferService(
             StockTransferRepository transfers,
@@ -32,7 +33,7 @@ public class StockTransferService {
             LocationInventoryRepository inventories,
             EmployeeRepository employees,
             StockMovementRepository movements,
-            TransferResolutionRepository resolutions, StockLotService stockLots) {
+            TransferResolutionRepository resolutions, StockLotService stockLots, BusinessDayGuard businessDays) {
 
         this.transfers = transfers;
         this.products = products;
@@ -42,6 +43,7 @@ public class StockTransferService {
         this.movements = movements;
         this.resolutions = resolutions;
         this.stockLots = stockLots;
+        this.businessDays = businessDays;
     }
 
     @Transactional(readOnly = true)
@@ -111,6 +113,7 @@ public class StockTransferService {
                 sourceBalance.getStockKg() + " kg.");
         }
 
+        businessDays.requireOpen(source, product, BusinessDayGuard.today());
         sourceBalance.changeStock(weight.negate());
 
         StockTransfer transfer = new StockTransfer(
@@ -221,6 +224,7 @@ public class StockTransferService {
                 destination, product);
         }
 
+        businessDays.requireOpen(destination, product, BusinessDayGuard.today());
         transfer.confirmReceipt(receiver, received, note);
 
         if (received.signum() > 0) {

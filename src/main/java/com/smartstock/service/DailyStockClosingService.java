@@ -157,7 +157,8 @@ public class DailyStockClosingService {
         }
         boolean existing = closings.findByBusinessDateAndLocationIdAndProductIdOrderByIdDesc(
                         form.getBusinessDate(), location.getId(), product.getId()).stream()
-                .anyMatch(c -> c.getStatus() != DailyStockClosing.Status.REJECTED);
+                 .anyMatch(c -> c.getStatus() == DailyStockClosing.Status.PENDING
+                        || c.getStatus() == DailyStockClosing.Status.APPROVED);
         if (existing) {
             throw new IllegalStateException(
                     "This stall/product already has an open or approved closing for the date. " +
@@ -182,12 +183,21 @@ public class DailyStockClosingService {
     }
 
     @Transactional
+    public void reopen(Authentication auth, Long id, String reason) {
+        requireRole(auth, "ADMIN", "MANAGER");
+        Long productId = closings.productId(id)
+                .orElseThrow(() -> new IllegalArgumentException("Closing count not found"));
+        products.findLockedById(productId).orElseThrow(() -> new IllegalArgumentException("Product not found"));
+        closings.findById(id).orElseThrow().reopen(auth.getName(), reason);
+    }
+
+    @Transactional
     public void review(Authentication auth, Long id, boolean approve, String note) {
         requireRole(auth, "ADMIN", "MANAGER");
         if (id == null) throw new IllegalArgumentException("Closing ID is required");
-        DailyStockClosing original = closings.findById(id)
+        Long productId = closings.productId(id)
                 .orElseThrow(() -> new IllegalArgumentException("Closing count not found"));
-        Product product = products.findLockedById(original.getProduct().getId())
+        Product product = products.findLockedById(productId)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found"));
         DailyStockClosing closing = closings.findById(id).orElseThrow();
         if (closing.getStatus() != DailyStockClosing.Status.PENDING) {

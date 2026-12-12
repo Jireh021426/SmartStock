@@ -20,7 +20,10 @@ public interface SaleRepository extends JpaRepository<Sale,Long>{
 
  @Query("""
          select p.name as productName, p.sku as sku, p.stockKg as stockKg,
-                sum(s.weightKg) as soldKg, sum(s.total) as salesTotal
+                sum(s.weightKg) as soldKg, sum(s.total) as salesTotal,
+                  count(distinct coalesce(s.businessDate, cast(s.soldAt as LocalDate))) as salesDays,
+                  min(coalesce(s.businessDate, cast(s.soldAt as LocalDate))) as firstSaleDate,
+                  max(coalesce(s.businessDate, cast(s.soldAt as LocalDate))) as lastSaleDate
          from Sale s join s.product p
          where (s.businessDate >= :startDate and s.businessDate < :endDate)
             or (s.businessDate is null and s.soldAt >= :startTime and s.soldAt < :endTime)
@@ -36,6 +39,9 @@ public interface SaleRepository extends JpaRepository<Sale,Long>{
      BigDecimal getStockKg();
      BigDecimal getSoldKg();
      BigDecimal getSalesTotal();
+     long getSalesDays();
+     LocalDate getFirstSaleDate();
+     LocalDate getLastSaleDate();
  }
 
     boolean existsByCustomerId(Long id);

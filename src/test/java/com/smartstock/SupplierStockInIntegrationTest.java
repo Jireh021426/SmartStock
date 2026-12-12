@@ -48,6 +48,76 @@ class SupplierStockInIntegrationTest {
     @Autowired private MockMvc mvc;
     @Autowired private InventoryHistoryService history;
 
+    @Autowired private SupplierPayableRepository payables;
+    @Autowired private SupplierSettlementRepository settlements;
+    @Autowired private com.smartstock.service.SupplierPayableService payableService;
+    @Autowired private StockLotEntryRepository lots;
+    @Autowired private com.smartstock.service.InventoryLossService adjustmentService;
+    @Autowired private InventoryLossRequestRepository adjustmentRequests;
+
+    @Test
+    void creditBatchCreatesOnePayableAndSettlementsDoNotChangeStock() {
+        Supplier supplier = suppliers.save(new Supplier(unique(), "Credit supplier", null, null));
+        MovementForm movement = sampleMovement(supplier.getId());
+        BatchDeliveryForm batch = new BatchDeliveryForm();
+        batch.setSupplierId(supplier.getId());
+        batch.setDeliveryReceiptNumber("DR-CREDIT");
+        batch.setInvoiceReference("INV-CREDIT");
+        batch.setCreditPurchase(true);
+        batch.setLocationId(movement.getLocationId());
+        var line = new BatchDeliveryForm.Line();
+        line.setProductId(movement.getProductId());
+        line.setWeightKg(new BigDecimal("2.000"));
+        line.setPurchaseCostPerKg(new BigDecimal("180.00"));
+        batch.getLines().add(line);
+        inventory.recordBatchDelivery(batch, "admin");
+
+        var payable = payables.findAllByOrderByDueDateAscIdAsc().stream()
+                .filter(p -> p.getSupplier().getId().equals(supplier.getId())).findFirst().orElseThrow();
+        assertEquals(new BigDecimal("360.00"), payable.getOutstanding());
+        assertEquals(batch.getBusinessDate().plusDays(30), payable.getDueDate());
+        payableService.settle(payable.getId(), "PAY-1", batch.getBusinessDate(), new BigDecimal("100.00"), "manager");
+        assertEquals(new BigDecimal("260.00"), payable.getOutstanding());
+        payableService.settle(payable.getId(), "PAY-2", batch.getBusinessDate(), new BigDecimal("260.00"), "manager");
+        assertEquals(0, payable.getOutstanding().signum());
+        assertEquals(2, settlements.findAllByOrderByPaymentDateDesc().stream()
+                .filter(p -> p.getPayable().getId().equals(payable.getId())).count());
+        assertEquals(new BigDecimal("2.000"), products.findById(movement.getProductId()).orElseThrow().getStockKg());
+        assertThrows(IllegalStateException.class, () -> payableService.settle(payable.getId(), "pay-1",
+                batch.getBusinessDate(), new BigDecimal("10.00"), "manager"));
+    }
+
+    @Test
+    void independentlyApprovedLossUsesOldestDocumentedLot() {
+        Supplier supplier = suppliers.save(new Supplier(unique(), "Inventory supplier", null, null));
+        MovementForm movement = sampleMovement(supplier.getId());
+        LocalDate today = movement.getBusinessDate();
+        movement.setBusinessDate(today.minusDays(2));
+        inventory.record(movement);
+        movement.setBusinessDate(today.minusDays(1));
+        movement.setPurchaseCostPerKg(new BigDecimal("220.00"));
+        movement.setDeliveryReceiptNumber("DR-TEST-002");
+        inventory.record(movement);
+
+        adjustmentService.submit(UUID.randomUUID(), movement.getProductId(), movement.getLocationId(), null,
+                null, InventoryLossRequest.Cause.SPOILAGE, new BigDecimal("2.500"), today, "Temperature excursion", "auditor");
+        var request = adjustmentRequests.findAllByOrderByIdDesc().getFirst();
+        adjustmentService.review(request.getId(), true, "Checked and weighed", "manager");
+        assertEquals(new BigDecimal("470.00"), request.getPostedImpact());
+        var remaining = lots.atLocation(movement.getLocationId(), movement.getProductId());
+        assertEquals(1, remaining.size());
+        assertEquals(new BigDecimal("1.500"), remaining.getFirst().getRemaining());
+        assertEquals(new BigDecimal("220.00"), remaining.getFirst().getLot().getUnitCost());
+    }
+
+    @Test
+    void financeControlsRequireAuthorizedRolesAndRender() throws Exception {
+        for (String path : java.util.List.of("/finance", "/supplier-payables", "/stock-lots", "/inventory-loss")) {
+            mvc.perform(get(path).with(user("manager").roles("MANAGER"))).andExpect(status().isOk());
+            mvc.perform(get(path).with(user("cashier").roles("CASHIER"))).andExpect(status().isForbidden());
+        }
+    }
+
     @MockBean private LegacyInventoryMigration legacyInventoryMigration;
     @MockBean(name = "temporaryAdminService")
     private UserDetailsService temporaryAdminService;

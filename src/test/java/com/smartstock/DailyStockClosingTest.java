@@ -83,6 +83,23 @@ class DailyStockClosingTest {
         return form;
     }
 
+    @Autowired com.smartstock.service.BusinessDayGuard businessDays;
+
+    @Test
+    void approvedClosingGuardsTheProductUntilAuthorizedReopening() {
+        Long id = closingService.submit(account("audit-open", "AUDITOR"), form("200.000"));
+        closingService.review(account("manager-open", "MANAGER"), id, true, "Reconciled");
+        var product = products.findById(productId).orElseThrow();
+        var location = locations.findById(locationId).orElseThrow();
+        assertThrows(IllegalStateException.class, () -> businessDays.requireOpen(location, product, today));
+        closingService.reopen(account("manager-open", "MANAGER"), id, "Documented receipt correction");
+        var reopened = closings.findById(id).orElseThrow();
+        assertEquals(DailyStockClosing.Status.REOPENED, reopened.getStatus());
+        assertEquals("Documented receipt correction", reopened.getReopenReason());
+        businessDays.requireOpen(location, product, today);
+        closingService.submit(account("audit-open", "AUDITOR"), form("200.000"));
+    }
+
     @Test
     void balancedCountCanBeApprovedWithoutStockOrSalesMutation() {
         Long id = closingService.submit(account("auditor1", "AUDITOR"), form("200.000"));

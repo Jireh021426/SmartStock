@@ -76,6 +76,18 @@ public class DailyStockClosingController {
         return "redirect:/daily-closing?date=" + LocalDate.now(ZONE);
     }
 
+    @PostMapping("/reopen")
+    public String reopen(@RequestParam Long id, @RequestParam String note, Authentication auth,
+                         RedirectAttributes flash) {
+        try {
+            closings.reopen(auth, id, note);
+            flash.addFlashAttribute("notice", "Daily closing reopened.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/daily-closing";
+    }
+
     @PostMapping("/review")
     public String review(@RequestParam Long id,
                          @RequestParam String decision,

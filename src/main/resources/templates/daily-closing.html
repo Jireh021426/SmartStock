@@ -188,6 +188,15 @@
         </div>
 
         <div class="dc-panel-body">
+            <div th:each="c : ${report.closings}" th:if="${c.status.name() == 'APPROVED' or c.status.name() == 'REOPENED'}" class="dc-review-card">
+                <p th:text="|${c.location.name} / ${c.product.name} / ${c.businessDate} / ${c.status.name() == 'APPROVED' ? 'Closed' : 'Reopened'}|"></p>
+                <form th:if="${c.status.name() == 'APPROVED'}" class="dc-form" th:action="@{/daily-closing/reopen}" method="post">
+                    <input type="hidden" name="id" th:value="${c.id}">
+                    <label>Reopening reason<input name="note" maxlength="1000" required></label>
+                    <button class="btn" type="submit">Reopen closing</button>
+                </form>
+                <p th:if="${c.reopenedAt != null}" th:text="|${c.reopenedBy} / ${c.reopenedAt} / ${c.reopenReason}|"></p>
+            </div>
             <div th:each="c : ${report.closings}" th:if="${c.status.name() == 'PENDING'}" class="dc-review-card">
 
                 <div class="dc-rc-header">

@@ -27,6 +27,7 @@ public class SalesService {
     private final StockLocationRepository locations;
     private final LocationInventoryRepository locationInventories;
     private final StockLotService stockLots;
+    private final BusinessDayGuard businessDays;
 
     public SalesService(
             ProductRepository products,
@@ -37,7 +38,7 @@ public class SalesService {
             CreditPaymentRepository payments,
             StockMovementRepository movements,
             StockLocationRepository locations,
-            LocationInventoryRepository locationInventories, StockLotService stockLots) {
+            LocationInventoryRepository locationInventories, StockLotService stockLots, BusinessDayGuard businessDays) {
 
         this.products = products;
         this.employees = employees;
@@ -49,6 +50,7 @@ public class SalesService {
         this.locations = locations;
         this.locationInventories = locationInventories;
         this.stockLots = stockLots;
+        this.businessDays = businessDays;
     }
 
     // ========================================
@@ -230,6 +232,8 @@ public class SalesService {
                         "Independent-stall deliveries must use the Independent Stalls module");
             }
         }
+
+        businessDays.requireOpen(location, product, BusinessDayGuard.today());
 
         // Deduct inventory from stall and company totals.
         balance.changeStock(weight.negate());

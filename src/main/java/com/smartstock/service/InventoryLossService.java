@@ -21,11 +21,12 @@ public class InventoryLossService {
     private final StockLotService lotLedger;
     private final PhysicalStockAuditRepository audits;
     private final StockMovementRepository movements;
+    private final BusinessDayGuard businessDays;
 
     public InventoryLossService(InventoryLossRequestRepository requests, ProductRepository products,
                                 StockLocationRepository locations, LocationInventoryRepository inventory,
                                 StockLotRepository lots, StockLotService lotLedger,
-                                PhysicalStockAuditRepository audits, StockMovementRepository movements) {
+                                PhysicalStockAuditRepository audits, StockMovementRepository movements, BusinessDayGuard businessDays) {
         this.requests = requests;
         this.products = products;
         this.locations = locations;
@@ -34,6 +35,7 @@ public class InventoryLossService {
         this.lotLedger = lotLedger;
         this.audits = audits;
         this.movements = movements;
+        this.businessDays = businessDays;
     }
 
     @Transactional
@@ -95,6 +97,7 @@ public class InventoryLossService {
         if (balance == null) {
             balance = new LocationInventory(location, product);
         }
+        businessDays.requireOpen(location, product, request.getBusinessDate());
         BigDecimal before = balance.getStockKg();
         BigDecimal delta = excess ? kg : kg.negate();
         balance.changeStock(delta);
