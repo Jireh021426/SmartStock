@@ -166,7 +166,7 @@ class ErpControlIntegrationTest {
     }
 
     private Employee employee(EmployeeRole role, StockLocation location) {
-        return employees.saveAndFlush(new Employee("ERP tester", key(), "fixture-hash", role, location));
+        return employees.saveAndFlush(new Employee("ERP tester", key().toLowerCase(java.util.Locale.ROOT), "fixture-hash", role, location));
     }
 
     private Product product() {

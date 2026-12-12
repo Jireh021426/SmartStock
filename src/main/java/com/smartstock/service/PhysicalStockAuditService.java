@@ -57,7 +57,7 @@ public class PhysicalStockAuditService {
                           List<BigDecimal> weights, String note, java.util.UUID requestId) {
         if (productIds == null || weights == null || productIds.isEmpty()
                 || productIds.size() != weights.size() || productIds.size() > 200
-                || productIds.contains(null) || new java.util.HashSet<>(productIds).size() != productIds.size()) {
+                || productIds.stream().anyMatch(java.util.Objects::isNull) || new java.util.HashSet<>(productIds).size() != productIds.size()) {
             throw new IllegalArgumentException("Select 1–200 distinct products with counted weights.");
         }
         java.util.Map<Long, BigDecimal> sorted = new java.util.TreeMap<>();
