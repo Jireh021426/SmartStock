@@ -116,3 +116,5 @@ CREATE TABLE IF NOT EXISTS operational_exception_event (
 );
 CREATE INDEX IF NOT EXISTS idx_exception_event_key ON operational_exception_event(issue_key, id);
 CREATE INDEX IF NOT EXISTS idx_exception_event_actor ON operational_exception_event(actor, action);
+ALTER TABLE physical_stock_audit ADD COLUMN IF NOT EXISTS estimated_shortage_cost NUMERIC(19,2);
+ALTER TABLE physical_stock_audit ADD COLUMN IF NOT EXISTS posted_loss NUMERIC(19,2);

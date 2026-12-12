@@ -46,6 +46,23 @@ public class PhysicalStockAudit {
                 && balanceVersionAtCount == balance.getStockVersion();
     }
 
+    @Column(precision = 19, scale = 2, updatable = false)
+    private BigDecimal estimatedShortageCost;
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal postedLoss;
+
+    public void captureEstimatedImpact(BigDecimal unitCost) {
+        if (unitCost != null && varianceKg.signum() < 0) {
+            estimatedShortageCost = varianceKg.abs().multiply(unitCost)
+                    .setScale(2, java.math.RoundingMode.HALF_UP);
+        }
+    }
+
+    public void capturePostedLoss(BigDecimal amount) { postedLoss = amount; }
+    public BigDecimal getEstimatedShortageCost() { return estimatedShortageCost; }
+    public BigDecimal getPostedLoss() { return postedLoss; }
+
     @ManyToOne(optional = false)
     private Product product;
 

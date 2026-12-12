@@ -19,6 +19,12 @@ public interface PhysicalStockAuditRepository
 
     List<PhysicalStockAudit> findAllByBatchReferenceOrderByProductIdAsc(String batchReference);
 
+    @Query("select a.id from PhysicalStockAudit a where a.batchReference = :batch and a.status = :status order by a.product.id")
+    List<Long> findBatchIds(String batch, PhysicalStockAudit.Status status);
+
+    @Query("select a.product.id from PhysicalStockAudit a where a.id = :id")
+    Optional<Long> findProductId(Long id);
+
     interface LastCount {
         Long getProductId();
         LocalDateTime getCountedAt();

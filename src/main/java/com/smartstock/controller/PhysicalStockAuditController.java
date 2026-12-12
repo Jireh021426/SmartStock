@@ -39,6 +39,21 @@ public class PhysicalStockAuditController {
         this.employees = employees;
     }
 
+    public record AuditBatch(java.util.List<PhysicalStockAudit> lines, BigDecimal shortages,
+                             BigDecimal excesses, BigDecimal estimatedImpact, BigDecimal postedLoss) {
+        static AuditBatch summarize(java.util.List<PhysicalStockAudit> lines) {
+            BigDecimal shortages = lines.stream().filter(a -> a.getVarianceKg().signum() < 0)
+                    .map(a -> a.getVarianceKg().abs()).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal excesses = lines.stream().filter(a -> a.getVarianceKg().signum() > 0)
+                    .map(PhysicalStockAudit::getVarianceKg).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal estimate = lines.stream().map(PhysicalStockAudit::getEstimatedShortageCost)
+                    .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal posted = lines.stream().map(PhysicalStockAudit::getPostedLoss)
+                    .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+            return new AuditBatch(lines, shortages, excesses, estimate, posted);
+        }
+    }
+
     @GetMapping
     public String index(Authentication auth, Model model) {
 
@@ -69,7 +84,8 @@ public class PhysicalStockAuditController {
         if (isManager) {
             model.addAttribute("batches", history.stream().filter(row -> row.getBatchReference() != null)
                     .collect(java.util.stream.Collectors.groupingBy(PhysicalStockAudit::getBatchReference,
-                            java.util.LinkedHashMap::new, java.util.stream.Collectors.toList())));
+                            java.util.LinkedHashMap::new, java.util.stream.Collectors.collectingAndThen(
+                                    java.util.stream.Collectors.toList(), AuditBatch::summarize))));
         }
         model.addAttribute(
                 "pendingStatus", PhysicalStockAudit.Status.PENDING);

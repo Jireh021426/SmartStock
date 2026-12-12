@@ -136,18 +136,17 @@ public class PhysicalStockAuditService {
                 note);
 
         audit.captureBalance(balance, reference);
+        audit.captureEstimatedImpact(product.getCostPerKg());
         return audits.saveAndFlush(audit).getId();
     }
 
     @Transactional
     public int reviewBatch(String username, String reference, boolean approve, String note) {
-        var rows = audits.findAllByBatchReferenceOrderByProductIdAsc(reference).stream()
-                .filter(row -> row.getStatus() == PhysicalStockAudit.Status.PENDING)
-                .toList();
+        var rows = audits.findBatchIds(reference, PhysicalStockAudit.Status.PENDING);
         if (rows.isEmpty()) {
             throw new IllegalStateException("No pending counts in this batch.");
         }
-        rows.forEach(row -> review(username, row.getId(), approve, note));
+        rows.forEach(id -> review(username, id, approve, note));
         return rows.size();
     }
 
@@ -174,13 +173,12 @@ public class PhysicalStockAuditService {
                     "Audit ID is required.");
         }
 
-        PhysicalStockAudit initial = audits.findById(auditId)
+        Long productId = audits.findProductId(auditId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Audit not found."));
 
         // Lock product before the audit and location balance.
-        Product product = products.findLockedById(
-                initial.getProduct().getId())
+        Product product = products.findLockedById(productId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Product not found."));
 
@@ -277,6 +275,7 @@ public class PhysicalStockAuditService {
                 if (shortage) {
                     BigDecimal loss = stockLots.consume(balance, current, variance.abs(), movement, null, null).value();
                     movement.captureInventoryLossTotal(loss);
+                    audit.capturePostedLoss(loss);
                 }
             }
         }
