@@ -129,6 +129,14 @@ public class DailyStockClosing {
     private LocalDateTime reopenedAt;
     @Column(length = 1000)
     private String reopenReason;
+    @Column(length = 1000)
+    private String reconciliationException;
+
+    public String getReconciliationException() { return reconciliationException; }
+
+    public void recordReconciliationException(String reasons) {
+        this.reconciliationException = reasons;
+    }
 
     public void reopen(String actor, String reason) {
         if (status != Status.APPROVED || reopenedAt != null) {

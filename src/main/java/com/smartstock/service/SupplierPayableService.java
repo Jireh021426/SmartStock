@@ -15,12 +15,14 @@ public class SupplierPayableService {
     private final SupplierRepository suppliers;
     private final SupplierPayableRepository payables;
     private final SupplierSettlementRepository settlements;
+    private final TreasuryService treasury;
 
     public SupplierPayableService(SupplierRepository suppliers, SupplierPayableRepository payables,
-                                  SupplierSettlementRepository settlements) {
+                                  SupplierSettlementRepository settlements, TreasuryService treasury) {
         this.suppliers = suppliers;
         this.payables = payables;
         this.settlements = settlements;
+        this.treasury = treasury;
     }
 
     @Transactional
@@ -60,6 +62,11 @@ public class SupplierPayableService {
 
     @Transactional
     public void settle(Long id, String reference, LocalDate date, BigDecimal amount, String actor) {
+        settle(id, reference, date, amount, actor, null);
+    }
+
+    @Transactional
+    public void settle(Long id, String reference, LocalDate date, BigDecimal amount, String actor, Long reserveId) {
         SupplierPayable payable = payables.findLockedById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Payable not found."));
         String key = required(reference, 80, "Payment reference").toUpperCase(Locale.ROOT);
@@ -71,7 +78,11 @@ public class SupplierPayableService {
             throw new IllegalStateException("This payment reference is already recorded for the payable.");
         }
         payable.applyPayment(amount);
-        settlements.save(new SupplierSettlement(payable, key, amount, date, actor));
+        var settlement = new SupplierSettlement(payable, key, amount, date, actor);
+        if (reserveId != null) {
+            settlement.linkReserve(treasury.spendReserve(reserveId, amount, date));
+        }
+        settlements.save(settlement);
     }
 
     private Supplier supplier(Long id) {

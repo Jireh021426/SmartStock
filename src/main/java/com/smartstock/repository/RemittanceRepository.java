@@ -25,6 +25,8 @@ public interface RemittanceRepository
 
     List<Remittance> findAllByOrderBySubmittedAtDesc();
 
+    List<Remittance> findByBusinessDate(LocalDate date);
+
     List<Remittance> findByCashierIdOrderBySubmittedAtDesc(
             Long cashierId
     );

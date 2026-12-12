@@ -28,15 +28,17 @@ public class SupplierPayableController {
     private final SupplierSettlementRepository payments;
     private final SupplierRepository suppliers;
     private final StockMovementRepository movements;
+    private final RemittanceAllocationRepository allocations;
 
     public SupplierPayableController(SupplierPayableService service, SupplierPayableRepository payables,
                                      SupplierSettlementRepository payments, SupplierRepository suppliers,
-                                     StockMovementRepository movements) {
+                                     StockMovementRepository movements, RemittanceAllocationRepository allocations) {
         this.service = service;
         this.payables = payables;
         this.payments = payments;
         this.suppliers = suppliers;
         this.movements = movements;
+        this.allocations = allocations;
     }
 
     public record Line(SupplierPayable payable, BigDecimal closing, long daysOverdue) {}
@@ -53,6 +55,8 @@ public class SupplierPayableController {
         model.addAttribute("month", period);
         model.addAttribute("lines", statement.lines());
         model.addAttribute("settlements", statement.payments());
+        model.addAttribute("reserves", allocations.findAllByOrderByBusinessDateDescIdDesc().stream()
+                .filter(a -> a.getRemainingReserve().signum() > 0).toList());
         model.addAttribute("opening", statement.opening());
         model.addAttribute("newPurchases", statement.newPurchases());
         model.addAttribute("paid", statement.paid());
@@ -104,8 +108,9 @@ public class SupplierPayableController {
     @PostMapping("/settle")
     public String settle(@RequestParam Long payableId, @RequestParam String reference,
                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                         @RequestParam BigDecimal amount, Authentication auth, RedirectAttributes redirect) {
-        return write(redirect, () -> service.settle(payableId, reference, date, amount, auth.getName()),
+                         @RequestParam BigDecimal amount, @RequestParam(required = false) Long reserveId,
+                         Authentication auth, RedirectAttributes redirect) {
+        return write(redirect, () -> service.settle(payableId, reference, date, amount, auth.getName(), reserveId),
                 "Supplier payment posted.");
     }
 

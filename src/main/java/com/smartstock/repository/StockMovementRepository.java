@@ -31,6 +31,16 @@ public interface StockMovementRepository
 
     @Query("""
             select m from StockMovement m
+            where m.location.id = :locationId and m.product.id = :productId
+              and (m.businessDate = :date or (m.businessDate is null
+                   and m.recordedAt >= :start and m.recordedAt < :end))
+              and m.recordedAt <= :countedAt
+            """)
+    List<StockMovement> forClosing(Long locationId, Long productId, LocalDate date,
+                                  LocalDateTime start, LocalDateTime end, LocalDateTime countedAt);
+
+    @Query("""
+            select m from StockMovement m
             where m.location.id = :locationId and (:productId is null or m.product.id = :productId)
               and (m.businessDate <= :through or (m.businessDate is null and m.recordedAt < :endExclusive))
             """)

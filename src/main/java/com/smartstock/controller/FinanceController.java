@@ -59,7 +59,7 @@ public class FinanceController {
         BigDecimal deposits = sum(active.stream().filter(a -> a.getKind() == RemittanceAllocation.Kind.BANK_DEPOSIT)
                 .map(RemittanceAllocation::getAmount));
         BigDecimal reserved = sum(active.stream().filter(a -> a.getKind() == RemittanceAllocation.Kind.SUPPLIER_RESERVE)
-                .map(RemittanceAllocation::getAmount));
+                .map(RemittanceAllocation::getRemainingReserve));
         model.addAttribute("report", reports.dashboard(start, end.plusDays(1)));
         model.addAttribute("from", start);
         model.addAttribute("through", end);
@@ -70,10 +70,10 @@ public class FinanceController {
         model.addAttribute("history", history);
         model.addAttribute("deposits", deposits);
         model.addAttribute("reserved", reserved);
-        model.addAttribute("cashAvailable", cash.subtract(sum(active.stream()
-                .filter(a -> a.getSource() == RemittanceAllocation.Source.CASH).map(RemittanceAllocation::getAmount))));
-        model.addAttribute("gcashAvailable", gcash.subtract(sum(active.stream()
-                .filter(a -> a.getSource() == RemittanceAllocation.Source.GCASH).map(RemittanceAllocation::getAmount))));
+        model.addAttribute("cashAvailable", cash.subtract(sum(history.stream()
+                .filter(a -> a.getSource() == RemittanceAllocation.Source.CASH).map(RemittanceAllocation::getCommittedAmount))));
+        model.addAttribute("gcashAvailable", gcash.subtract(sum(history.stream()
+                .filter(a -> a.getSource() == RemittanceAllocation.Source.GCASH).map(RemittanceAllocation::getCommittedAmount))));
         model.addAttribute("receivables", sum(customers.findAll().stream().map(Customer::getBalance)));
         model.addAttribute("payables", sum(payables.findAll().stream().map(SupplierPayable::getOutstanding)));
         return "finance";

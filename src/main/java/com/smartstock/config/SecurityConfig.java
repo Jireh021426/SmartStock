@@ -119,7 +119,8 @@ public class SecurityConfig {
             AuthenticationManager authenticationManager,
             EmployeeRepository employeeRepository,
             @Qualifier("googleClientRegistration") ObjectProvider<ClientRegistrationRepository> registrations,
-            GoogleEmployeeLoginService googleLogin)
+            GoogleEmployeeLoginService googleLogin,
+            com.smartstock.service.SecurityActivityService activity)
             throws Exception {
 
         http.getSharedObject(AuthenticationManagerBuilder.class)
@@ -434,9 +435,28 @@ public class SecurityConfig {
                 .anyRequest().denyAll()
             )
 
+            .exceptionHandling(errors -> errors.accessDeniedHandler((request, response, denied) -> {
+                String path = request.getServletPath();
+                if ("POST".equals(request.getMethod()) && java.util.Set.of(
+                        "/inventory-loss/review", "/inventory-loss/submit", "/inventory/save",
+                        "/inventory/batch-delivery", "/audits/review", "/audits/batch-review",
+                        "/daily-closing/reopen", "/finance/allocate", "/supplier-payables/settle").contains(path)) {
+                    var authentication = org.springframework.security.core.context.SecurityContextHolder
+                            .getContext().getAuthentication();
+                    if (authentication != null && authentication.isAuthenticated()
+                            && !(authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken)) {
+                        activity.record("ADJUSTMENT_DENIED", authentication.getName(), path);
+                    }
+                }
+                response.sendError(403);
+            }))
             .formLogin(form -> form
                 .loginPage("/login")
-                .successHandler(employeeLanding())
+                .successHandler(employeeLanding(activity, "password"))
+                .failureHandler((request, response, failure) -> {
+                    activity.record("LOGIN_FAILED", "anonymous", "password");
+                    new DefaultRedirectStrategy().sendRedirect(request, response, "/login?error");
+                })
                 .permitAll()
             )
 
@@ -453,10 +473,11 @@ public class SecurityConfig {
                     .authorizedClientRepository(new HttpSessionOAuth2AuthorizedClientRepository())
                     .loginPage("/login")
                     .userInfoEndpoint(userInfo -> userInfo.oidcUserService(googleLogin))
-                    .successHandler(employeeLanding())
+                    .successHandler(employeeLanding(activity, "google"))
                     .failureHandler((request, response, failure) -> {
                         boolean denied = failure instanceof OAuth2AuthenticationException oauthFailure
                                 && "google_account_not_authorized".equals(oauthFailure.getError().getErrorCode());
+                        activity.record("LOGIN_FAILED", "anonymous", "google");
                         LOGGER.warn("Google sign-in failed: {}",
                                 denied ? "employee authorization denied" : "OAuth callback failed");
                         redirectStrategy.sendRedirect(request, response,
@@ -468,8 +489,10 @@ public class SecurityConfig {
         return http.build();
     }
 
-    private AuthenticationSuccessHandler employeeLanding() {
+    private AuthenticationSuccessHandler employeeLanding(
+            com.smartstock.service.SecurityActivityService activity, String method) {
         return (request, response, authentication) -> {
+            activity.record("LOGIN_SUCCEEDED", authentication.getName(), method);
             var roles = authentication.getAuthorities().stream()
                     .map(authority -> authority.getAuthority())
                     .toList();

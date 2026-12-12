@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Supplier Payables | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
@@ -21,7 +21,9 @@
 <section class="panel control-action"><h2>Record settlement</h2>
 <form th:action="@{/supplier-payables/settle}" method="post" class="control-fields">
 <label>Invoice<select name="payableId" required><option value="">Select invoice</option><option th:each="r : ${lines}" th:if="${r.payable.outstanding.signum() > 0}" th:value="${r.payable.id}" th:text="|${r.payable.supplier.name} / ${r.payable.invoice} / PHP ${r.payable.outstanding}|"></option></select></label>
-<label>Payment reference<input name="reference" maxlength="80" required></label><label>Date<input type="date" name="date" th:value="${today}" required></label>
+<label>Funding source<select name="reserveId"><option value="">External funds</option>
+<option th:each="a : ${reserves}" th:value="${a.id}" th:text="|${a.reference} / PHP ${a.remainingReserve}|"></option>
+</select></label><label>Payment reference<input name="reference" maxlength="80" required></label><label>Date<input type="date" name="date" th:value="${today}" required></label>
 <label>Amount (PHP)<input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" required></label><button class="btn btn-primary">Record payment</button></form></section>
 <section class="panel control-action"><h2>Documented opening balance</h2>
 <form th:action="@{/supplier-payables/opening}" method="post" class="control-fields">

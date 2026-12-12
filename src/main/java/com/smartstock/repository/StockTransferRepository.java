@@ -31,6 +31,13 @@ public interface StockTransferRepository
             """)
     List<StockTransfer> findAllByOrderByDispatchedAtDescIdDesc();
 
+    @Query("""
+        select t from StockTransfer t where t.product.id = :productId
+        and (t.sourceLocation.id = :locationId or t.destinationLocation.id = :locationId)
+        and t.status in :statuses
+        """)
+    List<StockTransfer> pendingAt(Long locationId, Long productId, List<StockTransferStatus> statuses);
+
     List<StockTransfer> findByStatusOrderByDispatchedAtDesc(
             StockTransferStatus status
     );

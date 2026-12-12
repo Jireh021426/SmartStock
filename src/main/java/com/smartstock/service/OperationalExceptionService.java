@@ -24,12 +24,13 @@ public class OperationalExceptionService {
     private final SaleRepository sales;
     private final DailyStockClosingRepository closings;
     private final LocationInventoryRepository inventory;
+    private final SecurityActivityRepository securityActivity;
 
     public OperationalExceptionService(EmployeeRepository employees, RemittanceRepository remittances,
             StockTransferRepository transfers, TransferResolutionRepository transferResolutions,
             PhysicalStockAuditRepository audits, SupplierPayableRepository payables,
             InventoryLossRequestRepository losses, SaleRepository sales, DailyStockClosingRepository closings,
-            LocationInventoryRepository inventory) {
+            LocationInventoryRepository inventory, SecurityActivityRepository securityActivity) {
         this.employees = employees;
         this.remittances = remittances;
         this.transfers = transfers;
@@ -40,6 +41,7 @@ public class OperationalExceptionService {
         this.sales = sales;
         this.closings = closings;
         this.inventory = inventory;
+        this.securityActivity = securityActivity;
     }
 
     public boolean canInvestigate(Authentication auth) {
@@ -101,6 +103,17 @@ public class OperationalExceptionService {
         if (operations) {
             addInventoryAlerts(result);
             addSalesAlerts(result, today);
+        }
+        if (hasRole(auth, "ADMIN")) {
+            securityActivity.findTop100ByRecordedAtGreaterThanEqualOrderByRecordedAtDesc(today.minusDays(7).atStartOfDay())
+                    .forEach(event -> result.add(new Issue("security:" + event.getId(),
+                            event.getAction().equals("ADJUSTMENT_DENIED") ? Severity.HIGH : Severity.INFORMATION,
+                            event.getRecordedAt().toLocalDate(), "", event.getActor(),
+                            switch (event.getAction()) {
+                                case "ADJUSTMENT_DENIED" -> "An adjustment request was denied for " + event.getOperation();
+                                case "LOGIN_FAILED" -> "Sign-in failed using " + event.getOperation();
+                                default -> "Employee signed in using " + event.getOperation();
+                            }, "/notifications")));
         }
         if (finance) {
             payables.findAllByOrderByDueDateAscIdAsc().stream()

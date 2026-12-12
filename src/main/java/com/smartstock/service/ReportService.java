@@ -376,13 +376,20 @@ public class ReportService {
                 .filter(product -> stock.get(product.getSku()).compareTo(product.getLowStockKg()) <= 0).count());
         Map<String, BigDecimal> byLocation = new LinkedHashMap<>();
         Map<String, BigDecimal> byProduct = new LinkedHashMap<>();
+        Map<String, BigDecimal> grossByLocation = new LinkedHashMap<>();
+        Map<String, BigDecimal> grossByProduct = new LinkedHashMap<>();
         for (Sale sale : recordedSales) {
             String location = sale.getLocation() == null ? "Unassigned / legacy" : sale.getLocation().getName();
             byLocation.merge(location, sale.getTotal(), BigDecimal::add);
             byProduct.merge(sale.getProductName(), sale.getTotal(), BigDecimal::add);
+            BigDecimal gross = sale.getTotal().subtract(sale.getCostAtSale());
+            grossByLocation.merge(location, gross, BigDecimal::add);
+            grossByProduct.merge(sale.getProductName(), gross, BigDecimal::add);
         }
         m.put("locationChartSales", chartRows(byLocation));
         m.put("productChartSales", chartRows(byProduct));
+        m.put("locationGrossProfit", chartRows(grossByLocation));
+        m.put("productGrossProfit", chartRows(grossByProduct));
         m.put("categorySales", categorySales);
         m.put("categoryTotal", categoryTotal);
     }

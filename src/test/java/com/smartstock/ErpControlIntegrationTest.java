@@ -50,6 +50,40 @@ class ErpControlIntegrationTest {
     @MockBean private LegacyInventoryMigration legacyInventoryMigration;
     @MockBean(name = "temporaryAdminService") private UserDetailsService temporaryAdminService;
 
+    @Autowired SupplierPayableRepository payables;
+    @Autowired SupplierPayableService payableService;
+
+    @Test
+    void releasedReserveOnlyReturnsUnspentFunds() {
+        var stall = location();
+        var cashier = employee(EmployeeRole.CASHIER, stall);
+        var manager = employee(EmployeeRole.MANAGER, null);
+        LocalDate today = LocalDate.now(LocationBalanceHistory.MANILA);
+        var cash = new BigDecimal("100.00");
+        var remittance = new Remittance(cashier, stall, today, cash, BigDecimal.ZERO, cash, BigDecimal.ZERO);
+        remittance.review(manager, cash, BigDecimal.ZERO, "Verified");
+        Long id = remittances.saveAndFlush(remittance).getId();
+        treasury.allocate(id, RemittanceAllocation.Kind.SUPPLIER_RESERVE, RemittanceAllocation.Source.CASH,
+                new BigDecimal("80.00"), today, key(), "Approved reserve", manager.getUsername());
+        var reserve = allocations.findByRemittanceIdAndSource(id, RemittanceAllocation.Source.CASH).getFirst();
+        var supplier = suppliers.saveAndFlush(new Supplier(key(), "Reserve Supplier", null, null));
+        String invoice = key();
+        payableService.reconcile(supplier.getId(), key(), invoice, today, today,
+                new BigDecimal("50.00"), "Opening invoice", manager.getUsername());
+        var payable = payables.findAllByOrderByDueDateAscIdAsc().stream()
+                .filter(p -> invoice.equals(p.getInvoice())).findFirst().orElseThrow();
+        payableService.settle(payable.getId(), key(), today, new BigDecimal("50.00"),
+                manager.getUsername(), reserve.getId());
+        treasury.release(reserve.getId(), "Released remainder", manager.getUsername());
+        assertEquals(new BigDecimal("50.00"), allocations.findById(reserve.getId()).orElseThrow().getCommittedAmount());
+        assertEquals(0, payables.findById(payable.getId()).orElseThrow().getOutstanding().signum());
+        assertThrows(IllegalStateException.class, () -> treasury.allocate(id,
+                RemittanceAllocation.Kind.BANK_DEPOSIT, RemittanceAllocation.Source.CASH,
+                new BigDecimal("50.01"), today, key(), "Overdraw attempt", manager.getUsername()));
+        treasury.allocate(id, RemittanceAllocation.Kind.BANK_DEPOSIT, RemittanceAllocation.Source.CASH,
+                new BigDecimal("50.00"), today, key(), "Bank deposit", manager.getUsername());
+    }
+
     @Test
     void concurrentDepositsShareOneVerifiedCashBalance() throws Exception {
         var stall = location();
@@ -93,7 +127,11 @@ class ErpControlIntegrationTest {
                 owned.stream().map(p -> p.getLot().getUnitCost()).toList());
         assertEquals(List.of(new BigDecimal("1.000"), new BigDecimal("1.000")),
                 owned.stream().map(StockLotEntryRepository.Position::getRemaining).toList());
-        assertEquals(new BigDecimal("2.000"), lotEntries.atLocation(stall.getId(), product.getId()).getFirst().getRemaining());
+        var atStall = lotEntries.atLocation(stall.getId(), product.getId());
+        assertEquals(List.of(new BigDecimal("190.00"), new BigDecimal("220.00")),
+                atStall.stream().map(p -> p.getLot().getUnitCost()).toList());
+        assertEquals(List.of(new BigDecimal("1.000"), new BigDecimal("1.000")),
+                atStall.stream().map(StockLotEntryRepository.Position::getRemaining).toList());
         assertEquals(new BigDecimal("4.000"), products.findById(product.getId()).orElseThrow().getStockKg());
         var cashier = employee(EmployeeRole.CASHIER, main);
         var form = new SaleForm();

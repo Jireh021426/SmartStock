@@ -92,12 +92,13 @@ public class DailyStockClosingController {
     public String review(@RequestParam Long id,
                          @RequestParam String decision,
                          @RequestParam String note,
+                         @RequestParam(defaultValue = "false") boolean allowException,
                          Authentication auth, RedirectAttributes flash) {
         try {
             if (!"APPROVE".equals(decision) && !"REJECT".equals(decision)) {
                 throw new IllegalArgumentException("Choose approve or reject");
             }
-            closings.review(auth, id, "APPROVE".equals(decision), note);
+            closings.review(auth, id, "APPROVE".equals(decision), note, allowException);
             flash.addFlashAttribute("notice", "Daily closing #" + id + " reviewed.");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             flash.addFlashAttribute("error", ex.getMessage());

@@ -23,19 +23,33 @@ public class DailyStockClosingService {
     private final LocationInventoryRepository inventories;
     private final StockMovementRepository movements;
     private final SaleRepository sales;
+    private final RemittanceRepository remittances;
+    private final StockTransferRepository transfers;
+    private final TransferResolutionRepository resolutions;
+    private final PhysicalStockAuditRepository audits;
+    private final RemittanceService collectionService;
+    private final ExpenseRepository expenses;
 
     public DailyStockClosingService(DailyStockClosingRepository closings,
                                     ProductRepository products,
                                     StockLocationRepository locations,
                                     LocationInventoryRepository inventories,
                                     StockMovementRepository movements,
-                                    SaleRepository sales) {
+                                    SaleRepository sales, RemittanceRepository remittances,
+                                    StockTransferRepository transfers, TransferResolutionRepository resolutions,
+                                    PhysicalStockAuditRepository audits, RemittanceService collectionService, ExpenseRepository expenses) {
         this.closings = closings;
         this.products = products;
         this.locations = locations;
         this.inventories = inventories;
         this.movements = movements;
         this.sales = sales;
+        this.remittances = remittances;
+        this.transfers = transfers;
+        this.resolutions = resolutions;
+        this.audits = audits;
+        this.collectionService = collectionService;
+        this.expenses = expenses;
     }
 
     public record SalesTotals(BigDecimal kg, BigDecimal revenue,
@@ -45,7 +59,64 @@ public class DailyStockClosingService {
                                BigDecimal recordedRevenue, BigDecimal cashSales,
                                BigDecimal gcashSales, BigDecimal creditSales,
                                BigDecimal potentialUnrecordedKg,
-                               BigDecimal potentialRevenue, List<DailyStockClosing> closings) { }
+                               BigDecimal potentialRevenue, List<DailyStockClosing> closings,
+                               Map<Long, StockReconciliation> stock, FinancialReconciliation finances) { }
+
+    public record StockReconciliation(BigDecimal opening, BigDecimal incoming, BigDecimal sold,
+                                      BigDecimal transferOut, BigDecimal otherOut) {}
+    public record FinancialReconciliation(BigDecimal expectedCollections, BigDecimal actualCollections,
+                                          BigDecimal verifiedCollections, long awaitingReconciliation,
+                                          BigDecimal grossProfit, BigDecimal companyExpenses) {}
+
+    private StockReconciliation stockFor(DailyStockClosing row) {
+        LocalDate date = row.getBusinessDate();
+        var activity = movements.forClosing(row.getLocation().getId(), row.getProduct().getId(), date,
+                date.atStartOfDay(), date.plusDays(1).atStartOfDay(), row.getCountedAt());
+        BigDecimal incoming = ZERO_KG, sold = ZERO_KG, transferOut = ZERO_KG, otherOut = ZERO_KG;
+        for (var movement : activity) {
+            var weight = movement.getWeightKg();
+            if (movement.getType() == MovementType.STOCK_IN) incoming = incoming.add(weight);
+            else if (movement.getCategory() == MovementCategory.SALE) sold = sold.add(weight);
+            else if (movement.getCategory() == MovementCategory.STOCK_TRANSFER) transferOut = transferOut.add(weight);
+            else otherOut = otherOut.add(weight);
+        }
+        return new StockReconciliation(row.getBookKg().subtract(incoming).add(sold).add(transferOut).add(otherOut),
+                incoming, sold, transferOut, otherOut);
+    }
+
+    private FinancialReconciliation financials(LocalDate date, List<Sale> daySales) {
+        var receipts = remittances.findByBusinessDate(date);
+        BigDecimal expected = ZERO_PESOS;
+        Set<Long> expectedCashiers = new HashSet<>();
+        long unverified = 0;
+        for (var cashier : daySales.stream().map(Sale::getCashier).distinct().toList()) {
+            var account = collectionService.expected(cashier, date);
+            expected = expected.add(account.cash()).add(account.gcash());
+            expectedCashiers.add(cashier.getId());
+            if (account.cash().add(account.gcash()).signum() > 0 && receipts.stream()
+                    .noneMatch(r -> r.getCashier().getId().equals(cashier.getId()))) {
+                unverified++;
+            }
+        }
+        BigDecimal actual = ZERO_PESOS, verified = ZERO_PESOS;
+        for (var receipt : receipts) {
+            if (expectedCashiers.add(receipt.getCashier().getId())) {
+                expected = expected.add(receipt.getExpectedCash()).add(receipt.getExpectedGcash());
+            }
+            if (receipt.getConfirmedCash() != null && receipt.getConfirmedGcash() != null) {
+                BigDecimal counted = receipt.getConfirmedCash().add(receipt.getConfirmedGcash());
+                actual = actual.add(counted);
+                if (receipt.getStatus() == Remittance.Status.VERIFIED) verified = verified.add(counted);
+            }
+            if (receipt.getStatus() != Remittance.Status.VERIFIED) unverified++;
+        }
+        BigDecimal gross = daySales.stream().map(sale -> sale.getTotal().subtract(sale.getCostAtSale()))
+                .reduce(ZERO_PESOS, BigDecimal::add);
+        BigDecimal expense = expenses.findByIncurredAtGreaterThanEqualAndIncurredAtLessThanOrderByIncurredAtDesc(
+                date.atStartOfDay(), date.plusDays(1).atStartOfDay()).stream().map(Expense::getAmount)
+                .reduce(ZERO_PESOS, BigDecimal::add);
+        return new FinancialReconciliation(expected, actual, verified, unverified, gross, expense);
+    }
 
     private void requireRole(Authentication auth, String... allowed) {
         if (auth == null || !auth.isAuthenticated()) {
@@ -108,7 +179,8 @@ public class DailyStockClosingService {
     public DailySummary summary(LocalDate date) {
         validateDate(date);
         List<DailyStockClosing> history = closings.findByBusinessDateOrderByIdDesc(date);
-        SalesTotals booked = totalsFor(salesForDate(date), null, null);
+        var daySales = salesForDate(date);
+        SalesTotals booked = totalsFor(daySales, null, null);
         BigDecimal estimatedKg = ZERO_KG;
         BigDecimal estimatedRevenue = ZERO_PESOS;
         Set<String> seen = new HashSet<>();
@@ -124,7 +196,9 @@ public class DailyStockClosingService {
         }
         return new DailySummary(date, booked.kg(), booked.revenue(),
                 booked.cash(), booked.gcash(), booked.credit(),
-                estimatedKg, estimatedRevenue, history);
+                estimatedKg, estimatedRevenue, history, history.stream()
+                        .collect(java.util.stream.Collectors.toMap(DailyStockClosing::getId, this::stockFor)),
+                financials(date, daySales));
     }
 
     @Transactional
@@ -182,6 +256,35 @@ public class DailyStockClosingService {
         return closings.saveAndFlush(closing).getId();
     }
 
+    private List<String> reconciliationIssues(DailyStockClosing closing, List<Sale> daySales) {
+        Long locationId = closing.getLocation().getId();
+        Long productId = closing.getProduct().getId();
+        LocalDate date = closing.getBusinessDate();
+        var issues = new ArrayList<String>();
+        var submitted = remittances.findByBusinessDate(date).stream()
+                .filter(r -> r.getLocation().getId().equals(locationId)).toList();
+        boolean missing = daySales.stream().filter(s -> s.getLocation().getId().equals(locationId))
+                .map(Sale::getCashier).distinct().anyMatch(cashier -> {
+                    var expected = collectionService.expected(cashier, date);
+                    return expected.cash().add(expected.gcash()).signum() > 0 && submitted.stream()
+                            .noneMatch(r -> r.getCashier().getId().equals(cashier.getId())
+                                    && r.getStatus() == Remittance.Status.VERIFIED);
+                });
+        if (missing || submitted.stream().anyMatch(r -> r.getStatus() != Remittance.Status.VERIFIED)) {
+            issues.add("Stall collections require verified remittances.");
+        }
+        if (transfers.pendingAt(locationId, productId,
+                List.of(StockTransferStatus.DISPATCHED, StockTransferStatus.DISCREPANCY)).stream()
+                .anyMatch(t -> t.getStatus() == StockTransferStatus.DISPATCHED
+                        || !resolutions.existsByTransferId(t.getId()))) {
+            issues.add("A related transfer requires confirmation or discrepancy resolution.");
+        }
+        if (audits.existsByLocationIdAndProductIdAndStatus(locationId, productId, PhysicalStockAudit.Status.PENDING)) {
+            issues.add("A related physical audit awaits review.");
+        }
+        return issues;
+    }
+
     @Transactional
     public void reopen(Authentication auth, Long id, String reason) {
         requireRole(auth, "ADMIN", "MANAGER");
@@ -193,6 +296,11 @@ public class DailyStockClosingService {
 
     @Transactional
     public void review(Authentication auth, Long id, boolean approve, String note) {
+        review(auth, id, approve, note, false);
+    }
+
+    @Transactional
+    public void review(Authentication auth, Long id, boolean approve, String note, boolean allowException) {
         requireRole(auth, "ADMIN", "MANAGER");
         if (id == null) throw new IllegalArgumentException("Closing ID is required");
         Long productId = closings.productId(id)
@@ -215,11 +323,19 @@ public class DailyStockClosingService {
                             product.getId(), closing.getLocation().getId(), closing.getCountedAt())) {
                 throw new IllegalStateException("Inventory changed after counting. Reject and recount.");
             }
-            SalesTotals now = totalsFor(salesForDate(closing.getBusinessDate()),
+            var daySales = salesForDate(closing.getBusinessDate());
+            SalesTotals now = totalsFor(daySales,
                     closing.getLocation().getId(), product.getId());
             if (now.kg().compareTo(closing.getRecordedSalesKg()) != 0 ||
                     now.revenue().compareTo(closing.getRecordedRevenue()) != 0) {
                 throw new IllegalStateException("Recorded sales changed after counting. Reject and recount.");
+            }
+            var issues = reconciliationIssues(closing, daySales);
+            if (!issues.isEmpty()) {
+                if (!allowException) {
+                    throw new IllegalStateException("Reconciliation incomplete. " + String.join(" ", issues));
+                }
+                closing.recordReconciliationException(String.join(" ", issues));
             }
         }
         closing.review(auth.getName(), approve, note);

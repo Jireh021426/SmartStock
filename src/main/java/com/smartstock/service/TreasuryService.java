@@ -42,8 +42,8 @@ public class TreasuryService {
             throw new IllegalStateException("This reference has already been recorded.");
         }
         BigDecimal confirmed = source == Source.CASH ? receipt.getConfirmedCash() : receipt.getConfirmedGcash();
-        BigDecimal used = allocations.findByRemittanceIdAndSourceAndReleasedAtIsNull(remittanceId, source)
-                .stream().map(RemittanceAllocation::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal used = allocations.findByRemittanceIdAndSource(remittanceId, source)
+                .stream().map(RemittanceAllocation::getCommittedAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (confirmed == null || confirmed.subtract(used).compareTo(amount) < 0) {
             throw new IllegalStateException("Allocation exceeds the unallocated verified funds for this source.");
         }
@@ -52,15 +52,25 @@ public class TreasuryService {
 
     @Transactional
     public void release(Long allocationId, String note, String actor) {
-        Long remittanceId = allocations.findById(allocationId)
-                .orElseThrow(() -> new IllegalArgumentException("Reserve not found.")).getRemittance().getId();
-        lock(remittanceId);
-        var reserve = allocations.findById(allocationId).orElseThrow();
-        // The first lookup may already have loaded the entity before the remittance lock.
+        var reserve = lockReserve(allocationId);
         if (reserve.getReleasedAt() != null) {
             throw new IllegalStateException("Reserve was already released.");
         }
         reserve.release(actor, text(note, 255));
+    }
+
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public RemittanceAllocation spendReserve(Long id, BigDecimal amount, LocalDate date) {
+        var reserve = lockReserve(id);
+        reserve.spend(amount, date);
+        return reserve;
+    }
+
+    private RemittanceAllocation lockReserve(Long id) {
+        Long remittanceId = allocations.remittanceId(id)
+                .orElseThrow(() -> new IllegalArgumentException("Reserve not found."));
+        lock(remittanceId);
+        return allocations.findById(id).orElseThrow();
     }
 
     private Remittance lock(Long id) {

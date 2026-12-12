@@ -236,7 +236,7 @@ class SupplierStockInIntegrationTest {
     }
 
     @Test
-    void stockOutBatchUsesExistingLossCategoriesCostAndReferences() throws Exception {
+    void stockOutBatchRequiresApprovalBeforeDeductingInventory() throws Exception {
         Supplier supplier = suppliers.save(new Supplier(unique(), "Loss Test Supplier", null, null));
         MovementForm first = sampleMovement(supplier.getId());
         MovementForm second = sampleMovement(supplier.getId());
@@ -245,26 +245,20 @@ class SupplierStockInIntegrationTest {
         inventory.record(second);
 
         mvc.perform(stockOutRequest(first, second, "0.500").with(user("admin").roles("ADMIN")).with(csrf()))
-                .andExpect(redirectedUrl("/inventory"));
+                .andExpect(redirectedUrl("/inventory-loss"));
+        assertEquals(new BigDecimal("2.000"), products.findById(first.getProductId()).orElseThrow().getStockKg());
+        assertEquals(new BigDecimal("2.000"), products.findById(second.getProductId()).orElseThrow().getStockKg());
+        var requests = adjustmentRequests.findAllByOrderByIdDesc().stream()
+                .filter(r -> r.getLocation().getId().equals(first.getLocationId())).toList();
+        assertEquals(2, requests.size());
+        assertTrue(requests.stream().allMatch(r -> r.getStatus() == InventoryLossRequest.Status.PENDING));
+        for (var request : requests) {
+            adjustmentService.review(request.getId(), true, "Independently checked", "manager");
+        }
         assertEquals(new BigDecimal("1.000"), products.findById(first.getProductId()).orElseThrow().getStockKg());
-        assertEquals(new BigDecimal("1.500"), balances.findByLocationIdAndProductId(
-                first.getLocationId(), second.getProductId()).orElseThrow().getStockKg());
-        var losses = movements.findAllByOrderByRecordedAtDescIdDesc().stream()
-                .filter(entry -> entry.getType() == MovementType.STOCK_OUT).toList();
-        assertTrue(losses.stream().anyMatch(entry -> "Loss line 1".equals(entry.getReason())
-                && entry.getCategory() == MovementCategory.SPOILAGE
-                && new BigDecimal("180.00").equals(entry.getInventoryLossValue())));
-        assertTrue(losses.stream().anyMatch(entry -> "Loss line 2".equals(entry.getReason())
-                && entry.getCategory() == MovementCategory.DAMAGE
-                && new BigDecimal("90.00").equals(entry.getInventoryLossValue())));
-
-        var filter = new InventoryHistoryService.Filters(first.getBusinessDate(), first.getBusinessDate(),
-                MovementType.STOCK_OUT, null, first.getLocationId(), null, null);
-        var grouped = history.search(filter, true, true, 0, 10);
-        assertEquals(1, grouped.records());
-        assertEquals(2, grouped.transactions().getFirst().lines().size());
-        assertEquals(new BigDecimal("270.00"), grouped.transactions().getFirst().lossValue());
-        assertEquals(2, history.search(filter, false, true, 0, 10).records());
+        assertEquals(new BigDecimal("1.500"), products.findById(second.getProductId()).orElseThrow().getStockKg());
+        assertEquals(new BigDecimal("270.00"), requests.stream().map(InventoryLossRequest::getPostedImpact)
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
     @Test

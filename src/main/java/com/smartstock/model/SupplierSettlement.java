@@ -12,6 +12,14 @@ public class SupplierSettlement {
     private Long id;
     @ManyToOne(optional = false)
     private SupplierPayable payable;
+    @ManyToOne
+    private RemittanceAllocation reserve;
+
+    public RemittanceAllocation getReserve() { return reserve; }
+
+    public void linkReserve(RemittanceAllocation reserve) {
+        this.reserve = reserve;
+    }
     @Column(nullable = false, length = 80)
     private String paymentReference;
     @Column(nullable = false, precision = 19, scale = 2)

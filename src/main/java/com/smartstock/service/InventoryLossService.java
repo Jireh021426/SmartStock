@@ -39,6 +39,28 @@ public class InventoryLossService {
     }
 
     @Transactional
+    public void submitBatch(BatchDeliveryForm batch, String actor) {
+        var lines = new java.util.TreeMap<Long, BatchDeliveryForm.Line>();
+        for (var line : batch.getLines()) {
+            if (line.getProductId() == null || lines.putIfAbsent(line.getProductId(), line) != null) {
+                throw new IllegalArgumentException("Use one adjustment line per product in a batch.");
+            }
+        }
+        for (var line : lines.values()) {
+            Cause cause = switch (line.getCategory()) {
+                case SPOILAGE -> Cause.SPOILAGE;
+                case DAMAGE -> Cause.DAMAGE;
+                case MISSING_STOCK -> Cause.UNEXPLAINED;
+                case null, default -> throw new IllegalArgumentException("Choose a stock-out category.");
+            };
+            UUID key = UUID.nameUUIDFromBytes((batch.getRequestId() + ":" + line.getProductId())
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            submit(key, line.getProductId(), batch.getLocationId(), null, null, cause,
+                    line.getWeightKg(), batch.getBusinessDate(), line.getReason(), actor);
+        }
+    }
+
+    @Transactional
     public void submit(UUID key, Long productId, Long locationId, Long lotId, Long auditId, Cause cause,
                        BigDecimal kg, LocalDate date, String reason, String actor) {
         if (key == null || cause == null || kg == null || kg.signum() <= 0 || kg.scale() > 3
@@ -65,6 +87,9 @@ public class InventoryLossService {
                         && a.getVarianceKg().abs().compareTo(kg) >= 0
                         && (cause == Cause.EXCESS ? a.getVarianceKg().signum() > 0 : a.getVarianceKg().signum() < 0))
                 .orElseThrow(() -> new IllegalArgumentException("Select a matching approved audit variance."));
+        if (audit == null && cause != Cause.EXCESS && (balance == null || kg.compareTo(balance.getStockKg()) > 0)) {
+            throw new IllegalArgumentException("Insufficient stock for this adjustment.");
+        }
         BigDecimal cost = lot == null ? product.getCostPerKg() : lot.getUnitCost();
         BigDecimal estimate = cause == Cause.EXCESS || cost == null ? BigDecimal.ZERO
                 : kg.multiply(cost).setScale(2, RoundingMode.HALF_UP);

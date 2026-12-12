@@ -87,11 +87,14 @@ async function main() {
             "--smartstock.migration.enabled=false"], { cwd: scratch, env: appEnv, stdio: "ignore" });
         await eventually(async () => (await fetch(base + "/login")).ok, "Isolated SmartStock failed to start.");
         browser = spawn(resolve(chromium), ["--headless=new", "--disable-gpu", "--no-first-run",
-            "--remote-debugging-port=0", "--user-data-dir=" + join(scratch, "chrome"), "about:blank"],
+            "--no-proxy-server", "--disable-background-networking", "--remote-debugging-port=0", "--user-data-dir=" + join(scratch, "chrome"), "about:blank"],
         { cwd: scratch, stdio: "ignore" });
         const debugPort = await eventually(async () => (await readFile(join(scratch, "chrome", "DevToolsActivePort"),
             "utf8")).split("\n")[0], "Chromium did not open a debugging endpoint.");
-        const [tab] = await (await fetch("http://127.0.0.1:" + debugPort + "/json/list")).json();
+        const tab = await eventually(async () => {
+            const tabs = await (await fetch("http://127.0.0.1:" + debugPort + "/json/list")).json();
+            return tabs.find((target) => target.type === "page" && target.url === "about:blank");
+        }, "Chromium did not expose an empty page target.");
         cdp = await connect(tab.webSocketDebuggerUrl);
 
         const evaluate = async (expression) => {
@@ -101,9 +104,15 @@ async function main() {
         };
         const navigate = async (path) => {
             const expected = new URL(path, base);
-            await cdp.call("Page.navigate", { url: expected.href });
-            await eventually(() => evaluate("location.pathname === " + JSON.stringify(expected.pathname)
-                + " && document.readyState === 'complete'"), "Page did not load: " + path, 12000);
+            const result = await cdp.call("Page.navigate", { url: expected.href });
+            assert(!result.errorText, "Chromium navigation failed for " + path + ": " + result.errorText);
+            try {
+                await eventually(() => evaluate("location.pathname === " + JSON.stringify(expected.pathname)
+                    + " && document.readyState === 'complete'"), "Page did not load: " + path, 12000);
+            } catch (error) {
+                const page = await evaluate("({ url: location.href, state: document.readyState, title: document.title })");
+                throw new Error(error.message + " (" + JSON.stringify(page) + ")");
+            }
         };
         await navigate("/login");
         await evaluate(`(() => {

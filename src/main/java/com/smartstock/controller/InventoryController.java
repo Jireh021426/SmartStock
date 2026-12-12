@@ -38,19 +38,21 @@ public class InventoryController {
     private final InventoryService inventory;
     private final ProductService products;
     private final StockLocationRepository locations;
+    private final com.smartstock.service.InventoryLossService losses;
 
     public InventoryController(
             InventoryService inventory,
             InventoryHistoryService history,
             SupplierService suppliers,
             ProductService products,
-            StockLocationRepository locations) {
+            StockLocationRepository locations, com.smartstock.service.InventoryLossService losses) {
 
         this.inventory = inventory;
         this.history = history;
         this.suppliers = suppliers;
         this.products = products;
         this.locations = locations;
+        this.losses = losses;
     }
 
     @GetMapping
@@ -170,6 +172,10 @@ public class InventoryController {
         validateBatchFields(form, result);
         if (!result.hasErrors()) {
             try {
+                if (form.getType() == MovementType.STOCK_OUT) {
+                    losses.submitBatch(form, authentication.getName());
+                    return "redirect:/inventory-loss";
+                }
                 inventory.recordBatchDelivery(form, authentication.getName());
                 return "redirect:/inventory";
             } catch (IllegalArgumentException | IllegalStateException ex) {
@@ -236,6 +242,9 @@ public class InventoryController {
             BindingResult result,
             Model model) {
 
+        if (form.getType() == MovementType.STOCK_OUT) {
+            return "redirect:/inventory-loss";
+        }
         if (form.getType() == MovementType.STOCK_IN) {
             if (form.getSupplierId() == null) {
                 result.rejectValue("supplierId", "required", "Select an active supplier");

@@ -140,6 +140,21 @@
         </details>
     </section>
 
+    <section class="panel" th:if="${financialControls != null and !#maps.isEmpty(financialControls)}">
+        <h3>Financial controls</h3>
+        <p><a th:href="@{/supplier-payables}" th:text="|Outstanding supplier payables PHP ${financialControls.payables}|"></a></p>
+        <p><a th:href="@{/finance}" th:text="|Recorded bank deposits PHP ${financialControls.deposits}|"></a></p>
+        <p th:text="|${operationalAlerts.suppliers} overdue supplier obligations|"></p>
+    </section>
+    <section class="panel" th:if="${locationGrossProfit != null and !#lists.isEmpty(locationGrossProfit)}">
+        <h3>Gross profit by location and product</h3>
+        <details><summary>By sales location</summary>
+            <ul><li th:each="r : ${locationGrossProfit}" th:text="|${r.key} / PHP ${r.value}|"></li></ul>
+        </details>
+        <details><summary>By product</summary>
+            <ul><li th:each="r : ${productGrossProfit}" th:text="|${r.key} / PHP ${r.value}|"></li></ul>
+        </details>
+    </section>
     <section class="panel forecast-panel" th:if="${forecast != null}" aria-label="Next 7 days forecast">
         <div class="forecast-header">
             <h3 id="forecast-heading">Next 7 days</h3>

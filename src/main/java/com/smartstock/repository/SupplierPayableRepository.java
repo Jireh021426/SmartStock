@@ -7,6 +7,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SupplierPayableRepository extends JpaRepository<SupplierPayable, Long> {
+    @Query("select coalesce(sum(p.outstanding), 0) from SupplierPayable p")
+    java.math.BigDecimal outstandingTotal();
+
+    long countByOutstandingGreaterThanAndDueDateBefore(java.math.BigDecimal amount, java.time.LocalDate dueDate);
+
     boolean existsBySupplierIdAndDeliveryKey(Long supplierId, String deliveryKey);
     List<SupplierPayable> findAllByOrderByDueDateAscIdAsc();
 

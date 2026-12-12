@@ -24,6 +24,27 @@ public class RemittanceAllocation {
     private Source source;
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal spentAmount = BigDecimal.ZERO.setScale(2);
+
+    public BigDecimal getSpentAmount() { return spentAmount; }
+
+    public BigDecimal getRemainingReserve() {
+        return kind == Kind.SUPPLIER_RESERVE && releasedAt == null
+                ? amount.subtract(spentAmount) : BigDecimal.ZERO.setScale(2);
+    }
+
+    public BigDecimal getCommittedAmount() {
+        return releasedAt == null ? amount : spentAmount;
+    }
+
+    public void spend(BigDecimal payment, LocalDate date) {
+        if (date.isBefore(businessDate) || payment.signum() <= 0
+                || payment.compareTo(getRemainingReserve()) > 0) {
+            throw new IllegalArgumentException("Payment exceeds the active reserve or predates it.");
+        }
+        spentAmount = spentAmount.add(payment);
+    }
     @Column(nullable = false)
     private LocalDate businessDate;
     @Column(nullable = false, length = 80)
