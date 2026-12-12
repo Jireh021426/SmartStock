@@ -56,6 +56,7 @@ public class PhysicalStockAuditController {
                 || employee.getRole() == EmployeeRole.ADMIN);
 
         model.addAttribute("isAuditor", isAuditor);
+        model.addAttribute("batchRequestId", java.util.UUID.randomUUID());
         model.addAttribute("isManager", isManager);
         model.addAttribute("products", products.findAll());
         model.addAttribute(
@@ -110,10 +111,12 @@ public class PhysicalStockAuditController {
     public String batchCount(Authentication auth, @RequestParam Long locationId,
             @RequestParam java.util.List<Long> productId,
             @RequestParam java.util.List<BigDecimal> countedKg,
-            @RequestParam String note, RedirectAttributes redirect) {
+            @RequestParam String note, @RequestParam java.util.UUID requestId, RedirectAttributes redirect) {
         try {
-            int total = audits.countBatch(auth.getName(), locationId, productId, countedKg, note);
-            redirect.addFlashAttribute("notice", total + " physical counts submitted for individual manager review.");
+            int total = audits.countBatch(auth.getName(), locationId, productId, countedKg, note, requestId);
+            redirect.addFlashAttribute("notice", total + " physical counts submitted for manager review.");
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            redirect.addFlashAttribute("error", "This batch conflicts with a submitted count.");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }

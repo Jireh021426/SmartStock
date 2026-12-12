@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Inventory Lots | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
+<body><header th:replace="~{fragments/navigation :: siteHeader}"></header><main class="control-workspace">
+<h1>Inventory lots</h1><p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
+<section class="panel"><h2>Tracked stock by location</h2><div class="table-wrap"><table>
+<thead><tr><th>Lot</th><th>Product</th><th>Location</th><th>Received</th><th>Age (days)</th><th>Expiration</th><th>Remaining kg</th><th>PHP/kg</th></tr></thead>
+<tbody><tr th:each="p : ${positions}" th:with="age=${today.toEpochDay() - p.lot.receivedDate.toEpochDay()}"><td th:text="${p.lot.id}"></td><td th:text="${p.lot.product.name}"></td><td th:text="${p.location.name}"></td><td th:text="${p.lot.receivedDate}"></td>
+<td th:text="${age >= warningAge ? age + ' (check stock)' : age}"></td><td th:text="${p.lot.expirationDate == null ? 'Unknown' : p.lot.expirationDate}"></td><td th:text="${p.remaining}"></td><td th:text="${p.lot.unitCost}"></td></tr>
+<tr th:if="${#lists.isEmpty(positions)}"><td colspan="8">No tracked stock available.</td></tr></tbody></table></div></section>
+<section class="panel"><h2>Reconcile documented opening stock</h2><p>Assign acquisition details to existing stock using a supporting record. This leaves the recorded weight unchanged.</p>
+<form method="post" th:action="@{/stock-lots/opening}" class="control-fields">
+<label>Location<select name="locationId" required><option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}"></option></select></label>
+<label>Product<select name="productId" required><option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option></select></label>
+<label>Weight (kg)<input name="kg" type="number" step="0.001" min="0.001" inputmode="decimal" required></label><label>Cost (PHP/kg)<input name="cost" type="number" step="0.01" min="0.01" inputmode="decimal" required></label>
+<label>Received<input name="received" type="date" required></label><label>Expiration<input name="expiration" type="date"></label><label>Supporting reference<input name="evidence" maxlength="200" required></label><button class="btn btn-primary">Record opening lot</button></form></section></main></body></html>

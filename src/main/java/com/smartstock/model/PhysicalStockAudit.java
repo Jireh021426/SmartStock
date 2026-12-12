@@ -6,7 +6,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "physical_stock_audit")
+@Table(name = "physical_stock_audit", uniqueConstraints = @UniqueConstraint(
+        name = "uk_audit_batch_product", columnNames = {"batch_reference", "product_id"}))
 public class PhysicalStockAudit {
 
     public enum Status {

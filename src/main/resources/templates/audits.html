@@ -71,6 +71,7 @@
     <div class="panel audit-count-panel" th:if="${isAuditor}">
         <div class="panel-head"><h3>Batch physical stock count</h3></div>
         <form class="nova-form" th:action="@{/audits/batch-count}" method="post" id="batch-audit">
+            <input type="hidden" name="requestId" th:value="${batchRequestId}">
             <label>Location<select name="locationId" required><option value="">Select location</option><option th:each="loc : ${locations}" th:if="${loc.code != 'LEGACY'}" th:value="${loc.id}" th:text="${loc.name}"></option></select></label>
             <p>Enter only products physically counted. Expected weights are hidden until review. Zero is a valid count.</p>
             <div id="batch-audit-rows"></div>

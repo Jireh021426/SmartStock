@@ -47,6 +47,12 @@ public class PhysicalStockAuditService {
     @Transactional
     public int countBatch(String username, Long locationId, List<Long> productIds,
                           List<BigDecimal> weights, String note) {
+        return countBatch(username, locationId, productIds, weights, note, java.util.UUID.randomUUID());
+    }
+
+    @Transactional
+    public int countBatch(String username, Long locationId, List<Long> productIds,
+                          List<BigDecimal> weights, String note, java.util.UUID requestId) {
         if (productIds == null || weights == null || productIds.isEmpty()
                 || productIds.size() != weights.size() || productIds.size() > 200
                 || productIds.contains(null) || new java.util.HashSet<>(productIds).size() != productIds.size()) {
@@ -57,7 +63,13 @@ public class PhysicalStockAuditService {
             validateWeight(weights.get(i));
             sorted.put(productIds.get(i), weights.get(i));
         }
-        String reference = java.util.UUID.randomUUID().toString();
+        if (requestId == null) {
+            throw new IllegalArgumentException("Batch submission reference is required.");
+        }
+        String reference = requestId.toString();
+        if (!audits.findAllByBatchReferenceOrderByProductIdAsc(reference).isEmpty()) {
+            throw new IllegalStateException("This batch was already submitted.");
+        }
         sorted.forEach((id, weight) -> count(username, id, locationId, weight, note, reference));
         return sorted.size();
     }

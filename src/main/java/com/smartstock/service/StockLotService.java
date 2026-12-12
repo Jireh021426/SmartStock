@@ -16,10 +16,15 @@ import java.util.List;
 public class StockLotService {
     private final StockLotRepository lots;
     private final StockLotEntryRepository entries;
+    private final ProductRepository products;
+    private final LocationInventoryRepository inventory;
 
-    public StockLotService(StockLotRepository lots, StockLotEntryRepository entries) {
+    public StockLotService(StockLotRepository lots, StockLotEntryRepository entries, ProductRepository products,
+                           LocationInventoryRepository inventory) {
         this.lots = lots;
         this.entries = entries;
+        this.products = products;
+        this.inventory = inventory;
     }
 
     public void receiveDelivery(StockMovement movement, LocalDate expiration) {
@@ -31,9 +36,24 @@ public class StockLotService {
         record(lot, movement.getLocation(), null, movement, null, movement.getWeightKg());
     }
 
-    public void opening(LocationInventory balance, BigDecimal kg, BigDecimal cost, LocalDate received,
+    @Transactional
+    public void reconcileOpening(Long locationId, Long productId, BigDecimal kg, BigDecimal cost,
+                                 LocalDate received, LocalDate expiration, String evidence, String actor) {
+        products.findLockedById(productId).orElseThrow(() -> new IllegalArgumentException("Product not found."));
+        LocationInventory balance = inventory.findLockedByLocationAndProduct(locationId, productId)
+                .orElseThrow(() -> new IllegalArgumentException("No inventory balance at this location."));
+        if (!balance.getLocation().isActive()) {
+            throw new IllegalArgumentException("Select an active location.");
+        }
+        if (evidence == null || evidence.isBlank()) {
+            throw new IllegalArgumentException("A supporting acquisition record is required.");
+        }
+        opening(balance, kg, cost, received, expiration, evidence.trim() + " (" + actor + ")");
+    }
+
+    private void opening(LocationInventory balance, BigDecimal kg, BigDecimal cost, LocalDate received,
                         LocalDate expiration, String evidence) {
-        if (kg.signum() <= 0 || kg.scale() > 3 || cost.signum() <= 0 || cost.scale() > 2
+        if (kg == null || cost == null || kg.signum() <= 0 || kg.scale() > 3 || cost.signum() <= 0 || cost.scale() > 2
                 || cost.precision() - cost.scale() > 10 || received == null
                 || received.isAfter(LocalDate.now(java.time.ZoneId.of("Asia/Manila")))
                 || expiration != null && expiration.isBefore(received)

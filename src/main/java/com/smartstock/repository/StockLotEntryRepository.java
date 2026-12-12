@@ -13,6 +13,17 @@ public interface StockLotEntryRepository extends JpaRepository<StockLotEntry, Lo
         BigDecimal getRemaining();
     }
 
+    interface LocatedPosition extends Position {
+        com.smartstock.model.StockLocation getLocation();
+    }
+
+    @Query("""
+        select e.lot as lot, e.location as location, sum(e.deltaKg) as remaining from StockLotEntry e
+        where e.location is not null group by e.lot, e.location
+        having sum(e.deltaKg) > 0 order by e.location.name, e.lot.receivedDate, e.lot.id
+        """)
+    List<LocatedPosition> available();
+
     @Query("""
         select e.lot as lot, sum(e.deltaKg) as remaining from StockLotEntry e
         where e.location.id = :location and e.lot.product.id = :product

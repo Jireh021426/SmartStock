@@ -139,6 +139,9 @@
                     <span>Independent Stalls</span>
                 </a>
 
+                <a th:if="${nav.admin or nav.manager}" th:href="@{/finance}"><span>Finance</span></a>
+                <a th:if="${nav.admin or nav.manager}" th:href="@{/supplier-payables}"><span>Supplier Payables</span></a>
+                <a th:if="${nav.admin or nav.manager}" th:href="@{/stock-lots}"><span>Inventory Lots</span></a>
                 <a th:if="${nav.canViewRemittances}"
                    th:href="@{/remittances}">
                     <span>Remittances</span>
