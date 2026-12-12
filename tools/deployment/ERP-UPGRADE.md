@@ -24,6 +24,37 @@ node tools/deployment/test-erp-migration.cjs <Phase-1-JAR> target/smartstock-0.0
 
 Replace the angle-bracketed path before running the command. This rehearses a supported backup and restore, two migration runs, preservation of a fixture record, and validation with both JARs.
 
+## Recover a retained deployment before releasing ERP
+
+The deployment worker tests the candidate against a read-only snapshot of the current H2 schema before replacing the live JAR. Commit `40058a8f72c13cde1a5476072734e1d4d97ae0ed` reproduced a missing `INDEPENDENT_DELIVERY_DISPATCH.ALLOCATED_COST` column on the original Phase 1 fixture. This is the first schema mismatch on that fixture. The retained server `schema-probe.log` is required to verify the production failure.
+
+From an authenticated administrative SSH session, inspect the `pending` journal, its canonical backup directory, marker files, SHA, checksums, and schema probe log. Read the PM2-managed JVM's JAR and database paths through `/proc` and compare the live JAR hash to the retained JAR. Keep environment variables and transaction data out of terminal output. A public HTTP 200 is insufficient to establish which JAR or H2 file is serving production.
+
+The read-only inspector is available from the local repository.
+
+~~~bash
+ssh -T -p 22072 -o StrictHostKeyChecking=yes s23102230@ver.dcism.org /bin/bash -s \
+  < tools/deployment/inspect-dcism-recovery.sh
+~~~
+
+For an authenticated connection that a later local command can reuse, open a master from Git Bash using your administrative credentials.
+
+~~~bash
+ssh -M -fN -S "$HOME/.ssh/smartstock-admin.sock" -o StrictHostKeyChecking=yes \
+  -p 22072 s23102230@ver.dcism.org
+~~~
+
+The supported operation is `/bin/bash "$HOME/.local/libexec/smartstock-deploy" --recover`. The updated worker checks the retained JAR, leaves the previous JAR running when a pre-cutover failure occurs and that JAR is already healthy, and tracks the verified Java process even when a PM2 launcher wraps it. Post-cutover recovery verifies the retained archive and restores only the previous JAR. Confirm the existing H2 backup before recovery and preserve the current database. A verified H2 database may contain transactions accepted after the retained backup.
+
+After recovery, run the worker with `--check` and confirm the recorded deployed SHA. Do not start the normal deploy command while the schema is still at Phase 1. Rehearse the additive ERP migration against a fresh isolated snapshot of the current production database before applying it in an authorized maintenance window.
+
+For two closed copies, compare every existing table and its original column projections without printing row data. The comparison also checks retention of original table, column, primary/foreign key, and index signatures.
+
+~~~bash
+"$JAVA_HOME/bin/java" -cp "$SMARTSTOCK_H2_JAR" tools/deployment/H2DeploymentMigration.java compare \
+  /absolute/private/path/baseline.mv.db /absolute/private/path/migrated.mv.db
+~~~
+
 ## H2 schema maintenance on DCISM
 
 Use H2 2.2.224, the private database credentials, the configured canonical absolute H2 base path without the `.mv.db` suffix, and the existing DCISM deployment lock. Start by reading `tools/deployment/README.md`. Confirm the one-time Google-link migration and the installed Phase 1 schema are already in place. Apply `database/migrations/2026-12-12_dcism_h2_erp_controls.sql` after them. The script adds tables, columns, and indexes. Re-running it against the same schema is supported.

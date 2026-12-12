@@ -62,6 +62,23 @@ public class H2DeploymentMigration {
                 verifyAdminLogin(origin);
                 return;
             }
+            if (args.length == 3 && args[0].equals("compare")) {
+                stage = "read-only preservation comparison";
+                Path before = Path.of(args[1]).toAbsolutePath().normalize();
+                Path after = Path.of(args[2]).toAbsolutePath().normalize();
+                if (Files.isSameFile(before, after)) {
+                    throw new IllegalStateException("Compare two separate closed snapshots.");
+                }
+                String user = required("SMARTSTOCK_DB_USER");
+                String password = System.getenv("SMARTSTOCK_DB_PASSWORD");
+                if (password == null) throw new IllegalArgumentException("Set the private database password environment.");
+                try (var original = open(before, user, password, true);
+                     var migrated = open(after, user, password, true)) {
+                    var tables = existingColumns(original);
+                    verifyPreservation(migrated, tables, fingerprints(original, tables), applicationSchema(original));
+                }
+                return;
+            }
             if (args.length == 2 && args[0].equals("baseline")) {
                 stage = "read-only baseline inventory";
                 try (var database = open(Path.of(args[1]).toAbsolutePath(), required("SMARTSTOCK_DB_USER"),
@@ -127,13 +144,7 @@ public class H2DeploymentMigration {
                 stage = "additive Google schema migration";
                 migrate(database, statements);
                 stage = "post-migration preservation of existing data and schema";
-                if (!applicationSchema(database).containsAll(existingStructure)) {
-                    throw new IllegalStateException("An existing table, column, index, or key was removed.");
-                }
-                if (!before.equals(fingerprints(database, tables))) {
-                    throw new IllegalStateException("An existing table's row count or data fingerprint changed.");
-                }
-                System.out.println("Verified original record counts and values in " + tables.size() + " tables.");
+                verifyPreservation(database, tables, before, existingStructure);
             }
         } catch (Exception failure) {
             String operation = failure instanceof MigrationSqlException sql ? " / " + sql.operation : "";
@@ -579,6 +590,18 @@ public class H2DeploymentMigration {
             result.put(table, new Fingerprint(count, combined));
         }
         return result;
+    }
+
+    private static void verifyPreservation(Connection database, Map<Table, List<String>> tables,
+                                           Map<Table, Fingerprint> before, Set<String> existingStructure)
+            throws Exception {
+        if (!applicationSchema(database).containsAll(existingStructure)) {
+            throw new IllegalStateException("An existing table, column, index, or key was removed.");
+        }
+        if (!before.equals(fingerprints(database, tables))) {
+            throw new IllegalStateException("An existing table's row count or data fingerprint changed.");
+        }
+        System.out.println("Verified original record counts and values in " + tables.size() + " tables.");
     }
 
     private static String quote(String value) {

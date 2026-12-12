@@ -45,9 +45,9 @@ async function launch(java, artifact, cwd, url, ddl, env) {
 }
 
 async function main() {
-    const [priorPath, candidatePath, driverPath] = process.argv.slice(2);
+    const [priorPath, candidatePath, driverPath, failedPath] = process.argv.slice(2);
     assert(priorPath && candidatePath && driverPath,
-        "Use node tools/deployment/test-erp-migration.cjs <prior.jar> <candidate.jar> <h2.jar>");
+        "Use node tools/deployment/test-erp-migration.cjs <prior.jar> <candidate.jar> <h2.jar> [failed.jar]");
     const java = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, "bin", "java") : "java";
     const prior = resolve(priorPath);
     const candidate = resolve(candidatePath);
@@ -69,6 +69,16 @@ async function main() {
     const seed = join(scratch, "seed.sql");
     await writeFile(seed, "INSERT INTO supplier (code, name, active, created_at) VALUES ('ERP-REHEARSAL', 'Fixture Supplier', TRUE, CURRENT_TIMESTAMP);");
     run([maintenance, "migrate", seed]);
+    if (failedPath) {
+        try {
+            await launch(java, resolve(failedPath), scratch, base + ";IFEXISTS=TRUE;ACCESS_MODE_DATA=r", "validate", env);
+            assert.fail("The failed release unexpectedly accepted the unmigrated Phase 1 fixture.");
+        } catch (failure) {
+            const mismatch = failure.message.match(/Schema-validation: (missing (?:table|column) [^\r\n]+)/);
+            if (!mismatch) throw failure;
+            console.log("Failed release on original Phase 1 fixture: " + mismatch[1]);
+        }
+    }
     const archive = join(scratch, "before-migration.zip");
     run([maintenance, "backup", archive]);
     run(["org.h2.tools.Restore", "-file", archive, "-dir", scratch, "-db", "rehearsal"]);
@@ -77,12 +87,17 @@ async function main() {
     for (let attempt = 0; attempt < 2; attempt++) {
         run([maintenance, "migrate", migration], { SMARTSTOCK_MAINTENANCE_JDBC_URL: shadowUrl });
     }
+    run([join(__dirname, "H2DeploymentMigration.java"), "compare",
+        join(scratch, "fixture.mv.db"), join(scratch, "rehearsal.mv.db")]);
     const snapshot = join(scratch, "restored.sql");
     run(["org.h2.tools.Script", "-url", shadowUrl, "-user", "sa", "-script", snapshot]);
     assert.match(await readFile(snapshot, "utf8"), /ERP-REHEARSAL/);
     await launch(java, prior, scratch, shadowUrl + ";ACCESS_MODE_DATA=r", "validate", env);
+    if (failedPath) {
+        await launch(java, resolve(failedPath), scratch, shadowUrl + ";ACCESS_MODE_DATA=r", "validate", env);
+    }
     await launch(java, candidate, scratch, shadowUrl + ";ACCESS_MODE_DATA=r", "validate", env);
-    console.log("Phase 1 fixture backed up, restored, migrated twice, and validated in both application versions.");
+    console.log("Phase 1 fixture backed up, restored, migrated twice, compared for original record preservation, and validated with all requested application JARs.");
     console.log("Synthetic fixture directory " + scratch);
 }
 

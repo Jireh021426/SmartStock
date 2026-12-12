@@ -89,6 +89,8 @@ Logs, backups, and the recovery journal are under `~/smartstock-runtime/.deploym
 /bin/bash "$HOME/.local/libexec/smartstock-deploy" --recover
 ```
 
+For the ERP schema sequence and a pre-cutover journal, follow the [ERP maintenance and recovery instructions](ERP-UPGRADE.md).
+
 Do not change the configured JAR or database paths while recovery is pending. A journal written by the previous worker needs its original recovery procedure.
 
 ## Repository audit

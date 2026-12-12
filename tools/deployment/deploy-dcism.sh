@@ -88,10 +88,11 @@ pm2_command() {
 }
 
 database_open_by() {
-    local fd target
+    local fd target accept_deleted=${2:-true}
     for fd in "$1"/fd/*; do
         target=$(readlink -- "$fd") || continue
-        [[ "$target" == "$H2_FILE" || "$target" == "$H2_FILE (deleted)" ]] && return 0
+        [[ "$target" == "$H2_FILE" ]] && return 0
+        [[ "$accept_deleted" == true && "$target" == "$H2_FILE (deleted)" ]] && return 0
     done
     return 1
 }
@@ -106,11 +107,11 @@ database_is_closed() {
         ! -e "$H2_FILE.newFile" && ! -e "$H2_FILE.tempFile" ]]
 }
 
-managed_application_is_running() {
-    local pid cwd argument jar_path
-    pid=$(pm2_command pid smartstock) || return 1
-    [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
-    database_open_by "/proc/$pid" 2>/dev/null || return 1
+# Resolve the Java process from the PM2-owned process tree. A launcher may
+# retain its process instead of exec'ing Java. Match both the JAR and open H2.
+application_process_matches() {
+    local pid=$1 cwd argument jar_path
+    database_open_by "/proc/$pid" false 2>/dev/null || return 1
     cwd=$(readlink -- "/proc/$pid/cwd") || return 1
     while IFS= read -r -d '' argument; do
         [[ "$argument" == -jar ]] || continue
@@ -122,11 +123,34 @@ managed_application_is_running() {
     return 1
 }
 
+managed_application_pid() {
+    local root pid child children match=
+    root=$(pm2_command pid smartstock) || return 1
+    [[ "$root" =~ ^[1-9][0-9]*$ ]] || return 1
+    local -a queue=("$root")
+    while (("${#queue[@]}" > 0)); do
+        pid=${queue[0]}
+        queue=("${queue[@]:1}")
+        [[ -O "/proc/$pid" ]] || continue
+        if application_process_matches "$pid" 2>/dev/null; then
+            [[ -z "$match" ]] || return 1
+            match=$pid
+        fi
+        children=
+        if IFS= read -r children 2>/dev/null <"/proc/$pid/task/$pid/children" || [[ -n "$children" ]]; then
+            for child in $children; do
+                [[ "$child" =~ ^[1-9][0-9]*$ ]] && queue+=("$child")
+            done
+        fi
+    done
+    [[ -n "$match" ]] && printf '%s\n' "$match"
+}
+
 healthy() {
     local status
     status=$(curl --silent --noproxy '*' --max-time 3 --output /dev/null \
         --write-out '%{http_code}' "$health_url") || return 1
-    [[ "$status" == 200 ]] && managed_application_is_running
+    [[ "$status" == 200 ]] && managed_application_pid >/dev/null
 }
 
 public_healthy() {
@@ -139,8 +163,7 @@ public_healthy() {
 # Read the existing PM2 JVM's environment without putting credentials on the command line.
 read_runtime_settings() {
     local pid setting argument
-    pid=$(pm2_command pid smartstock) || return 1
-    [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+    pid=$(managed_application_pid) || return 1
     db_user= db_password= admin_password= ddl= migration= sql_init=
     local fallback_user= fallback_password=
     while IFS= read -r -d '' setting; do
@@ -244,33 +267,58 @@ replace_file() {
 }
 
 recover() {
-    local backup restored_sha
-    [[ -f "$pending" ]] || return 0
+    local backup restored_sha canonical canonical_state
+    [[ -e "$pending" || -L "$pending" ]] || return 0
+    [[ -f "$pending" && ! -L "$pending" && -O "$pending" ]] || return 1
     read -r backup <"$pending" || return 1
-    [[ "$backup" == "$state"/backup.* && -d "$backup" ]] || return 1
+    [[ "$backup" == "$state"/backup.* && -d "$backup" && ! -L "$backup" && -O "$backup" ]] || return 1
+    canonical=$(realpath -e -- "$backup") || return 1
+    canonical_state=$(realpath -e -- "$state") || return 1
+    [[ "${canonical%/*}" == "$canonical_state" && "${backup%/*}" == "$state" ]] || return 1
     if ! cmp -s -- "$backup/paths" <(printf '%s\0' "$LIVE_JAR" "$H2_FILE"); then
-        printf 'Deployment paths changed since the backup. Restore the recorded configuration before recovery.\n' >&2
+        printf 'Deployment paths changed since the backup. Restore the recorded configuration before recovery.\n'
         return 1
     fi
     printf 'Recovering previous release from %s\n' "$backup"
-    # Old workers may have pending database replacements. Never interpret those
-    # journals as JAR-only rollbacks.
-    [[ -f "$backup/automated-v1" ]] || return 1
+    # Older journal formats may replace the database. Leave them to their own recovery procedure.
+    [[ -f "$backup/automated-v1" && -s "$backup/application.jar" && ! -L "$backup/application.jar" ]] || return 1
     read -r restored_sha <"$backup/previous-sha" || return 1
     [[ "$restored_sha" =~ ^[0-9a-f]{40}$ ]] || return 1
-    if [[ -f "$backup/restore-required" ]]; then
-        [[ -s "$backup/application.jar" && -s "$backup/database.mv.db" ]] || return 1
-        stop_application || return 1
+    if [[ -f "$backup/checksums" ]]; then
         (cd "$backup" && grep -E '^[0-9a-f]{64} [ *]application\.jar$' checksums | sha256sum --status -c -) ||
-            return 1
+            { printf 'Recovery JAR checksum failed.\n' >&2; return 1; }
+    elif [[ -f "$backup/application.sha256" ]]; then
+        (cd "$backup" && sha256sum --status -c application.sha256) ||
+            { printf 'Recovery JAR checksum failed.\n' >&2; return 1; }
+    fi
+
+    if [[ -e "$backup/restore-required" || -L "$backup/restore-required" ]]; then
+        [[ -f "$backup/restore-required" && ! -L "$backup/restore-required" ]] || return 1
+        [[ -s "$backup/database.mv.db" && -f "$backup/checksums" ]] || return 1
+        (cd "$backup" && grep -E '^[0-9a-f]{64} [ *]database\.mv\.db$' checksums | sha256sum --status -c -) ||
+            { printf 'Retained H2 backup checksum failed.\n' >&2; return 1; }
+        stop_application || { printf 'PM2 or H2 did not stop during JAR recovery.\n' >&2; return 1; }
         replace_file "$backup/application.jar" "$LIVE_JAR" "$backup/application.jar" || return 1
         sync -f -- "${LIVE_JAR%/*}" || return 1
-        rm -- "$backup/restore-required" || return 1
-        sync -f -- "$state" || return 1
+        # Keep the marker until the restored release is healthy and its SHA is recorded.
+        pm2_command restart smartstock >/dev/null || return 1
+    else
+        cmp -s -- "$backup/application.jar" "$LIVE_JAR" ||
+            { printf 'Pre-cutover recovery found a different live JAR. Leave the journal in place.\n' >&2; return 1; }
+        if healthy; then
+            printf 'Previous JAR is already serving with the configured live H2 file. Restart skipped.\n'
+        else
+            pm2_command restart smartstock >/dev/null || return 1
+        fi
     fi
-    pm2_command restart smartstock >/dev/null || return 1
-    wait_until_healthy false || return 1
+    wait_until_healthy false || { printf 'Recovery could not verify the PM2-owned JVM, live H2 file, and local login.\n' >&2; return 1; }
+    read_runtime_settings || { printf 'Recovered JVM is not using the expected validate-only settings.\n' >&2; return 1; }
+    unset db_user db_password admin_password
     replace_file "$backup/previous-sha" "$deployed_sha" "$backup/previous-sha" || return 1
+    if [[ -f "$backup/restore-required" ]]; then
+        rm -- "$backup/restore-required" || return 1
+        sync -f -- "$backup" || return 1
+    fi
     rm -- "$pending" || return 1
     sync -f -- "$state" || return 1
     printf 'Previous release passed its health check.\n'
@@ -289,7 +337,7 @@ read_deployed_sha() {
 }
 
 if [[ "$1" == --check ]]; then
-    [[ ! -e "$pending" ]] || fail "An unfinished deployment requires recovery."
+    [[ ! -e "$pending" && ! -L "$pending" ]] || fail "An unfinished deployment requires recovery."
     read_deployed_sha
     java_version=$("$JAVA_HOME/bin/java" -version 2>&1) || fail "Java is unavailable under JAVA_HOME."
     [[ "$java_version" =~ version\ \"21[.\"] ]] || fail "Expected Java 21."
@@ -364,17 +412,23 @@ fi
 backup=$(mktemp -d "$state/backup.XXXXXX")
 cp -p -- "$LIVE_JAR" "$backup/application.jar"
 cmp -s -- "$LIVE_JAR" "$backup/application.jar" || fail "JAR backup verification failed."
+(cd "$backup" && sha256sum application.jar >application.sha256 && sha256sum --status -c application.sha256)
 printf '%s\0' "$LIVE_JAR" "$H2_FILE" > "$backup/paths"
 touch -- "$backup/automated-v1"
 printf '%s\n' "$previous_sha" > "$backup/previous-sha"
 printf '%s\n' "$backup" > "$backup/pending"
+sync -f -- "$backup"
 mv -T -- "$backup/pending" "$pending"
 sync -f -- "$state"
 stop_application || fail "PM2 did not stop or H2 remained open."
 cp -p -- "$H2_FILE" "$backup/database.mv.db"
 cmp -s -- "$H2_FILE" "$backup/database.mv.db" || fail "H2 backup verification failed."
 (cd "$backup" && sha256sum application.jar database.mv.db > checksums && sha256sum --status -c checksums)
-verify_schema || fail "The candidate did not validate against a read-only copy of production H2."
+if ! verify_schema; then
+    grep -Eo 'Schema-validation: (missing (table|column) \[[[:alnum:]_.$]+\]( in table \[[[:alnum:]_.$]+\])?|wrong column type encountered in column \[[[:alnum:]_.$]+\] in table \[[[:alnum:]_.$]+\])' \
+        "$backup/schema-probe.log" 2>/dev/null | sort -u >&2 || true
+    fail "The candidate did not validate against a read-only copy of production H2. Inspect the retained schema-probe.log."
+fi
 database_is_closed && cmp -s -- "$H2_FILE" "$backup/database.mv.db" ||
     fail "The live H2 file changed or was opened during schema validation."
 unset db_user db_password admin_password
@@ -384,7 +438,7 @@ if [[ "$tip" != "$sha" ]]; then
     exit 3
 fi
 touch -- "$backup/restore-required"
-sync -f -- "$state"
+sync -f -- "$backup"
 replace_file "$candidate" "$LIVE_JAR" "$LIVE_JAR"
 sync -f -- "${LIVE_JAR%/*}"
 pm2_command restart smartstock >/dev/null
