@@ -101,6 +101,17 @@ public class StockLotService {
         return new Cost(value.setScale(2, RoundingMode.HALF_UP), legacyKg);
     }
 
+    public BigDecimal consumeIdentifiedLot(LocationInventory balance, StockLot lot, BigDecimal kg,
+                                           StockMovement movement) {
+        var position = atLocation(balance).stream().filter(p -> p.getLot().getId().equals(lot.getId()))
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("The lot is not available at this location."));
+        if (kg.compareTo(position.getRemaining()) > 0) {
+            throw new IllegalArgumentException("Requested loss exceeds the remaining lot weight.");
+        }
+        record(lot, balance.getLocation(), null, movement, null, kg.negate());
+        return kg.multiply(lot.getUnitCost()).setScale(2, RoundingMode.HALF_UP);
+    }
+
     public BigDecimal receiveTransfer(StockTransfer transfer, StockLocation destination, StockMovement movement,
                                 BigDecimal receivedKg, BigDecimal pendingBefore) {
         var positions = entries.inTransit(transfer.getId());
