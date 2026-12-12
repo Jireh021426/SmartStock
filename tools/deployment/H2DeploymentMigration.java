@@ -62,6 +62,26 @@ public class H2DeploymentMigration {
                 verifyAdminLogin(origin);
                 return;
             }
+            if (args.length == 3 && args[0].equals("compare-schema")) {
+                stage = "candidate schema structure comparison";
+                try (var reference = open(Path.of(args[1]).toAbsolutePath(), "sa", "", true);
+                     var migrated = open(Path.of(args[2]).toAbsolutePath(), required("SMARTSTOCK_DB_USER"),
+                             databasePassword(), true)) {
+                    var missing = applicationSchema(reference);
+                    missing.addAll(Set.of(
+                            "INDEX SUPPLIER_PAYABLE IDX_SUPPLIER_PAYABLE_DUE DUE_DATE",
+                            "INDEX REMITTANCE_ALLOCATION IDX_REMITTANCE_ALLOCATION_SOURCE REMITTANCE_ID,SOURCE",
+                            "INDEX INVENTORY_LOSS_REQUEST IDX_INVENTORY_LOSS_STATUS STATUS,BUSINESS_DATE",
+                            "INDEX OPERATIONAL_EXCEPTION_EVENT IDX_EXCEPTION_EVENT_ACTOR ACTOR,ACTION",
+                            "INDEX SUPPLIER_SETTLEMENT IDX_SUPPLIER_SETTLEMENT_RESERVE RESERVE_ID"));
+                    missing.removeAll(applicationSchema(migrated));
+                    missing.forEach(item -> System.err.println("Missing candidate schema object: " + item));
+                    if (!missing.isEmpty()) throw new IllegalStateException("Candidate schema structure is incomplete.");
+                    verifyLossDomains(migrated);
+                    System.out.println("Verified candidate table, column, primary key, unique key, foreign key and named index signatures.");
+                }
+                return;
+            }
             if (args.length == 3 && args[0].equals("compare")) {
                 stage = "read-only preservation comparison";
                 Path before = Path.of(args[1]).toAbsolutePath().normalize();
@@ -70,8 +90,7 @@ public class H2DeploymentMigration {
                     throw new IllegalStateException("Compare two separate closed snapshots.");
                 }
                 String user = required("SMARTSTOCK_DB_USER");
-                String password = System.getenv("SMARTSTOCK_DB_PASSWORD");
-                if (password == null) throw new IllegalArgumentException("Set the private database password environment.");
+                String password = databasePassword();
                 try (var original = open(before, user, password, true);
                      var migrated = open(after, user, password, true)) {
                     var tables = existingColumns(original);
@@ -91,7 +110,7 @@ public class H2DeploymentMigration {
             }
             if (args.length == 2 && args[0].equals("describe")) {
                 try (var database = open(Path.of(args[1]).toAbsolutePath(), required("SMARTSTOCK_DB_USER"),
-                        required("SMARTSTOCK_DB_PASSWORD"), true)) {
+                        databasePassword(), true)) {
                     applicationSchema(database).forEach(System.out::println);
                 }
                 return;
@@ -592,6 +611,34 @@ public class H2DeploymentMigration {
         return result;
     }
 
+    private static void verifyLossDomains(Connection database) throws SQLException {
+        var definitions = Map.of(
+                "CK_INVENTORY_LOSS_CAUSE", "CAUSEIN('DAMAGE','EXCESS','HANDLING','MOISTURE','OTHER','SPOILAGE','UNEXPLAINED')",
+                "CK_INVENTORY_LOSS_STATUS", "STATUSIN('APPROVED','PENDING','REJECTED')");
+        try (var statement = database.prepareStatement("""
+                SELECT checks.CHECK_CLAUSE
+                  FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS checks
+                  JOIN INFORMATION_SCHEMA.TABLE_CONSTRAINTS constraints
+                    ON checks.CONSTRAINT_CATALOG = constraints.CONSTRAINT_CATALOG
+                   AND checks.CONSTRAINT_SCHEMA = constraints.CONSTRAINT_SCHEMA
+                   AND checks.CONSTRAINT_NAME = constraints.CONSTRAINT_NAME
+                 WHERE constraints.TABLE_SCHEMA = 'PUBLIC'
+                   AND constraints.TABLE_NAME = 'INVENTORY_LOSS_REQUEST'
+                   AND constraints.CONSTRAINT_NAME = ?
+                """)) {
+            for (var definition : definitions.entrySet()) {
+                statement.setString(1, definition.getKey());
+                try (var rows = statement.executeQuery()) {
+                    if (!rows.next() || !definition.getValue().equals(
+                            rows.getString(1).replaceAll("[\\s\"]", ""))) {
+                        throw new IllegalStateException("Missing or incompatible inventory loss domain: "
+                                + definition.getKey());
+                    }
+                }
+            }
+        }
+    }
+
     private static void verifyPreservation(Connection database, Map<Table, List<String>> tables,
                                            Map<Table, Fingerprint> before, Set<String> existingStructure)
             throws Exception {
@@ -610,6 +657,12 @@ public class H2DeploymentMigration {
 
     private static String safePath(String path) {
         return path == null ? "(unspecified)" : path.replaceAll("[\\p{Cntrl}]", "?");
+    }
+
+    private static String databasePassword() {
+        String value = System.getenv("SMARTSTOCK_DB_PASSWORD");
+        if (value == null) throw new IllegalArgumentException("Set the private database password environment.");
+        return value;
     }
 
     private static String required(String name) {
