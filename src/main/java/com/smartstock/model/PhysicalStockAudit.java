@@ -17,6 +17,34 @@ public class PhysicalStockAudit {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(length = 36, updatable = false)
+    private String batchReference;
+
+    @Column(updatable = false)
+    private Long balanceIdAtCount;
+
+    @Column(updatable = false)
+    private Long balanceVersionAtCount;
+
+    public String getBatchReference() { return batchReference; }
+
+    public void captureBalance(LocationInventory balance, String batchReference) {
+        this.batchReference = batchReference;
+        this.balanceIdAtCount = balance == null ? null : balance.getId();
+        this.balanceVersionAtCount = balance == null ? -1L : balance.getStockVersion();
+    }
+
+    public boolean matchesBalance(LocationInventory balance) {
+        if (balanceVersionAtCount == null) {
+            return true;
+        }
+        if (balance == null) {
+            return balanceVersionAtCount == -1L;
+        }
+        return java.util.Objects.equals(balanceIdAtCount, balance.getId())
+                && balanceVersionAtCount == balance.getStockVersion();
+    }
+
     @ManyToOne(optional = false)
     private Product product;
 

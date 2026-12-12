@@ -61,7 +61,15 @@ public class PhysicalStockAuditController {
         model.addAttribute(
                 "locations",
                 locations.findByActiveTrueOrderByNameAsc());
-        model.addAttribute("audits", audits.history());
+        var history = audits.history();
+        model.addAttribute("audits", isManager ? history : history.stream()
+                .filter(row -> employee != null && row.getAuditor().getId().equals(employee.getId()))
+                .toList());
+        if (isManager) {
+            model.addAttribute("batches", history.stream().filter(row -> row.getBatchReference() != null)
+                    .collect(java.util.stream.Collectors.groupingBy(PhysicalStockAudit::getBatchReference,
+                            java.util.LinkedHashMap::new, java.util.stream.Collectors.toList())));
+        }
         model.addAttribute(
                 "pendingStatus", PhysicalStockAudit.Status.PENDING);
 
@@ -106,6 +114,22 @@ public class PhysicalStockAuditController {
         try {
             int total = audits.countBatch(auth.getName(), locationId, productId, countedKg, note);
             redirect.addFlashAttribute("notice", total + " physical counts submitted for individual manager review.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/audits";
+    }
+
+    @PostMapping("/batch-review")
+    public String reviewBatch(Authentication auth, @RequestParam String reference,
+                              @RequestParam String decision, @RequestParam String note,
+                              RedirectAttributes redirect) {
+        try {
+            if (!decision.equals("APPROVE") && !decision.equals("REJECT")) {
+                throw new IllegalArgumentException("Invalid decision.");
+            }
+            int count = audits.reviewBatch(auth.getName(), reference, decision.equals("APPROVE"), note);
+            redirect.addFlashAttribute("notice", count + " counts reviewed.");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }

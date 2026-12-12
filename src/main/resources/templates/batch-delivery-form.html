@@ -48,6 +48,15 @@
                 <input type="text" th:field="*{deliveryReceiptNumber}" maxlength="80" required placeholder="e.g. DR-001">
                 <span class="batch-error" th:errors="*{deliveryReceiptNumber}"></span>
             </label>
+            <label th:if="${stockIn}">Purchase terms
+                <select th:field="*{creditPurchase}"><option value="false">Cash purchase</option><option value="true">Credit purchase</option></select>
+            </label>
+            <label th:if="${stockIn}">Invoice reference for credit purchase
+                <input th:field="*{invoiceReference}" maxlength="80">
+            </label>
+            <label th:if="${stockIn}">Expiration date, when known
+                <input type="date" th:field="*{expirationDate}">
+            </label>
             <label>
                 <span th:text="${stockIn ? 'Receiving Location' : 'Source Location'}">Stock Location</span>
                 <select th:field="*{locationId}" required>

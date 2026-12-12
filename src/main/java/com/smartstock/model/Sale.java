@@ -98,6 +98,17 @@ public class Sale {
     @Column(precision = 14, scale = 2)
     private BigDecimal costAtSale = BigDecimal.ZERO;
 
+    @Column(precision = 14, scale = 3)
+    private BigDecimal legacyCostWeightKg;
+
+    public BigDecimal getLegacyCostWeightKg() { return legacyCostWeightKg; }
+
+    public void captureAllocatedCost(BigDecimal cost, BigDecimal legacyKg) {
+        costAtSale = cost;
+        grossProfit = total.subtract(cost);
+        legacyCostWeightKg = legacyKg;
+    }
+
     @Column(precision = 14, scale = 2)
     private BigDecimal grossProfit = BigDecimal.ZERO;
 

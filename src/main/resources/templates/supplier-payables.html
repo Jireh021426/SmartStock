@@ -1,0 +1,38 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supplier Payables | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
+<body><header th:replace="~{fragments/navigation :: siteHeader}"></header>
+<main class="control-workspace">
+<h1>Supplier payables</h1><p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
+<section class="panel"><h2>Monthly statement</h2>
+<form th:action="@{/supplier-payables}" method="get" class="control-fields">
+<label>Supplier<select name="supplierId"><option value="">All suppliers</option><option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}" th:selected="${s.id == supplierId}"></option></select></label>
+<label>Month<input type="month" name="month" th:value="${month}" required></label>
+<button class="btn btn-primary">Apply</button><a class="btn" th:href="@{/supplier-payables/statement.csv(month=${month},supplierId=${supplierId})}">Download CSV</a>
+</form>
+<p th:text="|Opening PHP ${opening} · New obligations PHP ${newPurchases} · Paid PHP ${paid} · Closing PHP ${closing}|"></p>
+<div class="table-wrap"><table><thead><tr><th>Supplier</th><th>Delivery</th><th>Invoice</th><th>Due</th><th>Amount (PHP)</th><th>Balance (PHP)</th><th>Days overdue</th><th>Evidence</th></tr></thead>
+<tbody><tr th:each="row : ${lines}"><td th:text="${row.payable.supplier.name}"></td><td th:text="${row.payable.deliveryKey}"></td><td th:text="${row.payable.invoice}"></td><td th:text="${row.payable.dueDate}"></td><td th:text="${row.payable.amount}"></td><td th:text="${row.closing}"></td><td th:text="${row.daysOverdue}"></td><td th:text="${row.payable.evidence}"></td></tr>
+<tr th:if="${#lists.isEmpty(lines)}"><td colspan="8">No obligations for this statement.</td></tr></tbody></table></div>
+<h3>Payment history</h3><div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Reference</th><th>Amount (PHP)</th><th>Recorded by</th></tr></thead>
+<tbody><tr th:each="p : ${settlements}"><td th:text="${p.payable.invoice}"></td><td th:text="${p.paymentDate}"></td><td th:text="${p.paymentReference}"></td><td th:text="${p.amount}"></td><td th:text="${p.recordedBy}"></td></tr>
+<tr th:if="${#lists.isEmpty(settlements)}"><td colspan="5">No payments this month.</td></tr></tbody></table></div></section>
+<section class="panel control-action"><h2>Record settlement</h2>
+<form th:action="@{/supplier-payables/settle}" method="post" class="control-fields">
+<label>Invoice<select name="payableId" required><option value="">Select invoice</option><option th:each="r : ${lines}" th:if="${r.payable.outstanding.signum() > 0}" th:value="${r.payable.id}" th:text="|${r.payable.supplier.name} / ${r.payable.invoice} / PHP ${r.payable.outstanding}|"></option></select></label>
+<label>Payment reference<input name="reference" maxlength="80" required></label><label>Date<input type="date" name="date" th:value="${today}" required></label>
+<label>Amount (PHP)<input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" required></label><button class="btn btn-primary">Record payment</button></form></section>
+<section class="panel control-action"><h2>Documented opening balance</h2>
+<form th:action="@{/supplier-payables/opening}" method="post" class="control-fields">
+<label>Supplier<select name="supplierId" required><option value="">Select supplier</option><option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}"></option></select></label>
+<label>Delivery reference<input name="delivery" maxlength="80" required></label><label>Invoice reference<input name="invoice" maxlength="80" required></label>
+<label>Invoice date<input type="date" name="date" required></label><label>Due date<input type="date" name="due" required></label>
+<label>Confirmed unpaid amount (PHP)<input type="number" name="amount" min="0.01" step="0.01" required></label><label>Supporting reference<input name="evidence" maxlength="255" required></label><button class="btn btn-primary">Record opening balance</button></form></section>
+<section class="panel control-action"><h2>Supplier payment terms</h2>
+<form th:action="@{/supplier-payables/terms}" method="post" class="control-fields">
+<label>Supplier<select name="supplierId" required><option th:each="s : ${suppliers}" th:value="${s.id}" th:text="|${s.name} (${s.paymentTermDays} days)|"></option></select></label><label>Days after invoice<input type="number" name="days" min="0" max="365" required></label><button class="btn btn-primary">Save terms</button></form></section>
+<section class="panel"><h2>Purchase price history</h2><div class="table-wrap"><table><thead><tr><th>Product</th><th>Supplier</th><th>Received</th><th>Delivery</th><th>kg</th><th>PHP/kg</th></tr></thead>
+<tbody><tr th:each="m : ${purchases}"><td th:text="${m.product.name}"></td><td th:text="${m.supplier.name}"></td><td th:text="${m.businessDate}"></td><td th:text="${m.deliveryReceiptNumber}"></td><td th:text="${m.weightKg}"></td><td th:text="${m.purchaseCostPerKg}"></td></tr>
+<tr th:if="${#lists.isEmpty(purchases)}"><td colspan="6">No supplier deliveries for this month.</td></tr></tbody></table></div></section>
+</main></body></html>

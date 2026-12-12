@@ -20,6 +20,7 @@ public class PhysicalStockAuditService {
     private final StockLocationRepository locations;
     private final LocationInventoryRepository inventories;
     private final StockMovementRepository movements;
+    private final StockLotService stockLots;
 
     public PhysicalStockAuditService(
             PhysicalStockAuditRepository audits,
@@ -27,7 +28,7 @@ public class PhysicalStockAuditService {
             ProductRepository products,
             StockLocationRepository locations,
             LocationInventoryRepository inventories,
-            StockMovementRepository movements) {
+            StockMovementRepository movements, StockLotService stockLots) {
 
         this.audits = audits;
         this.employees = employees;
@@ -35,6 +36,7 @@ public class PhysicalStockAuditService {
         this.locations = locations;
         this.inventories = inventories;
         this.movements = movements;
+        this.stockLots = stockLots;
     }
 
     @Transactional(readOnly = true)
@@ -55,7 +57,8 @@ public class PhysicalStockAuditService {
             validateWeight(weights.get(i));
             sorted.put(productIds.get(i), weights.get(i));
         }
-        sorted.forEach((id, weight) -> count(username, id, locationId, weight, note));
+        String reference = java.util.UUID.randomUUID().toString();
+        sorted.forEach((id, weight) -> count(username, id, locationId, weight, note, reference));
         return sorted.size();
     }
 
@@ -66,7 +69,11 @@ public class PhysicalStockAuditService {
             Long locationId,
             BigDecimal countedKg,
             String note) {
+        return count(username, productId, locationId, countedKg, note, null);
+    }
 
+    private Long count(String username, Long productId, Long locationId,
+                       BigDecimal countedKg, String note, String reference) {
         Employee auditor = employee(username);
 
         if (auditor.getRole() != EmployeeRole.AUDITOR) {
@@ -102,10 +109,9 @@ public class PhysicalStockAuditService {
                     "A pending audit already exists for this product and location.");
         }
 
-        BigDecimal expected = inventories
-                .findLockedByLocationAndProduct(locationId, productId)
-                .map(LocationInventory::getStockKg)
-                .orElse(BigDecimal.ZERO.setScale(3));
+        LocationInventory balance = inventories
+                .findLockedByLocationAndProduct(locationId, productId).orElse(null);
+        BigDecimal expected = balance == null ? BigDecimal.ZERO.setScale(3) : balance.getStockKg();
 
         PhysicalStockAudit audit = new PhysicalStockAudit(
                 product,
@@ -115,7 +121,20 @@ public class PhysicalStockAuditService {
                 countedKg,
                 note);
 
+        audit.captureBalance(balance, reference);
         return audits.saveAndFlush(audit).getId();
+    }
+
+    @Transactional
+    public int reviewBatch(String username, String reference, boolean approve, String note) {
+        var rows = audits.findAllByBatchReferenceOrderByProductIdAsc(reference).stream()
+                .filter(row -> row.getStatus() == PhysicalStockAudit.Status.PENDING)
+                .toList();
+        if (rows.isEmpty()) {
+            throw new IllegalStateException("No pending counts in this batch.");
+        }
+        rows.forEach(row -> review(username, row.getId(), approve, note));
+        return rows.size();
     }
 
     @Transactional
@@ -180,7 +199,7 @@ public class PhysicalStockAuditService {
 
         if (approve) {
 
-            if (current.compareTo(audit.getExpectedKg()) != 0) {
+            if (current.compareTo(audit.getExpectedKg()) != 0 || !audit.matchesBalance(balance)) {
                 throw new IllegalStateException(
                         "Location inventory changed after the count. " +
                         "Reject this audit and perform a new physical count.");
@@ -240,6 +259,10 @@ public class PhysicalStockAuditService {
                 }
 
                 movements.save(movement);
+                if (shortage) {
+                    BigDecimal loss = stockLots.consume(balance, current, variance.abs(), movement, null, null).value();
+                    movement.captureInventoryLossTotal(loss);
+                }
             }
         }
 

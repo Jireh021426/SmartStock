@@ -81,6 +81,21 @@
         </form>
         <script th:src="@{/js/batch-audit.js(v=1)}" defer></script>
     </div>
+    <section class="panel" th:if="${isManager and !#maps.isEmpty(batches)}">
+        <div class="panel-head"><h3>Batch review</h3></div>
+        <div class="panel-body">
+            <details th:each="batch : ${batches}">
+                <summary th:text="|${batch.value[0].location.name} / ${batch.value.size()} counts / ${batch.value[0].countedAt.toLocalDate()}|"></summary>
+                <p th:each="row : ${batch.value}" th:text="|${row.product.name} / ${row.varianceKg} kg / ${row.status}|"></p>
+                <form th:if="${!#lists.isEmpty(batch.value.?[status.name() == 'PENDING'])}" class="nova-form" th:action="@{/audits/batch-review}" method="post">
+                    <input type="hidden" name="reference" th:value="${batch.key}">
+                    <label>Review explanation<textarea name="note" maxlength="1000" required></textarea></label>
+                    <button class="btn btn-approve" name="decision" value="APPROVE">Approve all pending counts</button>
+                    <button class="btn btn-reject" name="decision" value="REJECT">Reject all pending counts</button>
+                </form>
+            </details>
+        </div>
+    </section>
     <!-- MANAGER REVIEW -->
     <div class="panel" th:if="${isManager}">
         <div class="panel-head">

@@ -400,6 +400,10 @@ public class StockMovement {
         return deliveryReceiptNumber;
     }
 
+    public void captureInventoryLossTotal(BigDecimal total) {
+        inventoryLossValue = total.setScale(2, RoundingMode.HALF_UP);
+    }
+
     public BigDecimal getInventoryLossValue() {
         return inventoryLossValue;
     }

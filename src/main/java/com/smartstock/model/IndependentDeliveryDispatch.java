@@ -10,6 +10,23 @@ public class IndependentDeliveryDispatch {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(precision = 19, scale = 2)
+    private BigDecimal allocatedCost;
+
+    @Column(precision = 14, scale = 3)
+    private BigDecimal legacyCostWeightKg;
+
+    public void captureCost(BigDecimal cost, BigDecimal legacyKg) {
+        allocatedCost = cost;
+        legacyCostWeightKg = legacyKg;
+    }
+
+    public void applyCostTo(Sale sale) {
+        if (allocatedCost != null) {
+            sale.captureAllocatedCost(allocatedCost, legacyCostWeightKg);
+        }
+    }
+
     @ManyToOne(optional = false)
     private Product product;
     @ManyToOne(optional = false)

@@ -23,6 +23,7 @@ public class StockTransferService {
     private final EmployeeRepository employees;
     private final StockMovementRepository movements;
     private final TransferResolutionRepository resolutions;
+    private final StockLotService stockLots;
 
     public StockTransferService(
             StockTransferRepository transfers,
@@ -31,7 +32,7 @@ public class StockTransferService {
             LocationInventoryRepository inventories,
             EmployeeRepository employees,
             StockMovementRepository movements,
-            TransferResolutionRepository resolutions) {
+            TransferResolutionRepository resolutions, StockLotService stockLots) {
 
         this.transfers = transfers;
         this.products = products;
@@ -40,6 +41,7 @@ public class StockTransferService {
         this.employees = employees;
         this.movements = movements;
         this.resolutions = resolutions;
+        this.stockLots = stockLots;
     }
 
     @Transactional(readOnly = true)
@@ -133,6 +135,9 @@ public class StockTransferService {
         movement.assignLocation(source);
         movement.assignCategory(MovementCategory.STOCK_TRANSFER);
         movements.save(movement);
+
+        stockLots.consume(sourceBalance, sourceBalance.getStockKg().add(weight), weight,
+                movement, null, transfer);
 
         // Internal transfers do not change company-wide stock.
         return transfer.getId();
@@ -235,6 +240,7 @@ public class StockTransferService {
             movement.assignLocation(destination);
             movement.assignCategory(MovementCategory.STOCK_TRANSFER);
             movements.save(movement);
+            stockLots.receiveTransfer(transfer, destination, movement, received, transfer.getDispatchedKg());
         }
 
         // The original discrepancy is retained for investigation.

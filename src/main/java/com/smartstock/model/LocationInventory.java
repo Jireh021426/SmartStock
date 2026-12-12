@@ -23,6 +23,12 @@ public class LocationInventory {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Version
+    @Column(nullable = false)
+    private long stockVersion;
+
+    public long getStockVersion() { return stockVersion; }
+
     @ManyToOne(
             optional = false,
             fetch = FetchType.LAZY

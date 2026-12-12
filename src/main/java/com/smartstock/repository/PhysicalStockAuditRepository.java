@@ -17,6 +17,8 @@ public interface PhysicalStockAuditRepository
 
     List<PhysicalStockAudit> findAllByOrderByCountedAtDescIdDesc();
 
+    List<PhysicalStockAudit> findAllByBatchReferenceOrderByProductIdAsc(String batchReference);
+
     interface LastCount {
         Long getProductId();
         LocalDateTime getCountedAt();

@@ -25,6 +25,19 @@ public class BatchDeliveryForm {
     private MovementType type = MovementType.STOCK_IN;
 
     private Long supplierId;
+    private boolean creditPurchase;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate expirationDate;
+
+    public LocalDate getExpirationDate() { return expirationDate; }
+    public void setExpirationDate(LocalDate expirationDate) { this.expirationDate = expirationDate; }
+    @Size(max = 80)
+    private String invoiceReference;
+
+    public boolean isCreditPurchase() { return creditPurchase; }
+    public void setCreditPurchase(boolean creditPurchase) { this.creditPurchase = creditPurchase; }
+    public String getInvoiceReference() { return invoiceReference; }
+    public void setInvoiceReference(String invoiceReference) { this.invoiceReference = invoiceReference; }
 
     @Size(max = 80, message = "Delivery receipt must be at most 80 characters")
     private String deliveryReceiptNumber;

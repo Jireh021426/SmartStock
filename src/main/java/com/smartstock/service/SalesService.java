@@ -26,6 +26,7 @@ public class SalesService {
     private final StockMovementRepository movements;
     private final StockLocationRepository locations;
     private final LocationInventoryRepository locationInventories;
+    private final StockLotService stockLots;
 
     public SalesService(
             ProductRepository products,
@@ -36,7 +37,7 @@ public class SalesService {
             CreditPaymentRepository payments,
             StockMovementRepository movements,
             StockLocationRepository locations,
-            LocationInventoryRepository locationInventories) {
+            LocationInventoryRepository locationInventories, StockLotService stockLots) {
 
         this.products = products;
         this.employees = employees;
@@ -47,6 +48,7 @@ public class SalesService {
         this.movements = movements;
         this.locations = locations;
         this.locationInventories = locationInventories;
+        this.stockLots = stockLots;
     }
 
     // ========================================
@@ -265,6 +267,7 @@ public class SalesService {
         movement.assignCategory(MovementCategory.SALE);
 
         movements.save(movement);
+        stockLots.consume(balance, balance.getStockKg().add(weight), weight, movement, sale, null);
 
         return sale;
     }

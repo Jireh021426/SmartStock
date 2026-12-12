@@ -32,6 +32,8 @@ public class InventoryService {
     private final StockLocationRepository locations;
     private final LocationInventoryRepository locationInventories;
     private final InventoryBatchRepository batches;
+    private final SupplierPayableService supplierPayables;
+    private final StockLotService stockLots;
 
     public InventoryService(
             SupplierRepository suppliers,
@@ -39,7 +41,8 @@ public class InventoryService {
             StockMovementRepository movements,
             StockLocationRepository locations,
             LocationInventoryRepository locationInventories,
-            InventoryBatchRepository batches) {
+            InventoryBatchRepository batches,
+            SupplierPayableService supplierPayables, StockLotService stockLots) {
 
         this.suppliers = suppliers;
         this.products = products;
@@ -47,6 +50,8 @@ public class InventoryService {
         this.locations = locations;
         this.locationInventories = locationInventories;
         this.batches = batches;
+        this.supplierPayables = supplierPayables;
+        this.stockLots = stockLots;
     }
 
     @Transactional(readOnly = true)
@@ -141,6 +146,7 @@ public class InventoryService {
             if (batch.getType() == MovementType.STOCK_IN) {
                 movement.setPurchaseCostPerKg(line.getPurchaseCostPerKg());
                 movement.setSupplierId(batch.getSupplierId());
+                movement.setExpirationDate(batch.getExpirationDate());
                 movement.setDeliveryReceiptNumber(batch.getDeliveryReceiptNumber());
                 movement.setReason("Supplier delivery " + batch.getDeliveryReceiptNumber());
             } else {
@@ -148,6 +154,12 @@ public class InventoryService {
                 movement.setReason(line.getReason());
             }
             record(movement, persistedBatch);
+        }
+        if (batch.getType() == MovementType.STOCK_IN && batch.isCreditPurchase()) {
+            BigDecimal total = batch.getLines().stream()
+                    .map(line -> line.getWeightKg().multiply(line.getPurchaseCostPerKg()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            supplierPayables.recordPurchase(batch, total, recordedBy);
         }
     }
 
@@ -308,6 +320,7 @@ public class InventoryService {
 
             movement.assignBatch(batch);
             movements.save(movement);
+            stockLots.receiveDelivery(movement, form.getExpirationDate());
 
         } else if (form.getType() == MovementType.STOCK_OUT) {
 
@@ -363,7 +376,10 @@ public class InventoryService {
             movement.assignLocation(location);
             movement.assignCategory(category);
             movement.assignBusinessDate(businessDate);
-            movement.setInventoryLossValue(existingCost);
+            movements.save(movement);
+            BigDecimal lossValue = stockLots.consume(balance, balance.getStockKg().add(weight),
+                    weight, movement, null, null).value();
+            movement.captureInventoryLossTotal(lossValue);
 
             movement.assignBatch(batch);
             movements.save(movement);

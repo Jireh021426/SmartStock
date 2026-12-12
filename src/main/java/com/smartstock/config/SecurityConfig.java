@@ -283,10 +283,12 @@ public class SecurityConfig {
 
                 .requestMatchers(
                         HttpMethod.POST,
-                        "/audits/review"
+                        "/audits/review", "/audits/batch-review"
                 ).hasAnyRole("ADMIN", "MANAGER")
 
                 .requestMatchers("/audits/**").denyAll()
+                .requestMatchers("/supplier-payables", "/supplier-payables/**", "/finance", "/finance/**", "/stock-lots", "/stock-lots/**")
+                    .hasAnyRole("ADMIN", "MANAGER")
 
                 // Daily closing counts, history and independent review
                 .requestMatchers(HttpMethod.GET, "/daily-closing", "/daily-closing/")

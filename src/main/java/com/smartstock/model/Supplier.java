@@ -21,6 +21,18 @@ public class Supplier {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false)
+    private int paymentTermDays = 30;
+
+    public int getPaymentTermDays() { return paymentTermDays; }
+
+    public void setPaymentTermDays(int days) {
+        if (days < 0 || days > 365) {
+            throw new IllegalArgumentException("Enter payment terms between 0 and 365 days.");
+        }
+        paymentTermDays = days;
+    }
+
     @Column(nullable = false, length = 40)
     private String code;
 

@@ -24,6 +24,7 @@ public class IndependentStallService {
     private final StockMovementRepository movements;
     private final IndependentDeliveryDispatchRepository dispatches;
     private final EmployeeRepository employees;
+    private final StockLotService stockLots;
 
     public IndependentStallService(
             CustomerRepository customers,
@@ -34,7 +35,7 @@ public class IndependentStallService {
             CreditPaymentRepository payments,
             StockMovementRepository movements,
             IndependentDeliveryDispatchRepository dispatches,
-            EmployeeRepository employees) {
+            EmployeeRepository employees, StockLotService stockLots) {
         this.customers = customers;
         this.products = products;
         this.locations = locations;
@@ -44,6 +45,7 @@ public class IndependentStallService {
         this.movements = movements;
         this.dispatches = dispatches;
         this.employees = employees;
+        this.stockLots = stockLots;
     }
 
     @Transactional(readOnly = true)
@@ -153,15 +155,18 @@ public class IndependentStallService {
         }
         StockLocation location = deliverySource(form.getLocationId());
         Customer stall = lockStall(form.getCustomerId());
-        deductDeliveryStock(product, location, form.getWeightKg().setScale(3));
+        LocationInventory balance = deductDeliveryStock(product, location, form.getWeightKg().setScale(3));
 
         IndependentDeliveryDispatch dispatch = dispatches.saveAndFlush(
                 new IndependentDeliveryDispatch(product, stall, location, sender,
                         form.getWeightKg().setScale(3), form.getPricePerKg(), requestId,
                         note == null || note.isBlank() ? null : note.trim()));
-        recordDeliveryMovement(product, location, dispatch.getWeightKg(), form.getBusinessDate(),
+        StockMovement movement = recordDeliveryMovement(product, location, dispatch.getWeightKg(), form.getBusinessDate(),
                 "Stall dispatch #" + dispatch.getId() + " to " + stall.getName(),
                 MovementCategory.STOCK_TRANSFER);
+        var cost = stockLots.consume(balance, balance.getStockKg().add(dispatch.getWeightKg()),
+                dispatch.getWeightKg(), movement, null, null);
+        dispatch.captureCost(cost.value(), cost.legacyKg());
         return dispatch.getId();
     }
 
@@ -193,6 +198,7 @@ public class IndependentStallService {
         Sale sale = postDelivery(product, stall, dispatch.getLocation(),
                 dispatch.getWeightKg(), dispatch.getPricePerKg(), LocalDate.now(BUSINESS_ZONE),
                 dispatch.getRequestId());
+        dispatch.applyCostTo(sale);
         dispatch.confirm(receiver, sale);
         return sale;
     }
@@ -208,11 +214,12 @@ public class IndependentStallService {
         StockLocation location = deliverySource(form.getLocationId());
         Customer stall = lockStall(form.getCustomerId());
         BigDecimal weight = form.getWeightKg().setScale(3);
-        deductDeliveryStock(product, location, weight);
+        LocationInventory balance = deductDeliveryStock(product, location, weight);
         Sale sale = postDelivery(product, stall, location, weight, form.getPricePerKg(),
                 form.getBusinessDate(), requestId);
-        recordDeliveryMovement(product, location, weight, form.getBusinessDate(),
+        StockMovement movement = recordDeliveryMovement(product, location, weight, form.getBusinessDate(),
                 "SALE #" + sale.getId() + " (INDEPENDENT STALL)", MovementCategory.SALE);
+        stockLots.consume(balance, balance.getStockKg().add(weight), weight, movement, sale, null);
         return sale;
     }
 
@@ -251,7 +258,7 @@ public class IndependentStallService {
         return location;
     }
 
-    private void deductDeliveryStock(Product product, StockLocation location, BigDecimal weight) {
+    private LocationInventory deductDeliveryStock(Product product, StockLocation location, BigDecimal weight) {
         LocationInventory balance = locationInventories
                 .findLockedByLocationAndProduct(location.getId(), product.getId())
                 .orElseThrow(() -> new IllegalArgumentException("No stock at the selected source location"));
@@ -261,6 +268,7 @@ public class IndependentStallService {
         }
         balance.changeStock(weight.negate());
         product.changeStock(weight.negate());
+        return balance;
     }
 
     private Customer lockStall(Long customerId) {
@@ -282,13 +290,13 @@ public class IndependentStallService {
         return sale;
     }
 
-    private void recordDeliveryMovement(Product product, StockLocation location, BigDecimal weight,
+    private StockMovement recordDeliveryMovement(Product product, StockLocation location, BigDecimal weight,
             LocalDate date, String description, MovementCategory category) {
         StockMovement movement = new StockMovement(product, MovementType.STOCK_OUT, weight, description);
         movement.assignLocation(location);
         movement.assignCategory(category);
         movement.assignBusinessDate(date);
-        movements.save(movement);
+        return movements.save(movement);
     }
 
     @Transactional

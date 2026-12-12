@@ -41,6 +41,11 @@ public class MovementForm {
 
     // Required for new supplier deliveries; not applicable to STOCK_OUT.
     private Long supplierId;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate expirationDate;
+
+    public LocalDate getExpirationDate() { return expirationDate; }
+    public void setExpirationDate(LocalDate expirationDate) { this.expirationDate = expirationDate; }
 
     @Size(max = 80, message = "Delivery receipt must be at most 80 characters")
     private String deliveryReceiptNumber;

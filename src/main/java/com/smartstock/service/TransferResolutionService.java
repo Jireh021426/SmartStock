@@ -21,6 +21,7 @@ public class TransferResolutionService {
     private final LocationInventoryRepository inventories;
     private final EmployeeRepository employees;
     private final StockMovementRepository movements;
+    private final StockLotService stockLots;
 
     public TransferResolutionService(
             TransferResolutionRepository resolutions,
@@ -28,7 +29,7 @@ public class TransferResolutionService {
             ProductRepository products,
             LocationInventoryRepository inventories,
             EmployeeRepository employees,
-            StockMovementRepository movements) {
+            StockMovementRepository movements, StockLotService stockLots) {
 
         this.resolutions = resolutions;
         this.transfers = transfers;
@@ -36,6 +37,7 @@ public class TransferResolutionService {
         this.inventories = inventories;
         this.employees = employees;
         this.movements = movements;
+        this.stockLots = stockLots;
     }
 
     @Transactional(readOnly = true)
@@ -148,6 +150,7 @@ public class TransferResolutionService {
             recovery.assignLocation(destination);
             recovery.assignCategory(MovementCategory.STOCK_TRANSFER);
             movements.save(recovery);
+            stockLots.receiveTransfer(transfer, destination, recovery, recoveredKg, transfer.getDiscrepancyKg());
         }
 
         BigDecimal lossValue = BigDecimal.ZERO.setScale(2);
@@ -172,8 +175,9 @@ public class TransferResolutionService {
             // was already removed from the source at dispatch
             // and never entered the destination balance.
             loss.assignCategory(MovementCategory.MISSING_STOCK);
-            loss.setInventoryLossValue(product.getCostPerKg());
             movements.save(loss);
+            lossValue = stockLots.receiveTransfer(transfer, null, loss, confirmedLossKg, confirmedLossKg);
+            loss.captureInventoryLossTotal(lossValue);
         }
 
         TransferResolution resolution = new TransferResolution(

@@ -1,0 +1,13 @@
+.control-workspace { width: min(100% - 24px, 1350px); margin: 24px auto; min-width: 0; }
+.control-workspace .panel { padding: clamp(14px, 3vw, 24px); margin-block: 16px; min-width: 0; }
+.control-workspace h1 { font-size: clamp(28px, 4vw, 36px); }
+.control-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-block: 14px; }
+.control-fields label { display: grid; min-width: 0; max-width: 100%; gap: 4px; }
+.control-fields input, .control-fields select { width: 100%; min-height: 46px; }
+.control-fields .btn { min-height: 44px; }
+.control-workspace .table-wrap { overflow-x: auto; }
+.control-workspace table { width: 100%; }
+@media print {
+    header, .control-workspace form, .control-action { display: none !important; }
+    .control-workspace { width: 100%; margin: 0; }
+}
