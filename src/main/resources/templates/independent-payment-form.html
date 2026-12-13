@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html data-theme="light" lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SmartStock | Independent Stalls</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SmartStock | Stall Payment</title>
 <link rel="stylesheet" th:href="@{/css/style.css}">
 <link rel="stylesheet" th:href="@{/css/forms.css}">
 <link rel="stylesheet" th:href="@{/css/customers.css}">
@@ -19,9 +19,9 @@
 <form class="nova-form" th:object="${stallPaymentForm}" th:action="@{/independent-stalls/payments/save}" method="post">
 <input type="hidden" th:field="*{requestId}">
 <div class="form-grid">
-<label>Independent Stall<select th:field="*{customerId}" required><option value="">Choose independent stall</option><option th:each="s : ${stalls}" th:value="${s.id}" th:text="${s.name + ' — Outstanding ₱' + s.balance}"></option></select><small class="error-text" th:if="${#fields.hasErrors('customerId')}" th:errors="*{customerId}"></small></label>
+<label>Independent Stall<select data-option-search="customers" th:field="*{customerId}" required><option value="">Choose independent stall</option><option th:each="s : ${stalls}" th:value="${s.id}" th:text="${s.name + ' — Outstanding ₱' + s.balance}"></option></select><small class="error-text" th:if="${#fields.hasErrors('customerId')}" th:errors="*{customerId}"></small></label>
 <label>Payment Business Date<input type="date" th:field="*{businessDate}" required><small class="error-text" th:if="${#fields.hasErrors('businessDate')}" th:errors="*{businessDate}"></small></label>
-<label>Amount Received (₱)<input type="number" th:field="*{amount}" step="0.01" min="0.01" required><small class="error-text" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></small></label>
+<label>Amount Received (₱)<input type="number" inputmode="decimal" th:field="*{amount}" step="0.01" min="0.01" required><small class="error-text" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></small></label>
 <label>Payment Method<select th:field="*{method}" required><option value="CASH">Cash</option><option value="GCASH">GCash</option></select><small class="error-text" th:if="${#fields.hasErrors('method')}" th:errors="*{method}"></small></label>
 </div>
 <div class="form-note"><p><strong>Payment rule:</strong> A partial payment is allowed but cannot exceed the current debt. A duplicate form submission with the same request ID is rejected. This collection is separate from cashier remittances.</p></div>

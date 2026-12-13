@@ -2,7 +2,7 @@
 <html data-theme="light" lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>SmartStock | Record Utang Payment</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/forms.css}">
@@ -27,7 +27,7 @@
             <div class="form-grid">
                 <label class="full-width">
                     Customer
-                    <select th:field="*{customerId}" required>
+                    <select data-option-search="customers" th:field="*{customerId}" required>
                         <option value="">Select customer</option>
                         <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.name + ' | balance: ₱' + c.balance}"></option>
                     </select>
@@ -35,7 +35,7 @@
                 </label>
                 <label>
                     Payment amount (₱)
-                    <input type="number" min="0.01" step="0.01" th:field="*{amount}" required>
+                    <input type="number" inputmode="decimal" min="0.01" step="0.01" th:field="*{amount}" required>
                     <small class="error-text" th:errors="*{amount}"></small>
                 </label>
                 <label>

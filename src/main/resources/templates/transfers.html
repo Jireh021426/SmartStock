@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>SmartStock | Stock Transfers</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/transfers.css}">
@@ -39,7 +39,7 @@
             <div class="form-grid">
                 <label>
                     Product
-                    <select name="productId" required>
+                    <select data-option-search="products" name="productId" required>
                         <option value="">Select product</option>
                         <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option>
                     </select>
@@ -56,12 +56,12 @@
 
                 <label>
                     Weight (kg)
-                    <input type="number" name="weightKg" step="0.001" min="0.001" placeholder="0.000" required>
+                    <input type="number" inputmode="decimal" name="weightKg" step="0.001" min="0.001" placeholder="0.000" required>
                 </label>
 
                 <label id="creditPriceField" hidden>
                     Agreed selling price per kg (PHP)
-                    <input type="number" name="creditPrice" min="0.01" step="0.01" disabled>
+                    <input type="number" inputmode="decimal" name="creditPrice" min="0.01" step="0.01" disabled>
                     <small>Stock is deducted at dispatch. The stall is charged after the receiver confirms.</small>
                 </label>
                 <input type="hidden" name="creditRequestId" th:value="${creditRequestId}">
@@ -152,7 +152,7 @@
                     <div class="form-grid">
                         <label>
                             Actual received weight (kg)
-                            <input type="number" name="actualKg" step="0.001" min="0" th:max="${t.dispatchedKg}" placeholder="0.000" required>
+                            <input type="number" inputmode="decimal" name="actualKg" step="0.001" min="0" th:max="${t.dispatchedKg}" placeholder="0.000" required>
                         </label>
                         <label>
                             Receiving note
@@ -200,11 +200,11 @@
                     <div class="form-grid">
                         <label>
                             Recovered stock (kg)
-                            <input type="number" name="recoveredKg" min="0" step="0.001" value="0" th:max="${t.discrepancyKg}" required>
+                            <input type="number" inputmode="decimal" name="recoveredKg" min="0" step="0.001" value="0" th:max="${t.discrepancyKg}" required>
                         </label>
                         <label>
                             Confirmed missing stock (kg)
-                            <input type="number" name="confirmedLossKg" min="0" step="0.001" th:max="${t.discrepancyKg}" required>
+                            <input type="number" inputmode="decimal" name="confirmedLossKg" min="0" step="0.001" th:max="${t.discrepancyKg}" required>
                         </label>
                         <label class="full-width">
                             Investigation explanation

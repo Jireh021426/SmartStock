@@ -15,6 +15,10 @@ body > main.audits-page .audit-history-panel {padding:0!important;}
 body > main.audits-page .audit-history-panel .panel-head {padding:20px 24px!important;margin:0!important;}
 body > main.audits-page .table-wrap {overflow-x:auto!important;margin:0!important;max-width:100%!important;}
 body > main.audits-page .table-wrap table {min-width:1500px!important;table-layout:auto!important;}
+@media (max-width:650px) {
+    body > main.audits-page .table-wrap table.ss-record-table {min-width:0!important;}
+    body > main.audits-page .table-wrap table.ss-record-table td {min-width:0!important;max-width:none!important;}
+}
 body > main.audits-page .table-wrap th {background:#fafcfe!important;font-size:12px!important;font-weight:600!important;text-transform:uppercase!important;}
 body > main.audits-page .table-wrap :is(th,td) {padding:12px 16px!important;vertical-align:top!important;}
 body > main.audits-page .table-wrap td {font-size:14px!important;}

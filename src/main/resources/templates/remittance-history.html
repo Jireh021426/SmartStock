@@ -3,7 +3,7 @@
 <html data-theme="light" xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>SmartStock | Remittance History</title>
 
     <link rel="stylesheet" th:href="@{/css/style.css}">
@@ -328,7 +328,7 @@
                         <label>
                             Manager physically counted cash
 
-                            <input type="number"
+                            <input type="number" inputmode="decimal"
                                    name="countedCash"
                                    min="0"
                                    step="0.01"
@@ -339,7 +339,7 @@
                         <label>
                             Independently confirmed GCash
 
-                            <input type="number"
+                            <input type="number" inputmode="decimal"
                                    name="confirmedGcash"
                                    min="0"
                                    step="0.01"

@@ -2,8 +2,8 @@
 <html data-theme="light" lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SmartStock | Daily Closing &amp; Sales Reconciliation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>SmartStock | Daily Closing</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/forms.css}">
     <link rel="stylesheet" th:href="@{/css/daily-closing.css(v=2026121107)}">
@@ -19,7 +19,7 @@
     <!-- TOPBAR -->
     <div class="dc-topbar">
         <div class="dc-title-group">
-            <h1 class="page-title">Daily Closing Stock</h1>
+            <h1 class="page-title">Daily Closing</h1>
             <p class="page-sub">Physical leftovers, recorded sales and discrepancies for company-operated stalls.</p>
         </div>
 
@@ -121,7 +121,7 @@
 
                 <label>
                     Chicken product
-                    <select th:field="*{productId}" required>
+                    <select data-option-search="products" th:field="*{productId}" required>
                         <option value="">Choose a product</option>
                         <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option>
                     </select>
@@ -130,7 +130,7 @@
 
                 <label>
                     Actual remaining (kg)
-                    <input type="number" min="0" step="0.001" th:field="*{countedKg}" placeholder="0.000" required>
+                    <input type="number" inputmode="decimal" min="0" step="0.001" th:field="*{countedKg}" placeholder="0.000" required>
                     <small class="dc-error" th:if="${#fields.hasErrors('countedKg')}" th:errors="*{countedKg}"></small>
                 </label>
 
@@ -154,7 +154,7 @@
         </div>
 
         <div class="dc-table-wrap" tabindex="0" role="region" aria-label="Scrollable records">
-            <table class="dc-table">
+            <table data-record-cards class="dc-table">
                 <thead>
                     <tr>
                         <th>Stall / Product</th>

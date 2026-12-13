@@ -2,7 +2,7 @@
 <html data-theme="light" lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>SmartStock | Physical Stock Audits</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/audits.css}">
@@ -30,15 +30,15 @@
     <!-- AUDITOR FORM -->
     <div class="panel audit-count-panel" th:if="${isAuditor}">
         <div class="panel-head">
-            <h3>Submit Physical Stock Count</h3>
-            <span class="text-muted" style="font-size: 12px;">Count stock physically before entering the quantity.</span>
+            <h3>New Count</h3>
+            <span class="text-muted">Submit a physical count for independent review.</span>
         </div>
         
         <form class="nova-form" th:action="@{/audits/count}" method="post">
             <div class="form-grid">
                 <label>
                     Product
-                    <select name="productId" required>
+                    <select data-option-search="products" name="productId" required>
                         <option value="">Select product</option>
                         <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option>
                     </select>
@@ -54,7 +54,7 @@
 
                 <label>
                     Actual counted weight (kg)
-                    <input type="number" name="countedKg" min="0" step="0.001" placeholder="0.000" required>
+                    <input type="number" inputmode="decimal" name="countedKg" min="0" step="0.001" placeholder="0.000" required>
                 </label>
 
                 <label class="full-width">
@@ -64,24 +64,24 @@
             </div>
             
             <div class="form-actions">
-                <button class="btn btn-primary" type="submit">Submit Count for Review</button>
+                <button class="btn btn-primary" type="submit">Submit Count</button>
             </div>
         </form>
     </div>
 
     <div class="panel audit-count-panel" th:if="${isAuditor}">
-        <div class="panel-head"><h3>Batch physical stock count</h3></div>
+        <div class="panel-head"><h3>Batch Count</h3><span id="batch-audit-progress" role="status"></span></div>
         <form class="nova-form" th:action="@{/audits/batch-count}" method="post" id="batch-audit">
             <input type="hidden" name="requestId" th:value="${batchRequestId}">
             <label>Location<select name="locationId" required><option value="">Select location</option><option th:each="loc : ${locations}" th:if="${loc.code != 'LEGACY'}" th:value="${loc.id}" th:text="${loc.name}"></option></select></label>
             <p>Enter only products physically counted. Expected weights are hidden until review. Zero is a valid count.</p>
             <div id="batch-audit-rows"></div>
-            <template id="batch-audit-row"><div class="form-grid batch-audit-row"><label>Product<select name="productId" required><option value="">Select product</option><option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option></select></label><label>Counted kg<input name="countedKg" type="number" min="0" step="0.001" required></label><button type="button" class="btn batch-remove">Remove row</button></div></template>
+            <template id="batch-audit-row"><div class="form-grid batch-audit-row"><label>Product<select data-option-search="products" name="productId" required><option value="">Select product</option><option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option></select></label><label>Counted kg<input name="countedKg" type="number" inputmode="decimal" min="0" step="0.001" required></label><button type="button" class="btn batch-remove">Remove row</button></div></template>
             <button type="button" class="btn" id="batch-audit-add">+ Add product</button>
             <label>Count notes / evidence reference<textarea name="note" required maxlength="1000" rows="3"></textarea></label>
-            <div class="form-actions"><button class="btn btn-primary" type="submit">Submit counts for review</button></div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">Submit Counts</button></div>
         </form>
-        <script th:src="@{/js/batch-audit.js(v=1)}" defer></script>
+        <script th:src="@{/js/batch-audit.js(v=2)}" defer></script>
     </div>
     <section class="panel" th:if="${isManager and !#maps.isEmpty(batches)}">
         <div class="panel-head"><h3>Batch review</h3></div>
@@ -157,7 +157,7 @@
             <span>Submitted counts and their review history will appear here.</span>
         </div>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Physical audit history" th:unless="${#lists.isEmpty(audits)}">
-            <table>
+            <table data-record-cards>
                 <thead>
                     <tr>
                         <th>ID</th>

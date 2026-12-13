@@ -3,7 +3,7 @@
 <html data-theme="light" lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>SmartStock | Product</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/forms.css}">
@@ -47,21 +47,21 @@
                 <div class="product-field">
                     <label for="price">Selling price per kg (₱)</label>
                     <input id="price" th:field="*{price}"
-                           type="number" min="0" step="0.01" required>
+                           type="number" inputmode="decimal" min="0" step="0.01" required>
                     <small th:errors="*{price}"></small>
                 </div>
 
                 <div class="product-field">
                     <label for="costPerKg">Purchase cost per kg (₱)</label>
                     <input id="costPerKg" th:field="*{costPerKg}"
-                           type="number" min="0" step="0.01" required>
+                           type="number" inputmode="decimal" min="0" step="0.01" required>
                     <small th:errors="*{costPerKg}"></small>
                 </div>
 
                 <div class="product-field">
                     <label for="lowStockKg">Low-stock threshold (kg)</label>
                     <input id="lowStockKg" th:field="*{lowStockKg}"
-                           type="number" min="0" step="0.001" required>
+                           type="number" inputmode="decimal" min="0" step="0.001" required>
                     <small th:errors="*{lowStockKg}"></small>
                 </div>
 

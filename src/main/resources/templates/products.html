@@ -2,7 +2,7 @@
 <html data-theme="light" lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>SmartStock | Products</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/products.css}">
@@ -36,7 +36,7 @@
     <section class="products-list-card" aria-labelledby="products-list-title">
     <h2 id="products-list-title">Inventory List</h2>
     <div class="table-wrap ss-table-scroll" tabindex="0" role="region" aria-label="Products table">
-            <table>
+            <table data-record-cards>
                 <thead>
                     <tr>
                         <th>SKU</th>
@@ -51,7 +51,13 @@
                 </thead>
                 <tbody>
                     <tr th:each="p : ${products}">
-                        <td class="text-muted" th:text="${p.sku}"></td>
+                        <td class="text-muted product-sku-cell">
+                            <span class="product-sku-desktop" th:text="${p.sku}"></span>
+                            <details class="product-sku-mobile">
+                                <summary>SKU</summary>
+                                <span th:text="${p.sku}"></span>
+                            </details>
+                        </td>
                         <td class="product-name" th:text="${p.name}"></td>
                         <td th:text="${p.category}"></td>
                         <td th:if="${isAdmin or isManager or isCashier or nav.auditor}" th:text="'₱' + ${p.price}"></td>

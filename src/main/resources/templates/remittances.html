@@ -3,7 +3,7 @@
 <html data-theme="light" xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>SmartStock | Remittances</title>
 
     <link rel="stylesheet" th:href="@{/css/style.css}">
@@ -113,7 +113,7 @@
                         <label>
                             Actual cash handed over
 
-                            <span class="rem-currency"><span aria-hidden="true">₱</span><input type="number"
+                            <span class="rem-currency"><span aria-hidden="true">₱</span><input type="number" inputmode="decimal"
                                    name="declaredCash"
                                    min="0"
                                    step="0.01"
@@ -124,7 +124,7 @@
                         <label>
                             Actual GCash confirmed
 
-                            <span class="rem-currency"><span aria-hidden="true">₱</span><input type="number"
+                            <span class="rem-currency"><span aria-hidden="true">₱</span><input type="number" inputmode="decimal"
                                    name="declaredGcash"
                                    min="0"
                                    step="0.01"

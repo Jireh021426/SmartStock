@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Finance | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
 <body><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
 <main class="control-workspace erp-workspace erp-finance">
@@ -23,7 +23,7 @@
 <label>Source<select name="source"><option value="CASH">Cash</option><option value="GCASH">GCash</option></select></label>
 <label>Amount (PHP)<input name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" required></label><label>Date<input type="date" name="date" th:value="${today}" required></label>
 <label>Reference<input name="reference" maxlength="80" required></label><label class="erp-wide">Notes<input name="note" maxlength="255" required></label><div class="erp-submit"><button class="btn btn-primary">Record allocation</button></div></form></section>
-<section class="panel"><h2>Allocation history</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table><thead><tr><th>Date</th><th>Type</th><th>Source</th><th>Remittance</th><th>Reference</th><th>Amount (PHP)</th><th>Employee</th><th>Notes</th><th>Release</th></tr></thead><tbody>
+<section class="panel"><h2>Allocation history</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table data-record-cards><thead><tr><th>Date</th><th>Type</th><th>Source</th><th>Remittance</th><th>Reference</th><th>Amount (PHP)</th><th>Employee</th><th>Notes</th><th>Release</th></tr></thead><tbody>
 <tr th:each="a : ${history}"><td th:text="${a.businessDate}"></td><td th:text="${a.kind}"></td><td th:text="${a.source}"></td><td th:text="${a.remittance.id}"></td><td th:text="${a.reference}"></td><td th:text="'₱' + ${#numbers.formatDecimal(a.amount, 1, 'COMMA', 2, 'POINT')}"></td><td th:text="${a.actor}"></td><td th:text="${a.note}"></td><td>
 <span th:if="${a.releasedAt != null}" th:text="|${a.releasedAt} / ${a.releasedBy} / ${a.releaseNote}|"></span>
 <form th:if="${a.kind.name() == 'SUPPLIER_RESERVE' and a.releasedAt == null}" method="post" th:action="@{/finance/release}" class="control-fields"><input type="hidden" name="allocationId" th:value="${a.id}"><label>Reason<input name="note" maxlength="255" required></label><button class="btn">Release</button></form></td></tr>

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Inventory Lots | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
+<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Inventory Lots | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
 <body><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
 <main class="control-workspace erp-workspace erp-stock-lots">
 <h1>Inventory lots</h1><p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
@@ -13,14 +13,14 @@
     <div><dt>Acquisition value of tracked stock</dt><dd th:text="'₱' + ${#numbers.formatDecimal(trackedValue, 1, 'COMMA', 2, 'POINT')}"></dd></div>
 </dl>
 </div>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table data-record-cards>
 <thead><tr><th>Lot</th><th>Product</th><th>Location</th><th>Received</th><th>Age (days)</th><th>Expiration</th><th>Remaining kg</th><th>PHP/kg</th></tr></thead>
 <tbody><tr th:each="p : ${positions}" th:with="age=${today.toEpochDay() - p.lot.receivedDate.toEpochDay()}"><td><a th:href="@{/stock-lots(lotId=${p.lot.id},locationId=${selectedLocation})}" th:text="${p.lot.id}"></a></td><td th:text="${p.lot.product.name}"></td><td th:text="${p.location.name}"></td><td th:text="${p.lot.receivedDate}"></td>
 <td><span th:classappend="${age >= warningAge ? 'erp-status pending' : ''}" th:text="${age >= warningAge ? age + ' (check stock)' : age}"></span></td><td th:text="${p.lot.expirationDate == null ? 'Unknown' : p.lot.expirationDate}"></td><td class="erp-numeric" th:text="${#numbers.formatDecimal(p.remaining, 1, 'COMMA', 3, 'POINT')}"></td><td class="erp-numeric" th:text="'₱' + ${#numbers.formatDecimal(p.lot.unitCost, 1, 'COMMA', 2, 'POINT')}"></td></tr>
 <tr th:if="${#lists.isEmpty(positions)}"><td colspan="8">No tracked stock available.</td></tr></tbody></table></div></section>
 <section class="panel" th:if="${selectedLot != null}">
 <h2 th:text="|Lot #${selectedLot} movement history|"></h2>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table><thead><tr><th>Recorded</th><th>Location</th><th>Weight change (kg)</th><th>Movement</th><th>Transfer</th><th>Sale</th></tr></thead>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table data-record-cards><thead><tr><th>Recorded</th><th>Location</th><th>Weight change (kg)</th><th>Movement</th><th>Transfer</th><th>Sale</th></tr></thead>
 <tbody><tr th:each="r : ${ledger.content}"><td th:text="${r.recordedAt}"></td>
 <td th:text="${r.location == null ? 'In transit' : r.location.name}"></td><td class="erp-numeric" th:text="${#numbers.formatDecimal(r.deltaKg, 1, 'COMMA', 3, 'POINT')}"></td>
 <td th:text="${r.movement == null ? 'Opening reconciliation' : r.movement.reason}"></td>

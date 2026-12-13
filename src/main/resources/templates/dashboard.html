@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>SmartStock | Dashboard</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
@@ -60,6 +60,13 @@
 
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
 
+    <nav class="dashboard-quick-actions" aria-label="Quick actions">
+        <a class="button" th:if="${nav.admin}" th:href="@{/sales/new}">New Sale</a>
+        <a class="button ghost" th:if="${nav.admin}" th:href="@{/inventory/new}">Stock In/Out</a>
+        <a class="button ghost" th:href="@{/audits}">Review Counts</a>
+        <a class="button ghost" th:href="@{/remittances}">Remittances</a>
+    </nav>
+
     <section class="dashboard-alerts" aria-label="Inventory and utang alerts"
              th:if="${lowStockCount > 0 or outstandingUtangCount > 0 or (forecast != null and forecast.productsWithShortfall > 0)}">
         <ul>
@@ -72,12 +79,41 @@
         </ul>
     </section>
 
+    <section aria-label="Business performance">
+        <p class="dashboard-empty" th:unless="${hasSales}">No sales recorded in this period</p>
+        <div class="metrics-grid dashboard-grid dashboard-primary">
+            <article class="metric-card" th:each="kpi : ${dashboardKpis}"
+                     th:if="${kpi.label == 'Total sales' or kpi.label == 'Money collected'}"
+                     th:classappend="${kpi.secondary} ? 'metric-card--secondary'">
+                <svg class="dashboard-kpi-icon" aria-hidden="true"><use th:href="${kpi.label == 'Total sales' ? '#i-trend' : '#i-wallet'}"/></svg>
+                <div class="metric-copy">
+                    <p class="metric-label" th:text="${kpi.label == 'Total sales' ? 'Total revenue' : 'Total collected'}"></p>
+                    <p class="metric-value" th:classappend="${!kpi.result or kpi.amount.signum() == 0 ? '' : (kpi.amount.signum() > 0 ? 'result-positive' : 'result-negative')}"
+                       th:text="|&#8369;${#numbers.formatDecimal(kpi.amount, 1, 'COMMA', 2, 'POINT')}|"></p>
+                    <p class="metric-comparison" th:if="${kpi.change != null or kpi.amount.signum() != 0}"
+                       th:attr="data-change=${kpi.change},data-amount-sign=${kpi.amount.signum()},data-cost=${kpi.secondary and !kpi.result}">
+                        <span></span> <span class="comparison-period">vs previous period</span>
+                    </p>
+                </div>
+            </article>
+            <article class="metric-card">
+                <svg class="dashboard-kpi-icon" aria-hidden="true"><use href="#i-box"/></svg>
+                <div class="metric-copy"><p class="metric-label">Current stock</p>
+                    <p class="metric-value" th:text="|${#numbers.formatDecimal(currentStockKg, 1, 'COMMA', 3, 'POINT')} kg|"></p></div>
+            </article>
+            <article class="metric-card">
+                <svg class="dashboard-kpi-icon" aria-hidden="true"><use href="#i-peso"/></svg>
+                <div class="metric-copy"><p class="metric-label">Stock value</p>
+                    <p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(stockCostValue, 1, 'COMMA', 2, 'POINT')}|"></p></div>
+            </article>
+        </div>
+    </section>
+
     <section class="panel dashboard-review" th:if="${operationalAlerts != null and !operationalAlerts.isEmpty()}"
              aria-labelledby="dashboard-review-heading">
         <div class="dashboard-review-head">
             <div>
-                <h3 id="dashboard-review-heading">Operational review queue</h3>
-                <p>Review outstanding records across all dates.</p>
+                <h3 id="dashboard-review-heading">Needs Attention</h3>
             </div>
             <a class="button ghost" th:href="@{/notifications}">Investigate exceptions</a>
         </div>
@@ -124,36 +160,6 @@
             </li>
         </ul>
     </section>
-    <section aria-label="Business performance">
-        <p class="dashboard-empty" th:unless="${hasSales}">No sales recorded in this period</p>
-        <div class="metrics-grid dashboard-grid dashboard-primary">
-            <article class="metric-card" th:each="kpi : ${dashboardKpis}"
-                     th:if="${kpi.label == 'Total sales' or kpi.label == 'Money collected'}"
-                     th:classappend="${kpi.secondary} ? 'metric-card--secondary'">
-                <svg class="dashboard-kpi-icon" aria-hidden="true"><use th:href="${kpi.label == 'Total sales' ? '#i-trend' : '#i-wallet'}"/></svg>
-                <div class="metric-copy">
-                    <p class="metric-label" th:text="${kpi.label == 'Total sales' ? 'Total revenue' : 'Total collected'}"></p>
-                    <p class="metric-value" th:classappend="${!kpi.result or kpi.amount.signum() == 0 ? '' : (kpi.amount.signum() > 0 ? 'result-positive' : 'result-negative')}"
-                       th:text="|&#8369;${#numbers.formatDecimal(kpi.amount, 1, 'COMMA', 2, 'POINT')}|"></p>
-                    <p class="metric-comparison" th:if="${kpi.change != null or kpi.amount.signum() != 0}"
-                       th:attr="data-change=${kpi.change},data-amount-sign=${kpi.amount.signum()},data-cost=${kpi.secondary and !kpi.result}">
-                        <span></span> <span class="comparison-period">vs previous period</span>
-                    </p>
-                </div>
-            </article>
-            <article class="metric-card">
-                <svg class="dashboard-kpi-icon" aria-hidden="true"><use href="#i-box"/></svg>
-                <div class="metric-copy"><p class="metric-label">Current stock</p>
-                    <p class="metric-value" th:text="|${#numbers.formatDecimal(currentStockKg, 1, 'COMMA', 3, 'POINT')} kg|"></p></div>
-            </article>
-            <article class="metric-card">
-                <svg class="dashboard-kpi-icon" aria-hidden="true"><use href="#i-peso"/></svg>
-                <div class="metric-copy"><p class="metric-label">Stock value</p>
-                    <p class="metric-value" th:text="|&#8369;${#numbers.formatDecimal(stockCostValue, 1, 'COMMA', 2, 'POINT')}|"></p></div>
-            </article>
-        </div>
-    </section>
-
     <div class="dashboard-charts dashboard-revenue-controls">
     <section class="panel chart-panel" id="revenue-trend" aria-labelledby="revenue-heading">
         <div class="panel-head">
@@ -463,7 +469,7 @@
             </label>
             <label>
                 Amount (₱)
-                <input name="amount" type="number" step="0.01" min="0.01" required>
+                <input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required>
             </label>
             <label>
                 Description

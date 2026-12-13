@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>SmartStock | Page unavailable</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/operations-ui.css(v=1)}">
+</head>
+<body>
+    <main class="ss-error-page">
+        <p class="ss-error-brand">SmartStock</p>
+        <h1 th:text="${status == 404 ? 'Page not found' : (status == 403 ? 'Access denied' : 'Page unavailable')}">Page unavailable</h1>
+        <p th:if="${status == 404}">Check the address and try again.</p>
+        <p th:if="${status == 403}">Your account does not have access to this page.</p>
+        <p th:if="${status != 403 and status != 404}">If you just submitted a transaction, check its history before trying again.</p>
+        <a class="ss-error-home" th:href="@{/}">Home</a>
+    </main>
+</body>
+</html>

@@ -2,8 +2,8 @@
 <html data-theme="light" lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${stockIn ? 'SmartStock | Batch Supplier Delivery' : 'SmartStock | Batch Stock Out'}">SmartStock | Stock Movement</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title th:text="${stockIn ? 'SmartStock | New Delivery' : 'SmartStock | Batch Stock Out'}">SmartStock | Stock Movement</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/batch-delivery.css}">
     <script defer th:src="@{/js/batch-delivery.js(v=20261211-auto)}"></script>
@@ -16,7 +16,7 @@
 <link rel="stylesheet" th:href="@{/css/batch-reference.css(v=2)}">
 <main class="batch-delivery-page" th:classappend="${stockIn ? 'stock-in' : 'stock-out'}">
     <div class="batch-heading">
-        <h1 th:text="${stockIn ? 'Batch Supplier Delivery' : 'Batch Stock Out'}">Stock Movement</h1>
+        <h1 th:text="${stockIn ? 'New Delivery' : 'Batch Stock Out'}">Stock Movement</h1>
         <nav class="batch-modes" aria-label="Movement type">
             <a th:href="@{/inventory/new}" th:aria-current="${stockIn ? 'page' : null}">Stock In</a>
             <a th:href="@{/inventory/new(type='STOCK_OUT')}" th:aria-current="${stockIn ? null : 'page'}">Stock Out</a>
@@ -158,7 +158,7 @@
                 </dl>
                 <div class="batch-actions">
                     <button class="btn btn-primary" type="submit"
-                            th:text="${stockIn ? 'Save Entire Delivery' : 'Save Stock Out'}">Save</button>
+                            th:text="${stockIn ? 'Save Delivery' : 'Save Stock Out'}">Save</button>
                     <a class="btn btn-ghost" th:href="@{/inventory}">Cancel</a>
                 </div>
             </section>

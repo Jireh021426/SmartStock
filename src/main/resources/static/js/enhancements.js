@@ -295,19 +295,24 @@
         render(false);
     }
 
-    function setupSelectSearch() {
-        document.querySelectorAll("select[data-option-search]").forEach(function (select) {
-            if (select.options.length < 8) return;
+    function setupSelectSearch(root) {
+        root.querySelectorAll("select[data-option-search]").forEach(function (select) {
+            if (select.options.length < 8 || select.dataset.searchReady) return;
+            select.dataset.searchReady = 'true';
             var field = document.createElement("input");
             field.type = "search";
+            field.className = "ss-option-search";
             field.placeholder = "Search " + select.dataset.optionSearch;
             field.setAttribute("aria-label", field.placeholder);
-            select.before(field);
+            var label = select.closest("label");
+            (label || select).before(field);
+            var options = Array.from(select.options).filter(function (option) {
+                return option.value && !option.hidden;
+            });
             field.addEventListener("input", function () {
                 var term = field.value.trim().toLocaleLowerCase();
-                Array.from(select.options).forEach(function (option) {
-                    option.hidden = Boolean(option.value && !option.selected
-                        && !option.textContent.toLocaleLowerCase().includes(term));
+                options.forEach(function (option) {
+                    option.hidden = !option.selected && !option.textContent.toLocaleLowerCase().includes(term);
                 });
             });
         });
@@ -315,14 +320,24 @@
 
     /* ---------- Double-submit guard ---------- */
     function setupSubmitLock() {
+        var submitting = new Set();
         document.addEventListener('submit', function (e) {
             var f = e.target;
             if (e.defaultPrevented || !f.method || f.method.toLowerCase() !== 'post') return;
             if (f.hasAttribute('data-no-lock')) return;
-            var btns = f.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]');
+            if (submitting.has(f)) {
+                e.preventDefault();
+                return;
+            }
+            submitting.add(f);
+            var btns = f.querySelectorAll('button[type="submit"]:enabled, button:not([type]):enabled, input[type="submit"]:enabled');
             // Deferred so the clicked button's name/value is still submitted
             setTimeout(function () {
-                if (e.defaultPrevented) return;
+                if (e.defaultPrevented) {
+                    submitting.delete(f);
+                    return;
+                }
+                f.setAttribute('aria-busy', 'true');
                 btns.forEach(function (b) {
                     b.disabled = true;
                     b.classList.add('ss-busy');
@@ -333,7 +348,9 @@
         // Back/forward cache: restore buttons
         window.addEventListener('pageshow', function (e) {
             if (!e.persisted) return;
-            document.querySelectorAll('button.ss-busy').forEach(function (b) {
+            submitting.forEach(function (form) { form.removeAttribute('aria-busy'); });
+            submitting.clear();
+            document.querySelectorAll('button.ss-busy, input.ss-busy').forEach(function (b) {
                 b.disabled = false;
                 b.classList.remove('ss-busy');
             });
@@ -345,7 +362,10 @@
         setupNotices();
         formatPesos();
         document.querySelectorAll('main table').forEach(enhanceTable);
-        setupSelectSearch();
+        setupSelectSearch(document);
+        document.addEventListener('smartstock:fields-added', function (event) {
+            setupSelectSearch(event.target);
+        });
         setupSubmitLock();
     });
 })();

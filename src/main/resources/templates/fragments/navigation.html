@@ -5,7 +5,8 @@
 
 <body>
 
-<header class="ss-shell no-print" th:fragment="siteHeader">
+<header class="ss-shell no-print" th:fragment="siteHeader"
+        th:data-workspace="${nav.admin or nav.manager ? 'management' : (nav.cashier ? 'cashier' : (nav.auditor ? 'audit' : 'inventory'))}">
 
     <!-- Shared icon sprite -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -39,7 +40,14 @@
             <span class="ss-visually-hidden">Open navigation</span>
         </button>
         <div class="ss-wordmark ss-topbar-wordmark" aria-label="SmartStock"><span>Smart</span>Stock</div>
+        <span class="ss-current-page"></span>
+        <button class="ss-sidebar-toggle" type="button" aria-controls="ss-sidebar" aria-expanded="true" aria-label="Collapse sidebar" hidden>
+            <svg class="ss-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+        </button>
         <div class="topbar-right">
+            <a class="ss-nav-alert" th:href="@{/notifications}" aria-label="Notifications">
+                <svg class="ss-nav-icon" aria-hidden="true"><use href="#i-bell"/></svg>
+            </a>
             <details class="topbar-profile">
                 <summary aria-label="Account menu">
                     <span class="ss-avatar" aria-hidden="true" th:text="${#strings.isEmpty(currentUsername) ? 'A' : #strings.toUpperCase(#strings.substring(currentUsername,0,1))}">A</span>
@@ -60,7 +68,7 @@
         </div>
     </div>
 
-    <div class="ss-sidebar">
+    <div class="ss-sidebar" id="ss-sidebar">
         <div class="ss-sidebar-heading">
             <div class="ss-wordmark" aria-label="SmartStock"><span>Smart</span>Stock</div>
             <button class="ss-drawer-close" type="button" aria-label="Close navigation">&times;</button>
@@ -113,12 +121,13 @@
 
                 <a th:if="${nav.admin or nav.manager or nav.auditor}"
                    th:href="@{/historical-reconciliation}">
-                    <span>Historical Reconciliation</span>
+                    <span>Reconciliation</span>
                 </a>
+                <a th:if="${nav.admin or nav.manager}" th:href="@{/stock-lots}"><span>Inventory Lots</span></a>
 
             </details>
 
-            <details class="ss-nav-group" th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor or nav.canViewRemittances}" open>
+            <details class="ss-nav-group" th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor}" open>
                 <summary><svg class="ss-nav-icon" aria-hidden="true"><use href="#i-trend"/></svg><span>Sales</span></summary>
 
                 <a th:if="${nav.admin or nav.manager or nav.cashier or nav.auditor}"
@@ -136,14 +145,13 @@
                     <span>Customers / Utang</span>
                 </a>
 
-                <a th:if="${nav.admin or nav.manager}"
-                   th:href="@{/independent-stalls}">
-                    <span>Independent Stalls</span>
-                </a>
+            </details>
 
+            <details class="ss-nav-group" th:if="${nav.admin or nav.manager or nav.canViewRemittances or auditorRemittanceReview}" open>
+                <summary><svg class="ss-nav-icon" aria-hidden="true"><use href="#i-wallet"/></svg><span>Finance</span></summary>
                 <a th:if="${nav.admin or nav.manager}" th:href="@{/finance}"><span>Finance</span></a>
                 <a th:if="${nav.admin or nav.manager}" th:href="@{/supplier-payables}"><span>Supplier Payables</span></a>
-                <a th:if="${nav.admin or nav.manager}" th:href="@{/stock-lots}"><span>Inventory Lots</span></a>
+                <a th:if="${nav.admin or nav.manager}" th:href="@{/independent-stalls}"><span>Independent Stalls</span></a>
                 <a th:if="${nav.canViewRemittances or auditorRemittanceReview}"
                    th:href="@{/remittances}">
                     <span>Remittances</span>
@@ -169,14 +177,21 @@
     </div>
 
     <dialog id="ss-nav-drawer" class="ss-nav-drawer" aria-label="SmartStock navigation"></dialog>
+    <nav class="ss-bottom-nav" aria-label="Quick navigation" hidden>
+        <button type="button" aria-controls="ss-nav-drawer" aria-expanded="false">
+            <svg class="ss-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+            <span>More</span>
+        </button>
+    </nav>
 
     <link rel="stylesheet" th:href="@{/css/enhancements.css}">
     <link rel="stylesheet" th:href="@{/css/pagination-unified.css(v=2)}">
-    <script th:src="@{/js/enhancements.js(v=4)}" defer></script>
+    <script th:src="@{/js/enhancements.js(v=5)}" defer></script>
     <script th:src="@{/js/pagination-unified.js}" defer></script>
 
     <link rel="stylesheet" th:href="@{/css/simple-light.css(v='20261211-shared-ui-2')}">
-    <script th:src="@{/js/simple-light.js(v='20261210-dashboard-3')}" defer></script>
+    <script th:src="@{/js/simple-light.js(v='mobile-workspaces-1')}" defer></script>
+    <link rel="stylesheet" th:href="@{/css/operations-ui.css(v=1)}">
 
     <link rel="stylesheet" th:href="@{/css/profile-reference.css(v=20261212)}">
 </header>
