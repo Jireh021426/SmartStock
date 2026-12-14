@@ -40,7 +40,7 @@
             <span class="ss-visually-hidden">Open navigation</span>
         </button>
         <div class="ss-wordmark ss-topbar-wordmark" aria-label="SmartStock"><span>Smart</span>Stock</div>
-        <span class="ss-current-page"></span>
+        <div class="ss-topbar-title"><span class="ss-mobile-brand">SmartStock</span><span class="ss-current-page"></span></div>
         <button class="ss-sidebar-toggle" type="button" aria-controls="ss-sidebar" aria-expanded="true" aria-label="Collapse sidebar" hidden>
             <svg class="ss-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
         </button>
@@ -70,12 +70,14 @@
 
     <div class="ss-sidebar" id="ss-sidebar">
         <div class="ss-sidebar-heading">
+            <span class="ss-drawer-mark" aria-hidden="true">S</span>
             <div class="ss-wordmark" aria-label="SmartStock"><span>Smart</span>Stock</div>
             <button class="ss-drawer-close" type="button" aria-label="Close navigation">&times;</button>
         </div>
         <nav aria-label="Main navigation">
+            <p class="ss-drawer-caption">Workspace</p>
 
-            <a th:href="@{/notifications}"><span>Notifications</span></a>
+            <a class="ss-sidebar-notifications" th:href="@{/notifications}"><span>Notifications</span></a>
             <a th:if="${nav.admin or nav.manager}"
                th:href="@{/dashboard}">
                 <svg class="ss-nav-icon" aria-hidden="true"><use href="#i-grid"/></svg><span>Dashboard</span>
@@ -190,10 +192,11 @@
     <script th:src="@{/js/pagination-unified.js}" defer></script>
 
     <link rel="stylesheet" th:href="@{/css/simple-light.css(v='20261211-shared-ui-2')}">
-    <script th:src="@{/js/simple-light.js(v='mobile-workspaces-1')}" defer></script>
+    <script th:src="@{/js/simple-light.js(v='figma-mobile-1')}" defer></script>
     <link rel="stylesheet" th:href="@{/css/operations-ui.css(v=1)}">
 
     <link rel="stylesheet" th:href="@{/css/profile-reference.css(v=20261212)}">
+    <link rel="stylesheet" th:href="@{/css/figma-mobile.css(v=1)}">
 </header>
 
 </body>

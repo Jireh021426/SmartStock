@@ -43,12 +43,12 @@ groups.forEach(group => {
 });
 
 const destinations = {
-    dashboard: ['grid', 'Home'], 'sales/new': ['cart', 'New Sale'],
+    dashboard: ['grid', 'Overview'], 'sales/new': ['cart', 'New Sale'],
     sales: ['receipt', 'Sales'], customers: ['users', 'Utang'],
     remittances: ['wallet', 'Remit'], audits: ['clipboard', 'Count'],
     'daily-closing': ['clock', 'Closing'], inventory: ['clock', 'History'],
     'inventory/new': ['truck', 'Stock In/Out'], transfers: ['swap', 'Transfers'],
-    products: ['box', 'Stock'], finance: ['peso', 'Finance'],
+    products: ['box', 'Inventory'], finance: ['peso', 'Reports'],
     locations: ['pin'], 'inventory-loss': ['clipboard'], 'historical-reconciliation': ['clock'],
     'independent-stalls': ['pin'], 'supplier-payables': ['wallet'], 'stock-lots': ['box'],
     suppliers: ['truck'], employees: ['users'], notifications: ['bell']
@@ -65,6 +65,7 @@ links.forEach(link => {
     const key = Object.keys(destinations).find(path => link.pathname.endsWith('/' + path));
     if (!key) return;
     authorized.set(key, link);
+    link.dataset.destination = key;
     const label = link.textContent.trim();
     link.setAttribute('aria-label', label);
     link.title = label;
@@ -86,6 +87,7 @@ shortcuts.forEach(key => {
     shortcut.removeAttribute('aria-label');
     bottomNav.insertBefore(shortcut, more);
 });
+more.hidden = shortcuts.length === 4;
 more.classList.toggle('active', Boolean(current && !shortcuts.some(key => authorized.get(key) === current)));
 bottomNav.hidden = false;
 shell.classList.add('ss-nav-ready');
@@ -97,6 +99,8 @@ if (current && current.pathname === notification.pathname) notification.setAttri
 function openDrawer(event) {
     drawerTrigger = event.currentTarget;
     drawer.append(sidebar);
+    const activeLink = sidebar.querySelector('[aria-current]');
+    if (activeLink) activeLink.closest('.ss-nav-group')?.setAttribute('open', '');
     drawer.showModal();
     toggle.setAttribute('aria-expanded', 'true');
     more.setAttribute('aria-expanded', 'true');

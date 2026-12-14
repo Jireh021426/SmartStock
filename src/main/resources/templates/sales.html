@@ -65,13 +65,13 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr th:each="s : ${sales}">
-                        <td class="text-muted" th:text="'#' + ${s.id}"></td>
-                        <td class="text-muted" th:text="${#temporals.format(s.soldAt, 'yyyy-MM-dd HH:mm')}"></td>
+                    <tr th:each="s : ${sales}" data-recent-sale>
+                        <td class="text-muted" data-sale-reference th:text="'#' + ${s.id}"></td>
+                        <td class="text-muted" data-sale-time th:text="${#temporals.format(s.soldAt, 'yyyy-MM-dd HH:mm')}"></td>
                         <td class="product-name" th:text="${s.productName}"></td>
                         <td style="text-align: right; font-variant-numeric: tabular-nums;" th:text="${s.weightKg} + ' kg'"></td>
                         <td style="text-align: right; font-variant-numeric: tabular-nums;" th:text="'₱' + ${s.pricePerKg}"></td>
-                        <td style="text-align: right; font-variant-numeric: tabular-nums; font-weight: 700;" th:text="'₱' + ${s.total}"></td>
+                        <td style="text-align: right; font-variant-numeric: tabular-nums; font-weight: 700;" data-sale-total th:text="'₱' + ${s.total}"></td>
                         
                         <!-- Payment Method Badge -->
                         <td>
@@ -81,9 +81,9 @@
                             </span>
                         </td>
                         
-                        <td th:text="${s.customer != null ? s.customer.name : 'Walk-in'}"></td>
+                        <td data-sale-customer th:text="${s.customer != null ? s.customer.name : 'Walk-in'}"></td>
                         <td style="text-align: right;">
-                            <a class="btn-action btn-ghost" th:href="@{/sales/{id}(id=${s.id})}">View</a>
+                            <a class="btn-action btn-ghost" data-sale-receipt th:href="@{/sales/{id}(id=${s.id})}">View</a>
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(sales)}">

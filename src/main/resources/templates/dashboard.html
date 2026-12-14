@@ -19,16 +19,21 @@
 <main class="dashboard-page">
 
     <div class="heading">
-        <div>
-            <h1 class="page-title">Dashboard</h1>
+        <div class="dashboard-intro">
+            <p class="dashboard-greeting" th:text="|Welcome, ${currentUsername}|"></p>
+            <span class="dashboard-motif" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <h1 class="page-title">
+                <span class="dashboard-desktop-title">Dashboard</span>
+                <span class="dashboard-mobile-title">Your business,<br>at a glance.</span>
+            </h1>
             <p class="dashboard-period" th:text="|${#temporals.format(periodStart, 'd MMM yyyy')} – ${#temporals.format(periodLastDay, 'd MMM yyyy')}|"></p>
         </div>
 
         <div class="heading-actions no-print">
             <form id="dashboard-dates" th:action="@{/dashboard}" method="get"
                   th:attr="data-from=${periodStart},data-to=${periodLastDay}">
-                <label class="quick-range">Quick range
-                    <select id="quickRange" name="preset">
+                <label class="quick-range"><span class="dashboard-range-label">Quick range</span>
+                    <select id="quickRange" name="preset" aria-label="Quick range">
                         <option value="today" th:selected="${preset == 'today'}">Today</option>
                         <option value="yesterday" th:selected="${preset == 'yesterday'}">Yesterday</option>
                         <option value="last7" th:selected="${preset == 'last7'}">Last 7 days</option>
@@ -49,23 +54,71 @@
                     </label>
                 </div>
                 <button class="button" type="submit">View</button>
-                <a class="button ghost" th:href="@{/dashboard/export(from=${periodStart},to=${periodLastDay})}"><svg class="dashboard-action-icon" aria-hidden="true"><use href="#i-download"/></svg>Export</a>
+                <a class="button ghost dashboard-export" aria-label="Export selected date range"
+                   th:href="@{/dashboard/export(from=${periodStart},to=${periodLastDay})}"><svg class="dashboard-action-icon" aria-hidden="true"><use href="#i-download"/></svg><span>Export</span></a>
             </form>
             <p id="dashboard-range-error" class="dashboard-range-error" role="alert"
                th:hidden="${#strings.isEmpty(revenueRangeError)}" th:text="${revenueRangeError}"></p>
         </div>
     </div>
 
-    <p class="error" th:if="${error}" th:text="${error}"></p>
+    <nav class="dashboard-quick-actions dashboard-mobile-actions" aria-label="Quick actions">
+        <a class="button" th:if="${nav.admin or nav.cashier}" th:href="@{/sales/new}">+ New sale</a>
+        <a class="button ghost" th:if="${nav.admin}" th:href="@{/products/new}">Add product</a>
+        <a class="button ghost" th:if="${nav.canViewAudits}" th:href="@{/audits}">Stock count</a>
+        <a class="button ghost" th:if="${nav.manager and nav.canViewRemittances}" th:href="@{/remittances}">Remittances</a>
+    </nav>
 
+    <p class="error" th:if="${error}" th:text="${error}"></p>
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
 
-    <nav class="dashboard-quick-actions" aria-label="Quick actions">
+    <nav class="dashboard-quick-actions dashboard-desktop-actions" aria-label="Quick actions">
         <a class="button" th:if="${nav.admin}" th:href="@{/sales/new}">New Sale</a>
         <a class="button ghost" th:if="${nav.admin}" th:href="@{/inventory/new}">Stock In/Out</a>
         <a class="button ghost" th:href="@{/audits}">Review Counts</a>
         <a class="button ghost" th:href="@{/remittances}">Remittances</a>
     </nav>
+
+    <section class="dashboard-mobile-kpis" aria-label="Business snapshot">
+        <article class="dashboard-mobile-kpi" th:each="kpi : ${dashboardKpis}"
+                 th:if="${kpi.label == 'Total sales' or kpi.label == 'Gross profit'}">
+            <p th:text="${kpi.label}"></p>
+            <strong th:text="|&#8369;${#numbers.formatDecimal(kpi.amount, 1, 'COMMA', 2, 'POINT')}|"></strong>
+            <p class="dashboard-mobile-change" th:if="${kpi.change != null}"
+               th:text="|${kpi.change > 0 ? '+' : ''}${#numbers.formatDecimal(kpi.change, 1, 'COMMA', 1, 'POINT')}%|"
+               aria-label="Change from previous period"></p>
+        </article>
+        <article class="dashboard-mobile-kpi">
+            <p>Current stock</p>
+            <strong th:text="|${#numbers.formatDecimal(currentStockKg, 1, 'COMMA', 3, 'POINT')} kg|"></strong>
+        </article>
+        <article class="dashboard-mobile-kpi">
+            <p>Low stock</p>
+            <strong data-dashboard-low-stock th:text="${lowStockCount}"></strong>
+            <p class="dashboard-mobile-change" th:text="${lowStockCount > 0 ? 'Needs action' : 'No low-stock products'}"></p>
+        </article>
+    </section>
+
+    <section class="dashboard-mobile-card dashboard-recent" aria-labelledby="dashboard-recent-heading"
+             th:if="${nav.admin or nav.manager}">
+        <div class="dashboard-mobile-card-head">
+            <div><h2 id="dashboard-recent-heading">Recent sales</h2><p>Latest store activity</p></div>
+            <a class="dashboard-recent-link" th:href="@{/sales}">View all <span aria-hidden="true">&rarr;</span></a>
+        </div>
+        <ul class="dashboard-sale-list" hidden></ul>
+        <p class="dashboard-recent-status" role="status"></p>
+    </section>
+
+    <details class="dashboard-mobile-card dashboard-stock-alerts">
+        <summary class="dashboard-mobile-card-head">
+            <img th:src="@{/images/mobile/stock.svg}" alt="">
+            <div>
+                <h2>Stock alerts</h2>
+                <p th:text="${lowStockCount == 1 ? '1 product needs attention' : lowStockCount + ' products need attention'}"></p>
+            </div>
+        </summary>
+        <a th:href="@{/products}">Check product stock <span aria-hidden="true">&rarr;</span></a>
+    </details>
 
     <section class="dashboard-alerts" aria-label="Inventory and utang alerts"
              th:if="${lowStockCount > 0 or outstandingUtangCount > 0 or (forecast != null and forecast.productsWithShortfall > 0)}">
@@ -495,6 +548,7 @@
 
 </main>
 
+<script th:src="@{/js/figma-mobile-dashboard.js(v=1)}" defer></script>
 <script th:src="@{/js/dashboard-charts-reference.js(v=1)}" defer></script>
 <script th:src="@{/js/trend-chart.js(v=2)}" defer></script>
 <script th:src="@{/js/revenue-chart.js(v='20261212-line')}" defer></script>
