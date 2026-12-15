@@ -205,6 +205,8 @@
 
 .login-error { background: #fff0f0; color: #8e2222; }
 
+.login-intro, .login-logout-icon, .login-submit-arrow, .login-footer-cube { display: none; }
+
 .login-sr-only {
     position: absolute;
     width: 1px;
@@ -220,27 +222,89 @@
 
 @media (width < 64rem) {
     .login-layout {
+        --login-teal: #0b7285;
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: repeat(3, auto);
-        align-content: center;
-        gap: 1rem;
-        padding: max(1.25rem, env(safe-area-inset-top))
-                 max(1rem, env(safe-area-inset-right))
-                 max(1.25rem, env(safe-area-inset-bottom))
-                 max(1rem, env(safe-area-inset-left));
+        grid-template-rows: minmax(1rem, 1fr) auto auto minmax(1rem, 1fr) auto;
+        padding: env(safe-area-inset-top)
+                 max(1.25rem, env(safe-area-inset-right))
+                 max(1rem, env(safe-area-inset-bottom))
+                 max(1.25rem, env(safe-area-inset-left));
     }
 
-    .login-hero { justify-items: center; padding: 0; }
-    .login-wordmark { font-size: 1.75rem; line-height: 1.2; text-transform: none; }
-    .login-wordmark span { display: inline-block; padding: 0; }
+    .login-hero { grid-row: 2; justify-items: center; padding: 0 0 1.5rem; }
+    .login-wordmark {
+        font-size: clamp(3rem, 16vw, 4.75rem);
+        line-height: .84;
+        letter-spacing: -.03em;
+        text-align: center;
+    }
+    .login-wordmark span { padding: .05em .04em; }
+    .login-wordmark-smart { --login-gradient: linear-gradient(90deg, #00bcd4, #2563eb); }
+    .login-wordmark-stock { --login-gradient: linear-gradient(90deg, #6200ea, #2563eb); }
     .login-cubes { display: none; }
-    .login-panel { grid-area: auto; padding: 0; }
-    .login-content { padding: 1.25rem; }
-    .login-content h1 { margin-bottom: 1.25rem; }
-    .login-form { gap: .875rem; }
-    .login-submit { margin-top: .25rem; }
-    .login-divider { margin: 1rem 0 .875rem; }
-    .login-copyright { padding: 0; text-align: center; }
+    .login-panel { grid-area: 3 / 1; padding: 0; }
+    .login-content {
+        max-width: 380px;
+        padding: clamp(1.5rem, 4vw, 1.75rem);
+        border: 1px solid #f3f4f6;
+    }
+    .login-content h1 {
+        --login-gradient: linear-gradient(90deg, #00838f, #4f46e5);
+        margin: 0 auto;
+        font-size: 1.75rem;
+        line-height: 1.3;
+    }
+    .login-intro {
+        display: block;
+        margin: .25rem 0 1.25rem;
+        color: var(--login-muted);
+        font-size: .8125rem;
+        text-align: center;
+    }
+    .login-logout {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .625rem;
+        border: 1px solid rgb(11 114 133 / 15%);
+        background: #f0f7f9;
+        text-align: center;
+    }
+    .login-logout-icon, .login-submit-arrow { display: block; flex: none; }
+    .login-logout-icon { color: var(--login-teal); }
+    .login-form { gap: 1rem; }
+    .login-form input {
+        height: 50px;
+        border-color: #d3dde6;
+        font-size: 16px;
+        text-align: start;
+    }
+    .login-form input:focus { background: #fff; }
+    .login-password button { inset: 3px 3px 3px auto; color: var(--login-teal); }
+    .login-password input::-ms-reveal { display: none; }
+    .login-submit, .login-google { min-height: 50px; }
+    .login-submit {
+        gap: .5rem;
+        margin-top: .5rem;
+        background: var(--login-teal);
+        font-size: 1rem;
+    }
+    .login-submit:hover { background: #095c6b; }
+    .login-divider { margin: 1.125rem 0; }
+    .login-google { font-size: .9375rem; }
+    .login-google img { width: 20px; height: 20px; }
+    .login-copyright {
+        grid-row: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        padding: 0;
+        font-size: .6875rem;
+        text-align: end;
+    }
+    .login-footer-cube { display: block; flex: none; opacity: .2; }
+    .login-copyright-detail { display: none; }
 }
 
 @media (forced-colors: active) {
