@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>SmartStock | Sign in</title>
-    <link rel="stylesheet" th:href="@{/css/login-redesign.css(v=20261215)}">
+    <link rel="stylesheet" th:href="@{/css/login-redesign.css(v=20261218-hero)}">
     <script th:src="@{/js/login.js}" defer></script>
 </head>
 <body class="login-body">
@@ -19,12 +19,33 @@
             <path d="M20 40 L50 20 L80 40 L50 60 Z M20 40 V70 L50 90 V60 M80 40 V70 L50 90"/>
             <path d="M130 30 L160 10 L190 30 L160 50 Z M130 30 V60 L160 80 V50 M190 30 V60 L160 80"/>
         </svg>
+        <div class="login-mobile-brand">
+            <span class="login-brand-icon">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5m-9 5v10"/>
+                </svg>
+            </span>
+            SmartStock
+        </div>
+        <p class="login-mobile-headline">Inventory and sales in one place</p>
+        <svg class="login-mobile-cube" aria-hidden="true" viewBox="73 19 147 191" fill="none">
+            <circle cx="140" cy="115" r="95" stroke="white" stroke-opacity=".12" stroke-dasharray="4 4"/>
+            <circle cx="140" cy="115" r="72" stroke="white" stroke-opacity=".18"/>
+            <path d="M82 65v14m-7-7h14m117 20v10m-5-5h10" stroke="white" stroke-opacity=".45"
+                  stroke-width="1.8" stroke-linecap="round"/>
+            <path d="m135 75 60 23-40 24-60-23Z" fill="#4F8FF7"/>
+            <path d="m152 85 20 8-27 17-20-8Z" fill="#93C5FD" opacity=".85"/>
+            <path d="m95 99 60 23v53l-60-25Z" fill="#1E60D5"/>
+            <path d="m155 122 40-24v52l-40 25Z" fill="#3B7BE8"/>
+            <path d="m104 122 18 8m-18 0 14 6" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
     </div>
 
     <section class="login-panel" aria-labelledby="sign-in-heading">
         <div class="login-content">
-            <h1 id="sign-in-heading">WELCOME!</h1>
-            <p class="login-intro">Sign in to continue to your dashboard.</p>
+            <h1 id="sign-in-heading"><span class="login-desktop-text">WELCOME!</span><span class="login-mobile-text">Sign in</span></h1>
+            <p class="login-intro">Open your SmartStock dashboard.</p>
 
             <p class="login-message login-error" role="alert" th:if="${param.error}">Invalid username or password.</p>
             <p class="login-message login-error" role="alert" th:if="${googleDenied}">
@@ -48,21 +69,39 @@
             <form th:action="@{/login}" method="post" class="login-form">
                 <div>
                     <label for="login-username">Username</label>
-                    <input id="login-username" name="username" type="text" autocomplete="username"
-                           autocapitalize="none" autocorrect="off" spellcheck="false" required>
+                    <div class="login-field">
+                        <svg class="login-field-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                            <circle cx="12" cy="8" r="3.5"/>
+                            <path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/>
+                        </svg>
+                        <input id="login-username" name="username" type="text" autocomplete="username"
+                               placeholder="Enter username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+                    </div>
                 </div>
                 <div>
                     <label for="login-password">Password</label>
-                    <div class="login-password">
+                    <div class="login-field login-password">
+                        <svg class="login-field-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                            <rect x="4" y="11" width="16" height="10" rx="2"/>
+                            <path d="M8 11V7a4 4 0 0 1 8 0v4m-4 4v2"/>
+                        </svg>
                         <input id="login-password" name="password" type="password" autocomplete="current-password"
-                               required>
+                               placeholder="Enter password" required>
                         <button id="login-password-toggle" type="button" aria-controls="login-password" hidden>
-                            <span>Show</span><span class="login-sr-only"> password</span>
+                            <span class="login-toggle-text">Show</span><span class="login-sr-only"> password</span>
+                            <svg class="login-toggle-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                <path d="M2.5 12a10 10 0 0 1 19 0 10 10 0 0 1-19 0Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                                <path class="login-toggle-slash" d="M4 4l16 16"/>
+                            </svg>
                         </button>
                     </div>
                 </div>
                 <button class="login-submit" type="submit">
-                    Sign In
+                    <span class="login-desktop-text">Sign In</span><span class="login-mobile-text">Sign in</span>
                     <svg class="login-submit-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
                          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 5l7 7-7 7m7-7H3"/>
@@ -70,7 +109,7 @@
                 </button>
             </form>
 
-            <div class="login-divider">or</div>
+            <div class="login-divider"><span class="login-desktop-text">or</span></div>
             <a th:if="${googleEnabled}" th:href="@{/oauth2/authorization/google}" class="login-google">
                 <img th:src="@{/images/google-g.png}" width="18" height="18" alt="">
                 Sign in with Google
