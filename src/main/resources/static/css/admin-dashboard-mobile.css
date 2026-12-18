@@ -1,5 +1,5 @@
-/* Loaded only on the admin dashboard, at the shared navigation breakpoint. */
-#admin-dashboard {
+/* Shared mobile shell for the admin dashboard and stock catalog. */
+:is(#admin-dashboard, #stock-catalog) {
     --blue: #1746a2;
     --ink: #0f1b33;
     --muted: #5b6577;
@@ -70,7 +70,7 @@
     .admin-hero p { margin: 3px 0 0; color: #d6e5ff; font-size: 13px; max-width: 65%; }
     .admin-cube { position: absolute; width: min(31vw, 114px); right: max(0px, (100% - 700px) / 2); top: -22px; }
 
-    main.dashboard-page {
+    main:is(.dashboard-page, .products-page) {
         position: relative;
         width: calc(100% - 2 * var(--gutter)) !important;
         max-width: 700px !important;
@@ -84,6 +84,9 @@
         box-shadow: 0 10px 35px rgb(15 27 51 / 8%);
     }
     main > * { min-width: 0; margin-block: 0 !important; }
+}
+
+#admin-dashboard {
     .heading-actions { padding: 0; border: 0; }
     #dashboard-dates {
         grid-template-columns: minmax(0, 1fr) 54px 82px !important;
@@ -179,6 +182,9 @@
     .dashboard-alerts a { display: inline-flex; align-items: center; }
     .dashboard-large-disclosure summary { flex-wrap: wrap; gap: 6px; }
     .dashboard-large-disclosure h3 { font-size: 14px !important; }
+}
+
+:is(#admin-dashboard, #stock-catalog) {
     .ss-bottom-nav:not([hidden]) {
         grid-template-columns: repeat(5, minmax(0, 1fr));
         padding: 6px max(6px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
@@ -189,7 +195,7 @@
 }
 
 @media (max-width: 365px) {
-    #admin-dashboard .topbar-profile-label { display: none !important; }
+    :is(#admin-dashboard, #stock-catalog) .topbar-profile-label { display: none !important; }
     #admin-dashboard #dashboard-dates { grid-template-columns: minmax(0, 1fr) 50px 44px !important; }
     #admin-dashboard .dashboard-export span { display: none; }
 }

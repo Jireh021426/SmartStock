@@ -8,11 +8,40 @@
     <link rel="stylesheet" th:href="@{/css/products.css}">
     <link rel="stylesheet" th:href="@{/css/inventory-unified.css(v=1)}">
 </head>
-<body>
+<body id="stock-catalog">
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <link rel="stylesheet" th:href="@{/css/products-reference.css(v=2)}">
+<link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=stock1)}">
+<link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/stock-catalog.css(v=1)}">
+<script defer th:src="@{/js/stock-catalog.js(v=1)}"></script>
+<div hidden class="admin-hero">
+    <h1>Stock &amp; Inventory</h1>
+    <p>Stock measured exclusively in kilograms (kg)</p>
+    <svg class="admin-cube" aria-hidden="true" viewBox="73 19 147 191" fill="none">
+            <circle cx="140" cy="115" r="95" stroke="white" stroke-opacity=".12" stroke-dasharray="4 4"/>
+            <circle cx="140" cy="115" r="72" stroke="white" stroke-opacity=".18"/>
+            <path d="M82 65v14m-7-7h14m117 20v10m-5-5h10" stroke="white" stroke-opacity=".45"
+                  stroke-width="1.8" stroke-linecap="round"/>
+            <path d="m135 75 60 23-40 24-60-23Z" fill="#4F8FF7"/>
+            <path d="m152 85 20 8-27 17-20-8Z" fill="#93C5FD" opacity=".85"/>
+            <path d="m95 99 60 23v53l-60-25Z" fill="#1E60D5"/>
+            <path d="m155 122 40-24v52l-40 25Z" fill="#3B7BE8"/>
+            <path d="m104 122 18 8m-18 0 14 6" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+</div>
 <main class="products-page products-reference">
+    <section class="stock-mobile stock-search" hidden aria-label="Search and filter products">
+        <label><svg aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="search" aria-label="Search product or SKU" placeholder="Search product or SKU..." id="stock-search">
+        </label>
+        <div class="stock-filters">
+            <button type="button" data-filter="all" aria-pressed="true">All Products</button>
+            <button type="button" data-filter="Whole Chicken" aria-pressed="false">Whole Chicken</button>
+            <button type="button" data-filter="Chicken Part" aria-pressed="false">Chicken Parts</button>
+            <button type="button" data-filter="low" aria-pressed="false">Low Stock</button>
+        </div>
+    </section>
     <div class="topbar">
         <div>
             <h2 class="page-title">Products</h2>
@@ -25,13 +54,67 @@
         <div>
             <dt>Available weight</dt>
             <dd><span th:text="${#numbers.formatDecimal(totalKg, 1, 'COMMA', 3, 'POINT')}">0</span> <span class="weight-unit">kg</span></dd>
+            <dd hidden class="stock-mobile stock-caption" th:text="|${#lists.size(products)} ${#lists.size(products) == 1 ? 'product' : 'products'} tracked|"></dd>
         </div>
         <div th:if="${isAdmin or isManager or nav.auditor}">
             <dt>Estimated stock value</dt>
             <dd th:text="|&#8369;${#numbers.formatDecimal(totalValue, 1, 'COMMA', 2, 'POINT')}|">₱0</dd>
+            <dd hidden class="stock-mobile stock-caption">At selling price</dd>
         </div>
     </dl>
 
+    <section hidden class="stock-mobile" th:if="${nav.admin or nav.canViewTransfers or nav.canViewAudits}">
+        <h2>Quick Stock Actions</h2>
+        <div class="stock-actions">
+            <a th:if="${nav.admin}" th:href="@{/inventory/new(type='STOCK_IN')}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Stock In</a>
+            <a th:if="${nav.admin}" th:href="@{/inventory/new(type='STOCK_OUT')}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></svg>Stock Out</a>
+            <a th:if="${nav.canViewTransfers}" th:href="@{/transfers}"><svg aria-hidden="true"><use href="#i-swap"/></svg>Transfer</a>
+            <a th:if="${nav.canViewAudits}" th:href="@{/audits}"><svg aria-hidden="true"><use href="#i-clipboard"/></svg>Audit</a>
+        </div>
+    </section>
+    <section hidden class="stock-mobile" th:if="${nav.canViewLocations}">
+        <div class="stock-heading"><h2>Stock by Location</h2><a id="stock-locations" th:href="@{/locations}">View all</a></div>
+        <div id="location-cards" aria-live="polite"></div>
+    </section>
+    <section hidden class="stock-mobile">
+        <div class="stock-heading"><h2>Products List</h2><a th:if="${isAdmin}" th:href="@{/products/new}">+ Add product</a></div>
+        <p id="stock-count" role="status" th:text="|${#lists.size(products)} products|"></p>
+        <article class="stock-item" th:each="p : ${products}"
+                 th:attr="data-category=${p.category},data-low=${p.lowStock},data-product=${p.name},data-sku=${p.sku}">
+            <div class="stock-line">
+                <strong th:text="${p.name}"></strong>
+                <span class="stock-status" th:text="${p.stockKg.signum() == 0 ? 'Out of stock' : (p.lowStock ? 'Low stock' : 'In stock')}"></span>
+            </div>
+            <div class="stock-line">
+                <small th:text="|SKU: ${p.sku}|"></small>
+                <b th:text="|${#numbers.formatDecimal(p.stockKg,1,'COMMA',3,'POINT')} kg|"></b>
+            </div>
+            <small class="product-locations" th:if="${nav.canViewLocations}"></small>
+            <div class="stock-line" th:if="${isAdmin or isManager or nav.auditor}">
+                <small th:text="|Cost: &#8369;${#numbers.formatDecimal(p.costPerKg,1,'COMMA',2,'POINT')}/kg|"></small>
+                <strong th:text="|&#8369;${#numbers.formatDecimal(p.stockKg.multiply(p.costPerKg),1,'COMMA',2,'POINT')}|"></strong>
+            </div>
+            <details>
+                <summary>Product details</summary>
+                <p th:text="${p.category}"></p>
+                <p th:if="${isAdmin or isManager or isCashier or nav.auditor}" th:text="|Price: &#8369;${p.price}/kg|"></p>
+                <p th:if="${isAdmin or isManager or nav.auditor}" th:text="|Low stock at or below ${p.lowStockKg} kg|"></p>
+                <div th:if="${isAdmin}" class="stock-tools">
+                    <a th:href="@{/products/{id}/edit(id=${p.id})}">Edit</a>
+                    <a th:href="@{/inventory/new(productId=${p.id})}">Move stock</a>
+                    <form th:action="@{/products/{id}/delete(id=${p.id})}" method="post" onsubmit="return confirm('Delete product? Products with history cannot be deleted.')">
+                        <button type="submit">Delete</button>
+                    </form>
+                </div>
+            </details>
+        </article>
+    </section>
+    <details hidden class="stock-mobile stock-history" th:if="${nav.admin or nav.manager or nav.auditor or nav.sender or nav.receiver}">
+        <summary>Recent Stock History</summary>
+        <div id="stock-transactions" aria-live="polite"></div>
+        <a th:href="@{/inventory(view='grouped')}">View all transactions</a>
+        <a th:if="${nav.canViewTransfers}" th:href="@{/transfers}">Transfer history</a>
+    </details>
     <p class="error-msg" th:if="${error}" th:text="${error}"></p>
     <section class="products-list-card" aria-labelledby="products-list-title">
     <h2 id="products-list-title">Inventory List</h2>
