@@ -1,4 +1,5 @@
 #stock-catalog {
+    .ss-plain-stats .catalog-icon[hidden] { display: none !important; }
     .admin-hero h1 { max-width: 69%; font-size: clamp(19px, 5.6vw, 24px); }
     .products-page { color: var(--ink); font-size: 13px; overflow-wrap: anywhere; }
     .products-page > :is(.topbar, .products-list-card) { display: none !important; }

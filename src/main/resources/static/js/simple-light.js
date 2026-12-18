@@ -194,7 +194,7 @@ document.querySelectorAll('main table').forEach(table => {
 
 // Use the inbox's server-calculated count, including its role and resolution filters.
 async function showUnread() {
-    if (!mobile.matches && !document.body.classList.contains('dashboard-screen')) return;
+    if (!mobile.matches && !document.body.matches('.dashboard-screen, #stock-catalog')) return;
     mobile.removeEventListener('change', showUnread);
     let count = document.querySelector('.nt-count');
     if (!count) {

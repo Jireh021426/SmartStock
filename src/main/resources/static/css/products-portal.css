@@ -1,0 +1,157 @@
+/* Desktop catalog. The mobile stock cards have their own stylesheet. */
+:root body#stock-catalog {
+    .ss-sidebar nav { padding-block: 16px; flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+    .ss-sidebar nav :is(a, summary) { min-height: 40px; }
+    .ss-sidebar .ss-nav-group a { min-height: 38px; margin-left: 8px; font-size: 13px; }
+    .ss-sidebar .ss-nav-group:has(a.active) summary { background: #eff6ff; }
+    .ss-sidebar .ss-nav-icon { width: 16px; height: 16px; }
+    .ss-sidebar .portal-status { flex: none; }
+    main.products-page {
+        max-width: 1500px !important;
+        margin-inline: auto !important;
+        padding: 28px 32px !important;
+        color: var(--portal-ink);
+        font-family: inherit;
+    }
+    .topbar { align-items: end; margin: 0; }
+    .page-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font: 700 36px/1 var(--portal-display) !important;
+        letter-spacing: -.025em;
+    }
+    .page-title::before, #products-list-title::before {
+        content: "";
+        display: inline-block;
+        width: 40px;
+        height: 6px;
+        border-radius: 12px;
+        background: var(--portal-gradient);
+    }
+    .page-sub { margin-top: 8px; font-size: 14px; color: var(--portal-muted); }
+    #add-product, .catalog-form-actions .button {
+        min-height: 44px;
+        padding: 0 20px;
+        border: 0;
+        background: var(--portal-blue);
+        border-radius: 12px;
+        color: white;
+        font: 700 14px "SmartStock Inter", sans-serif;
+    }
+    #add-product:hover, .catalog-form-actions .button:hover { background: #12398a; }
+    .products-reference .ss-plain-stats {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        width: 100%;
+        max-width: 896px;
+        gap: 20px;
+    }
+    .ss-plain-stats > div, .products-list-card {
+        background: white;
+        border: 1px solid var(--portal-line) !important;
+        border-radius: 20px !important;
+        box-shadow: 0 8px 25px rgb(15 27 51 / 4%) !important;
+    }
+    .ss-plain-stats > div {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) 44px;
+        align-content: center;
+        gap: 4px 12px;
+        padding: 24px !important;
+    }
+    .ss-plain-stats dt { font: 500 13px/1.5 "SmartStock Inter", sans-serif; color: var(--portal-muted); }
+    .ss-plain-stats dd { margin: 0; }
+    .ss-plain-stats dd:not([hidden]) {
+        font: 700 clamp(26px,2.35vw,32px)/1.3 var(--portal-display) !important;
+        letter-spacing: -.025em;
+        overflow-wrap: anywhere;
+    }
+    .ss-plain-stats .stock-caption {
+        display: block !important;
+        font: 400 12px/1.5 "SmartStock Inter", sans-serif !important;
+        color: var(--portal-muted);
+    }
+    .ss-plain-stats > div:nth-child(2) .stock-caption { color: var(--portal-teal); font-weight: 600 !important; }
+    .ss-plain-stats .catalog-icon {
+        display: grid !important;
+        grid-area: 1 / 2 / 4 / 3;
+        align-self: center;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 16px;
+        background: #eef6f8;
+        color: var(--portal-teal);
+        font-size: 18px;
+    }
+    .catalog-icon svg { width: 20px; height: 20px; }
+    .ss-plain-stats > div:nth-child(2) .catalog-icon { background: #eff6ff; color: var(--portal-blue); }
+    #products-list-title { display: flex; align-items: center; gap: 10px; font: 700 18px/1.4 "SmartStock Inter",sans-serif; }
+    #products-list-title::before { width: 6px; height: 20px; }
+    .products-list-card .ss-table-tools { padding-block: 18px; }
+    .products-list-card .ss-table-tools input {
+        background-color: var(--portal-soft) !important;
+        font-size: 14px;
+        border-radius: 12px;
+    }
+    .products-list-card .ss-table-tools input:focus { background-color: white !important; }
+    .products-list-card .table-wrap { overflow-x: auto; }
+    .products-list-card table th {
+        padding: 14px 12px !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        background: #f7f9fc !important;
+    }
+    .products-list-card table td:not(.empty-state) { padding: 16px 12px !important; }
+    .products-list-card table :is(td,th):first-child { padding-left: 24px !important; }
+    .products-list-card table :is(td,th):last-child { padding-right: 24px !important; }
+    .products-list-card table .catalog-number { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .products-list-card table td.product-sku-cell { min-width: 175px; }
+    .products-list-card table th:first-child { width: 22% !important; }
+    .products-list-card table td.product-name { font-weight: 700 !important; }
+    .products-list-card table td.actions { display: table-cell !important; white-space: nowrap; text-align: right; }
+    .products-list-card .actions > a, .products-list-card .product-actions { vertical-align: middle; }
+    .products-list-card .product-actions[open] { display: block; }
+    .products-list-card .product-actions-menu { white-space: normal; }
+    .products-list-card table td:nth-child(3) { min-width: 94px; color: var(--portal-muted); }
+    .products-list-card .status-badge { font-weight: 700 !important; padding: 3px 10px !important; }
+    .stock-threshold { display: block; font-size: 11px; margin-top: 3px; color: var(--portal-muted); white-space: nowrap; }
+    .products-list-card .ss-pager { padding: 16px 24px !important; }
+    .products-list-card .ss-pager :is(button,select) { min-height: 36px; border-radius: 8px; }
+    .products-list-card .ss-pager select { background-color: var(--portal-soft); }
+}
+
+#product-dialog {
+    width: min(540px, 94vw);
+    max-height: 90dvh;
+    padding: 0;
+    margin: auto;
+    border-radius: 24px;
+    border: 1px solid var(--portal-line);
+    color: var(--portal-ink);
+    background: white;
+    box-shadow: 0 20px 60px #0f1b3333;
+    &::backdrop { background: #0f1b3366; backdrop-filter: blur(3px); }
+    .product-dialog-head, .catalog-form-actions { display: flex; align-items: center; gap: 10px; }
+    .product-dialog-head { justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid var(--portal-line); }
+    h2 { margin: 0; font: 700 22px var(--portal-display); }
+    p { font-size: 13px; color: var(--portal-muted); margin: 4px 0 0; }
+    .product-dialog-body { padding: 24px; }
+    .product-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input, select, button[type="button"] {
+        background: var(--portal-soft);
+        border: 1px solid #cfd8e3;
+        border-radius: 12px;
+        min-height: 44px;
+        font: 500 14px "SmartStock Inter", sans-serif;
+        color: inherit;
+        padding-inline: 12px;
+    }
+    input, select { width: 100%; box-sizing: border-box; }
+    #sku { font-family: ui-monospace, Consolas, monospace; }
+    button { cursor: pointer; }
+    button[data-dismiss] { width: 44px; font-size: 22px; }
+    .product-stock-note { margin: 18px 0; }
+    .catalog-form-actions { padding-top: 16px; border-top: 1px solid var(--portal-line); justify-content: end; }
+}

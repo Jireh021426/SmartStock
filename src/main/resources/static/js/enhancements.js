@@ -177,7 +177,9 @@
         // Existing SmartStock pagers must stay authoritative; never paginate an already paginated subset.
         var hasServerPaging = panel.querySelector('.pagination-controls, .inventory-pagination, .employees-pagination, .balance-pagination, .supplier-pagination, .ss-pager');
         if (table.hasAttribute('data-no-paginate') || hasServerPaging) return;
-        if (rows.length < MIN_ROWS) return;
+        var catalog = table.hasAttribute('data-product-catalog');
+        if (!catalog && rows.length < MIN_ROWS) return;
+        var sizes = catalog ? [5, 10, 20, 25, 50] : SIZES;
         // Row/column spanning makes DOM-based row paging unsafe for complex tables.
         if (rows.some(function (row) { return Array.prototype.some.call(row.cells, function (cell) { return cell.rowSpan > 1 || cell.colSpan > 1; }); })) return;
         table.dataset.ssEnhanced = 'true';
@@ -188,7 +190,7 @@
         rows.forEach(function (r) { r._t = r.textContent.toLowerCase(); });
 
         var saved = parseInt(store('ss.pageSize.v2'), 10);
-        var state = { size: SIZES.indexOf(saved) > -1 ? saved : 10, page: 0, q: '' };
+        var state = { size: sizes.indexOf(saved) > -1 ? saved : 10, page: 0, q: '' };
 
         /* filter box */
         var tools = document.createElement('div');
@@ -220,7 +222,7 @@
         sizeLabel.className = 'ss-pager-size';
         sizeLabel.appendChild(document.createTextNode('Rows per page'));
         var sizeSel = document.createElement('select');
-        SIZES.forEach(function (s) {
+        sizes.forEach(function (s) {
             var o = document.createElement('option');
             o.value = s; o.textContent = s;
             if (s === state.size) o.selected = true;
