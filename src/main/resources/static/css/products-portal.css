@@ -1,11 +1,5 @@
 /* Desktop catalog. The mobile stock cards have their own stylesheet. */
 :root body#stock-catalog {
-    .ss-sidebar nav { padding-block: 16px; flex: 1 1 auto; overflow-y: auto; min-height: 0; }
-    .ss-sidebar nav :is(a, summary) { min-height: 40px; }
-    .ss-sidebar .ss-nav-group a { min-height: 38px; margin-left: 8px; font-size: 13px; }
-    .ss-sidebar .ss-nav-group:has(a.active) summary { background: #eff6ff; }
-    .ss-sidebar .ss-nav-icon { width: 16px; height: 16px; }
-    .ss-sidebar .portal-status { flex: none; }
     main.products-page {
         max-width: 1500px !important;
         margin-inline: auto !important;

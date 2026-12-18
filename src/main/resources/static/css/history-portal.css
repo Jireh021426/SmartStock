@@ -1,8 +1,5 @@
 /* Desktop ledger. Keep the original mobile and print layouts. */
 :root body#history-portal {
-    .ss-sidebar nav { flex: 1 1 auto; min-height: 0; padding-block: 16px; }
-    .ss-sidebar .ss-nav-group a { margin-left: 8px; font-size: 13px; min-height: 38px; }
-    .ss-sidebar .portal-status { flex: none; }
     main.inventory-history {
         max-width: 1500px !important;
         margin-inline: auto !important;

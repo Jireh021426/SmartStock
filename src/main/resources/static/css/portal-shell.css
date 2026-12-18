@@ -1,4 +1,4 @@
-/* Desktop navigation for the dashboard, products, stock history and deliveries. */
+/* Shared desktop navigation. Page content keeps its own styling. */
 @font-face {
     font-family: "Portal Display";
     src: url("./login-fonts/space-grotesk-bold.woff2") format("woff2");
@@ -7,6 +7,12 @@
 }
 
 :root body:is(.dashboard-screen, [id="stock-catalog"], [id="history-portal"], [id="delivery-portal"]) {
+    background: #f4f7fa !important;
+    font-family: "SmartStock Inter", system-ui, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+}
+
+:root body:has(> .ss-shell) {
     --portal-blue: #1746a2;
     --portal-teal: #0b7285;
     --portal-ink: #0f1b33;
@@ -15,10 +21,6 @@
     --portal-soft: #f4f6fa;
     --portal-gradient: linear-gradient(90deg,#00bcd4,#1746a2,#6200ea);
     --portal-display: "Portal Display", "SmartStock Inter", sans-serif;
-    background: #f4f7fa !important;
-    font-family: "SmartStock Inter", system-ui, sans-serif !important;
-    -webkit-font-smoothing: antialiased;
-
     .ss-shell .ss-sidebar {
         display: flex;
         flex-direction: column;
@@ -58,11 +60,32 @@
     }
     .ss-shell[data-workspace="management"] .ss-wordmark::after { content: "Manager Portal"; }
     .ss-shell[data-admin="true"] .ss-wordmark::after { content: "Admin Portal"; }
-    .ss-shell .ss-sidebar nav { gap: 4px; padding-block: 20px; flex: none; }
+    .ss-shell #ss-sidebar nav {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        grid-template-columns: minmax(0,1fr);
+        align-content: start;
+        gap: 4px;
+        padding-block: 16px;
+        scrollbar-width: thin;
+    }
+    .ss-shell #ss-sidebar nav :is(a, summary) { min-height: 40px; }
+    .ss-shell #ss-sidebar .ss-nav-group a { min-height: 38px; font-size: 13px; }
+    &:not(.ss-sidebar-collapsed) .ss-shell #ss-sidebar .ss-nav-group a { margin-inline-start: 8px; }
+    &.ss-sidebar-collapsed .ss-shell #ss-sidebar nav a { padding-inline: 0; min-width: 0; }
+    .ss-shell #ss-sidebar .ss-nav-icon { width: 16px; height: 16px; }
+    .ss-shell #ss-sidebar .ss-nav-group:has(a.active) > summary {
+        background: #eff6ff;
+        color: var(--portal-blue) !important;
+        font-weight: 700;
+    }
+    .ss-shell #ss-sidebar .stock-unit-default:has(~ .portal-status) { display: none !important; }
     .ss-shell .ss-sidebar nav :is(a, summary) { font: 500 14px/1.35 "SmartStock Inter", sans-serif; }
     .ss-shell .ss-sidebar nav a.active { font-weight: 700; }
     &:not(.ss-sidebar-collapsed) .portal-status {
         display: grid !important;
+        flex: none;
         margin: auto 4px 0;
         gap: 4px;
         padding: 12px;

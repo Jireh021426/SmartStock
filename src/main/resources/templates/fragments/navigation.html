@@ -197,7 +197,7 @@
 
             </details>
         </nav>
-        <div hidden class="portal-status" th:if="${batchDelivery != null}">
+        <div hidden class="portal-status stock-unit-default">
             <strong>Stock unit</strong>
             <span>All weights in kilograms (kg)</span>
         </div>
@@ -225,7 +225,8 @@
     <script th:src="@{/js/pagination-unified.js}" defer></script>
 
     <link rel="stylesheet" th:href="@{/css/simple-light.css(v='20261211-shared-ui-2')}">
-    <script th:src="@{/js/simple-light.js(v='portal-6')}" defer></script>
+    <link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/portal-shell.css(v=4)}">
+    <script th:src="@{/js/simple-light.js(v='portal-7')}" defer></script>
     <link rel="stylesheet" th:href="@{/css/operations-ui.css(v=1)}">
 
     <link rel="stylesheet" th:href="@{/css/profile-reference.css(v=20261212)}">
