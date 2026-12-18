@@ -8,7 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 
-<body class="dashboard-screen">
+<body class="dashboard-screen" th:id="${nav.admin} ? 'admin-dashboard'">
 
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
@@ -16,6 +16,23 @@
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <link rel="stylesheet" th:href="@{/css/dashboard-charts-reference.css(v=4)}">
+<link th:if="${nav.admin}" rel="stylesheet" media="screen and (max-width: 1099px)"
+      th:href="@{/css/admin-dashboard-mobile.css(v=20261218)}">
+<div class="admin-hero" th:if="${nav.admin}" hidden>
+    <h1>Dashboard</h1>
+    <p th:text="|${#temporals.format(periodStart, 'd MMM yyyy')} – ${#temporals.format(periodLastDay, 'd MMM yyyy')}|"></p>
+    <svg class="admin-cube" aria-hidden="true" viewBox="73 19 147 191" fill="none">
+            <circle cx="140" cy="115" r="95" stroke="white" stroke-opacity=".12" stroke-dasharray="4 4"/>
+            <circle cx="140" cy="115" r="72" stroke="white" stroke-opacity=".18"/>
+            <path d="M82 65v14m-7-7h14m117 20v10m-5-5h10" stroke="white" stroke-opacity=".45"
+                  stroke-width="1.8" stroke-linecap="round"/>
+            <path d="m135 75 60 23-40 24-60-23Z" fill="#4F8FF7"/>
+            <path d="m152 85 20 8-27 17-20-8Z" fill="#93C5FD" opacity=".85"/>
+            <path d="m95 99 60 23v53l-60-25Z" fill="#1E60D5"/>
+            <path d="m155 122 40-24v52l-40 25Z" fill="#3B7BE8"/>
+            <path d="m104 122 18 8m-18 0 14 6" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+</div>
 <main class="dashboard-page">
 
     <div class="heading">
@@ -61,6 +78,13 @@
                th:hidden="${#strings.isEmpty(revenueRangeError)}" th:text="${revenueRangeError}"></p>
         </div>
     </div>
+
+    <nav class="admin-actions" th:if="${nav.admin}" aria-label="Quick actions" hidden>
+        <a th:href="@{/sales/new}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>New Sale</a>
+        <a th:href="@{/inventory/new}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-swap"/></svg>Stock In/Out</a>
+        <a th:href="@{/audits}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clipboard"/></svg>Counts</a>
+        <a th:href="@{/remittances}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wallet"/></svg>Remit</a>
+    </nav>
 
     <nav class="dashboard-quick-actions dashboard-mobile-actions" aria-label="Quick actions">
         <a class="button" th:if="${nav.admin or nav.cashier}" th:href="@{/sales/new}">+ New sale</a>
@@ -117,6 +141,7 @@
                 <p th:text="${lowStockCount == 1 ? '1 product needs attention' : lowStockCount + ' products need attention'}"></p>
             </div>
         </summary>
+        <a th:if="${nav.admin}" th:href="@{/products/new}">Add product</a>
         <a th:href="@{/products}">Check product stock <span aria-hidden="true">&rarr;</span></a>
     </details>
 
@@ -548,7 +573,7 @@
 
 </main>
 
-<script th:src="@{/js/figma-mobile-dashboard.js(v=1)}" defer></script>
+<script th:src="@{/js/figma-mobile-dashboard.js(v=2)}" defer></script>
 <script th:src="@{/js/dashboard-charts-reference.js(v=1)}" defer></script>
 <script th:src="@{/js/trend-chart.js(v=2)}" defer></script>
 <script th:src="@{/js/revenue-chart.js(v='20261212-line')}" defer></script>

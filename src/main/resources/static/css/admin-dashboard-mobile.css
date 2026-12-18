@@ -1,0 +1,195 @@
+/* Loaded only on the admin dashboard, at the shared navigation breakpoint. */
+#admin-dashboard {
+    --blue: #1746a2;
+    --ink: #0f1b33;
+    --muted: #5b6577;
+    --soft: #f4f6fa;
+    --line: #d0d9e6;
+    --gutter: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+    background: #f4f7fa !important;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
+    font-family: "SmartStock Inter", system-ui, sans-serif;
+
+    .smart-topbar {
+        background: #143a7c !important;
+        color: white;
+        padding-inline: var(--gutter) !important;
+    }
+    .ss-menu-toggle, .ss-current-page, .dashboard-intro,
+    .dashboard-mobile-actions, .dashboard-mobile-kpis { display: none !important; }
+    .ss-mobile-brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: white;
+        font-size: clamp(16px, 4.6vw, 18px);
+        font-weight: 800;
+        letter-spacing: -.025em;
+        text-transform: none;
+    }
+    .ss-mobile-brand::before {
+        content: "";
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231746a2' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10'/%3E%3C/svg%3E") center/20px no-repeat;
+    }
+    .topbar-right { gap: 6px; }
+    .ss-nav-alert, .topbar-profile summary {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 5px;
+        border-radius: 12px;
+        border: 1px solid #ffffff26;
+        background: #ffffff19;
+        color: white !important;
+    }
+    .ss-avatar { background: white; color: var(--blue) !important; border-radius: 8px; }
+    .topbar-profile-label {
+        display: block !important;
+        color: white;
+        max-width: 15vw;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font: 700 12px "SmartStock Inter", sans-serif;
+        text-transform: capitalize;
+    }
+    .admin-hero {
+        display: block !important;
+        position: relative;
+        overflow: hidden;
+        padding: 22px max(var(--gutter), (100% - 680px) / 2) 66px;
+        color: white;
+        background: linear-gradient(#143a7c, var(--blue));
+    }
+    .admin-hero h1 { margin: 0; color: white; font: 800 24px/1.25 "SmartStock Inter", sans-serif; letter-spacing: -.025em; }
+    .admin-hero p { margin: 3px 0 0; color: #d6e5ff; font-size: 13px; max-width: 65%; }
+    .admin-cube { position: absolute; width: min(31vw, 114px); right: max(0px, (100% - 700px) / 2); top: -22px; }
+
+    main.dashboard-page {
+        position: relative;
+        width: calc(100% - 2 * var(--gutter)) !important;
+        max-width: 700px !important;
+        margin: -36px auto 0 !important;
+        padding: clamp(12px, 4.6vw, 20px) !important;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        background: white !important;
+        border-radius: 24px;
+        box-shadow: 0 10px 35px rgb(15 27 51 / 8%);
+    }
+    main > * { min-width: 0; margin-block: 0 !important; }
+    .heading-actions { padding: 0; border: 0; }
+    #dashboard-dates {
+        grid-template-columns: minmax(0, 1fr) 54px 82px !important;
+        gap: 6px;
+    }
+    #dashboard-dates :is(select, .button, input) {
+        height: 44px;
+        padding-inline: 6px;
+        border-radius: 12px;
+        font-size: 13px;
+        border-color: var(--line);
+    }
+    #quickRange { background-color: var(--soft); }
+    .dashboard-export::after { display: none; }
+    .dashboard-export :is(svg, span) { display: inline; }
+    .dashboard-export svg { width: 16px; height: 16px; }
+    .admin-actions {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        margin-top: -8px !important;
+    }
+    .admin-actions { width: 100%; padding: 0; }
+    .admin-actions a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 2px;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        text-align: center;
+        text-decoration: none;
+        color: var(--ink);
+        font: 700 11px/1.2 "SmartStock Inter", sans-serif;
+    }
+    .admin-actions svg { width: 17px; height: 17px; fill: none; stroke: var(--blue); stroke-width: 2; stroke-linecap: round; }
+    .admin-actions a:first-child { background: var(--blue); color: white; border-color: var(--blue); }
+    .admin-actions a:first-child svg { stroke: white; }
+    .topbar-profile summary::after { border-color: white; }
+    .dashboard-mobile-card { order: 2; }
+    .dashboard-empty { margin: 0 0 10px; font-size: 12px; }
+    .metrics-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+    .metric-card, .dashboard-review-link, .dashboard-control-link, .dashboard-large-disclosure, .accounting-note {
+        border: 1px solid var(--line) !important;
+        background: var(--soft) !important;
+        border-radius: 14px !important;
+        box-shadow: none !important;
+    }
+    .metric-card {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-content: start;
+        align-items: center;
+        gap: 7px;
+        min-height: 94px !important;
+        padding: clamp(8px, 2.7vw, 15px) !important;
+    }
+    .metric-copy { display: contents; }
+    .dashboard-kpi-icon, .dashboard-review-icon { background: white; border-radius: 9px; }
+    .dashboard-kpi-icon { width: 26px; height: 26px; padding: 5px; color: var(--blue); }
+    .metric-label { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.25; }
+    .metric-value, .metric-comparison { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
+    .metric-value { font-size: clamp(15px, 4.5vw, 20px) !important; font-weight: 800; letter-spacing: -.03em; }
+    .metric-comparison { font-size: 11px; }
+    .dashboard-financial .metric-label { grid-column: 1 / -1; }
+    .dashboard-financial .dashboard-kpi-icon { display: none; }
+    .dashboard-charts, .dashboard-breakdowns, .dashboard-review-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .panel {
+        min-width: 0;
+        padding: 12px 0 0 !important;
+        border: 0 !important;
+        border-top: 1px solid #edf0f5 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+    .panel-head, .dashboard-review-head { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    main h3 { color: var(--ink); font: 700 16px/1.35 "SmartStock Inter", sans-serif !important; }
+    .panel-meta { color: var(--muted); font-size: 12px; white-space: normal; }
+    .dashboard-review-head a { min-height: 44px; font-size: 12px; padding: 6px 9px; background: #eff6ff; color: var(--blue); }
+    .dashboard-review-grid { gap: 10px; }
+    .dashboard-review-link, .dashboard-control-link { padding: 11px; gap: 9px; font-size: 13px; }
+    .dashboard-review-copy small { font-size: 11px; }
+    .dashboard-control-link strong { font-size: 16px; }
+    .dashboard-review-count { font-size: 12px; }
+    main summary, main .button, .dashboard-alerts a, .topbar-profile-menu :is(a, button) { min-height: 44px; }
+    .dashboard-alerts a { display: inline-flex; align-items: center; }
+    .dashboard-large-disclosure summary { flex-wrap: wrap; gap: 6px; }
+    .dashboard-large-disclosure h3 { font-size: 14px !important; }
+    .ss-bottom-nav:not([hidden]) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        padding: 6px max(6px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+        box-shadow: 0 -4px 20px #0000000a;
+    }
+    .ss-bottom-nav :is(a, button) { min-height: 48px; gap: 3px; border-radius: 12px; font-size: 11px; }
+    .ss-bottom-nav .active { background: #eff6ff; color: var(--blue); }
+}
+
+@media (max-width: 365px) {
+    #admin-dashboard .topbar-profile-label { display: none !important; }
+    #admin-dashboard #dashboard-dates { grid-template-columns: minmax(0, 1fr) 50px 44px !important; }
+    #admin-dashboard .dashboard-export span { display: none; }
+}
