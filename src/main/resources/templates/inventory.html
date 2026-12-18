@@ -8,13 +8,16 @@
     <link rel="stylesheet" th:href="@{/css/inventory.css(v=2)}">
     <link rel="stylesheet" th:href="@{/css/inventory-unified.css(v=1)}">
 </head>
-<body>
+<body id="history-portal">
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
+<link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/portal-shell.css(v=2)}">
+    <link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/history-portal.css(v=1)}">
 <main class="inventory-history">
     <div class="ss-list-heading">
         <h1>Stock History</h1>
+        <p hidden class="ledger-description">Audit trail of supplier deliveries, transfers, sales, and stock-outs.</p>
         <a class="btn btn-primary" th:if="${canRecordMovement}" th:href="@{/inventory/new}">+ Record movement</a>
     </div>
 
@@ -25,7 +28,7 @@
         </div>
         <div><dt>Stock-out transactions</dt><dd th:text="${summary.stockOut}">0</dd></div>
         <div><dt>Individual stock movements</dt><dd th:text="${summary.movements}">0</dd></div>
-        <div><dt>Total received weight</dt><dd th:text="${#numbers.formatDecimal(summary.receivedKg, 1, 3) + ' kg'}">0 kg</dd></div>
+        <div><dt>Total received weight</dt><dd><span th:text="${#numbers.formatDecimal(summary.receivedKg, 1, 3)}">0</span> <span class="ledger-unit">kg</span></dd></div>
     </dl>
 
     <form id="stock-history-filters" class="ss-list-filters" method="get" th:action="@{/inventory}" aria-label="Stock history filters">
@@ -141,7 +144,7 @@
         </footer>
     </section>
     <details class="ss-disclosure inventory-note" th:if="${canSeeInventoryFinancials}">
-        <summary>Inventory Accounting</summary>
+        <summary>Inventory Accounting <span hidden class="ledger-hint">Valuation &amp; batch costs</span></summary>
         <p>Stock In records the purchase cost and updated weighted-average cost. Stock Out records the inventory value of the loss when available.</p>
         <p>Historical movements without a batch ID appear as standalone transactions. Totals and summary counts reflect matching movements. Expanding a matched batch shows every line.</p>
     </details>

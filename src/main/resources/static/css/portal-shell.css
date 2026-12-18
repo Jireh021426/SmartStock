@@ -1,4 +1,4 @@
-/* Desktop navigation for the dashboard and product catalog. */
+/* Desktop navigation for the dashboard, products and stock history. */
 @font-face {
     font-family: "Portal Display";
     src: url("./login-fonts/space-grotesk-bold.woff2") format("woff2");
@@ -6,7 +6,7 @@
     font-display: swap;
 }
 
-:root body:is(.dashboard-screen, [id="stock-catalog"]) {
+:root body:is(.dashboard-screen, [id="stock-catalog"], [id="history-portal"]) {
     --portal-blue: #1746a2;
     --portal-teal: #0b7285;
     --portal-ink: #0f1b33;
