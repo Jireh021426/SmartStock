@@ -197,6 +197,10 @@
 
             </details>
         </nav>
+        <a hidden class="portal-status" th:if="${revenueTrend != null and nav.canViewAudits}" th:href="@{/audits}">
+            <strong>Audit status</strong>
+            <span th:text="${pendingAuditCount == 1 ? '1 pending stock audit' : pendingAuditCount + ' pending stock audits'}"></span>
+        </a>
     </div>
 
     <dialog id="ss-nav-drawer" class="ss-nav-drawer" aria-label="SmartStock navigation"></dialog>
@@ -213,7 +217,7 @@
     <script th:src="@{/js/pagination-unified.js}" defer></script>
 
     <link rel="stylesheet" th:href="@{/css/simple-light.css(v='20261211-shared-ui-2')}">
-    <script th:src="@{/js/simple-light.js(v='mobile-tabs-2')}" defer></script>
+    <script th:src="@{/js/simple-light.js(v='portal-3')}" defer></script>
     <link rel="stylesheet" th:href="@{/css/operations-ui.css(v=1)}">
 
     <link rel="stylesheet" th:href="@{/css/profile-reference.css(v=20261212)}">

@@ -1,0 +1,247 @@
+/* Loaded only by the desktop dashboard. Keep the shared shell and its collapse controls. */
+@font-face {
+    font-family: "Portal Display";
+    src: url("./login-fonts/space-grotesk-bold.woff2") format("woff2");
+    font-weight: 700;
+    font-display: swap;
+}
+
+:root body.dashboard-screen {
+    --portal-blue: #1746a2;
+    --portal-teal: #0b7285;
+    --portal-ink: #0f1b33;
+    --portal-muted: #5b6577;
+    --portal-line: #e3e9f0;
+    --portal-soft: #f4f6fa;
+    --portal-gradient: linear-gradient(90deg,#00bcd4,#1746a2,#6200ea);
+    --portal-display: "Portal Display", "SmartStock Inter", sans-serif;
+    background: #f4f7fa !important;
+    font-family: "SmartStock Inter", system-ui, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+
+    .ss-shell .ss-sidebar {
+        display: flex;
+        flex-direction: column;
+        padding: 0 12px 16px;
+        background: linear-gradient(90deg,#1746a208 1px,transparent 1px) 0 0 / 28px 28px,
+                    linear-gradient(#1746a208 1px,transparent 1px) 0 0 / 28px 28px, white !important;
+    }
+    .ss-sidebar-heading {
+        flex: none;
+        margin: 0 -12px;
+        padding-inline: 20px;
+        border-bottom: 1px solid var(--portal-line);
+        background: #ffffffdc;
+    }
+    .ss-sidebar-heading::before {
+        content: "";
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        background: var(--portal-blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10'/%3E%3C/svg%3E") center/20px no-repeat;
+    }
+    .ss-sidebar-heading { justify-content: flex-start; gap: 12px; }
+    .ss-shell .ss-sidebar-heading .ss-wordmark {
+        font: 700 20px/1 var(--portal-display) !important;
+        letter-spacing: -.025em;
+        color: var(--portal-teal) !important;
+    }
+    .ss-shell .ss-sidebar-heading .ss-wordmark span { color: var(--portal-ink) !important; }
+    .ss-sidebar-heading .ss-wordmark::after {
+        content: "Manager Portal";
+        display: block;
+        margin-top: 4px;
+        font: 600 10px/1.2 "SmartStock Inter", sans-serif;
+        color: var(--portal-muted);
+        text-transform: uppercase;
+        letter-spacing: .08em;
+    }
+    &#admin-dashboard .ss-wordmark::after { content: "Admin Portal"; }
+    .ss-shell .ss-sidebar nav { gap: 4px; padding-block: 20px; flex: none; }
+    .ss-shell .ss-sidebar nav :is(a, summary) { font: 500 14px/1.35 "SmartStock Inter", sans-serif; }
+    .ss-shell .ss-sidebar nav a.active { font-weight: 700; }
+    &:not(.ss-sidebar-collapsed) .portal-status {
+        display: grid !important;
+        margin: auto 4px 0;
+        gap: 4px;
+        padding: 12px;
+        background: #eef6f8;
+        border: 1px solid #0b728526;
+        border-radius: 12px;
+        color: var(--portal-ink);
+        font-size: 12px;
+        text-decoration: none;
+    }
+    .ss-shell .portal-status span { color: var(--portal-ink) !important; }
+    .portal-status strong { color: var(--portal-teal); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+    &.ss-sidebar-collapsed .ss-sidebar-heading { justify-content: center; padding: 0; margin: 0; }
+    .ss-shell :is(.ss-nav-alert, .ss-sidebar-toggle) { position: relative; border: 1px solid var(--portal-line); border-radius: 12px; }
+    .ss-shell .ss-sidebar-toggle { background: var(--portal-soft); }
+    .ss-nav-alert span {
+        display: block !important;
+        position: absolute;
+        right: -4px;
+        top: -4px;
+        padding: 2px 5px;
+        border-radius: 20px;
+        background: #c52139;
+        color: white;
+        font: 700 11px/1.2 "SmartStock Inter", sans-serif;
+    }
+    .ss-shell .ss-avatar { border-radius: 8px; }
+
+    > main.dashboard-page {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 24px;
+        max-width: 1500px !important;
+        padding: 28px 32px !important;
+        margin-inline: auto !important;
+        color: var(--portal-ink);
+        font-family: inherit !important;
+    }
+    > main.dashboard-page > * { grid-column: 1 / -1; min-width: 0; margin-block: 0 !important; }
+    > main.dashboard-page > .portal-profit:has(+ .forecast-panel .forecast-empty),
+    > main.dashboard-page > .portal-profit + .forecast-panel:has(.forecast-empty) { grid-column: span 1; }
+
+}
+
+:root body.dashboard-screen > main.dashboard-page {
+    .heading { display: flex; align-items: end; flex-wrap: wrap; justify-content: flex-start; gap: 12px; }
+    .dashboard-intro { margin-right: auto; }
+    .page-title { display: flex; align-items: center; gap: 12px; font: 700 36px/1 var(--portal-display) !important; }
+    .page-title::before, .portal-profit h3::before, .dashboard-financial-section > h3::before {
+        content: "";
+        display: inline-block;
+        width: 40px;
+        height: 6px;
+        border-radius: 6px;
+        background: var(--portal-gradient);
+    }
+    .dashboard-period::after { content: " \00b7  Operational Overview"; }
+    .dashboard-period { font-size: 14px; color: var(--portal-muted); margin-top: 8px; }
+    .dashboard-range-label { display: none; }
+    .heading-actions, .dashboard-desktop-actions { margin: 0; padding: 0; width: auto; gap: 8px; }
+    .heading-actions:has(#customDates:not([hidden])) { flex-basis: 100%; }
+    .heading :is(select, .button, input) { min-height: 42px; height: 42px; border-radius: 12px; font-size: 13px; font-weight: 600; }
+    .heading .ghost, .dashboard-review-head .ghost { color: var(--portal-blue); border-color: #cfd8e3; }
+    .dashboard-alerts ul { margin: 0; }
+    .dashboard-alerts a { min-height: 24px; }
+    :is(.panel, .metric-card, .dashboard-large-disclosure, .accounting-note) {
+        background: white !important;
+        border: 1px solid var(--portal-line) !important;
+        border-radius: 20px !important;
+        box-shadow: 0 8px 25px rgb(15 27 51 / 4%) !important;
+        min-width: 0;
+    }
+    .panel { padding: 24px !important; }
+    h3 { font: 700 18px/1.35 "SmartStock Inter", sans-serif !important; color: var(--portal-ink); }
+    .metrics-grid { grid-template-columns: repeat(4,minmax(0,1fr)) !important; gap: 20px !important; }
+    .metrics-grid .metric-card { display: block !important; padding: 20px !important; min-height: 0 !important; }
+    .metrics-grid .metric-copy { display: block !important; }
+    .dashboard-primary .dashboard-kpi-icon {
+        display: block;
+        width: 36px !important;
+        height: 36px !important;
+        border-radius: 12px;
+        padding: 9px !important;
+        margin-bottom: 12px;
+        background: #eef6f8;
+        color: var(--portal-teal);
+    }
+    .metric-card:nth-child(3) .dashboard-kpi-icon { color: var(--portal-blue); background: #eff6ff; }
+    .metrics-grid .metric-label { font: 500 13px/1.4 "SmartStock Inter", sans-serif; color: var(--portal-muted); }
+    .metrics-grid .metric-value {
+        font: 700 clamp(20px,2vw,28px)/1.2 var(--portal-display) !important;
+        font-variant-numeric: tabular-nums !important;
+        margin: 4px 0 !important;
+        letter-spacing: -.035em;
+        overflow-wrap: anywhere;
+    }
+    .portal-note, .metric-comparison { display: block !important; margin: 4px 0 0; font-size: 12px; color: var(--portal-muted); }
+    .dashboard-review-head .portal-note { font-size: 13px; }
+    .dashboard-review-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    .dashboard-review-grid li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    :is(.dashboard-review-link, .dashboard-control-link, .portal-profit details, .ss-donut-legend) {
+        padding: 14px;
+        border-radius: 14px;
+        background: var(--portal-soft);
+        border: 1px solid var(--portal-line);
+    }
+    :is(.dashboard-review-link, .dashboard-control-link):hover { border-color: #1746a275; }
+    .dashboard-review-link .dashboard-review-icon { background: white; border: 1px solid var(--portal-line); border-radius: 12px; }
+    .dashboard-review-copy strong { font-size: 14px; }
+    .dashboard-review-copy small { font-size: 12px; }
+    .dashboard-review-count { min-width: 28px; height: 28px; font-size: 12px; }
+    .dashboard-tone-blue .dashboard-review-count { color: white; background: var(--portal-blue); }
+    .dashboard-control-link strong { font: 700 18px/1.3 var(--portal-display); }
+    .dashboard-charts { gap: 24px !important; }
+    #revenue-trend .panel-head { display: grid; grid-template-columns: 1fr auto; gap: 3px; }
+    #revenue-trend .panel-meta { font-size: 13px; }
+    .portal-total {
+        display: block !important;
+        grid-area: 1 / 2 / 3 / 3;
+        padding: 6px 12px;
+        border-radius: 30px;
+        background: #eff6ff;
+        color: var(--portal-blue);
+        font-size: 13px;
+    }
+    .trend-stop-start { stop-color: #00bcd4; }
+    .trend-stop-end { stop-color: var(--portal-blue); }
+    .portal-profit h3::before, .dashboard-financial-section > h3::before { width: 6px; height: 20px; vertical-align: middle; margin-right: 8px; }
+    .portal-profit details { margin-top: 12px; }
+    .portal-profit summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; font-weight: 700; }
+    .portal-profit-total { display: inline !important; margin-left: auto; font-size: 13px; color: var(--portal-blue); }
+    .portal-profit details:last-child strong { color: var(--portal-teal); }
+    .portal-profit summary::after { content: "\203a"; font-size: 20px; }
+    .portal-profit details[open] summary::after { transform: rotate(90deg); }
+    .portal-profit ul { padding-left: 16px; overflow-wrap: anywhere; }
+    .forecast-empty { background: #eef6f8; border: 1px dashed #0b72854d; border-radius: 16px; }
+    .dashboard-extra-charts { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+    .ss-bar-mark { left: 50%; transform: translateX(-50%); border-radius: 8px 8px 0 0; background: linear-gradient(#2563eb,#1746a2); }
+    .ss-donut-legend { min-width: min(235px,100%); }
+    .ss-donut-row { grid-template-columns: 10px minmax(0,1fr) auto; }
+    .ss-donut-row span:nth-child(2) { grid-column: 2 / -1; font-weight: 700; }
+    .ss-donut-row strong { grid-column: 2; overflow-wrap: anywhere; }
+    .dashboard-collected { background: #eef6f8; padding: 12px; border-radius: 12px; color: var(--portal-teal); }
+    .dashboard-financial .metric-value { font-size: clamp(20px,1.85vw,26px) !important; }
+    .dashboard-financial article:first-child .metric-value { color: var(--portal-blue); }
+    .dashboard-large-disclosure h3 { font-size: 16px !important; }
+    .cat-bar { background: var(--portal-gradient); }
+    .dashboard-financial-section > h3 { margin-bottom: 12px; }
+    .dashboard-expenses, .accounting-note { padding: 18px 20px !important; }
+    .dashboard-expenses {
+        background: white;
+        border: 1px solid var(--portal-line);
+        border-radius: 20px;
+        box-shadow: 0 8px 25px rgb(15 27 51 / 4%);
+    }
+    .dashboard-expenses .dashboard-large-disclosure {
+        padding: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+    .accounting-note > summary { font-size: 16px; font-weight: 700; color: var(--portal-ink); }
+    .accounting-note ul { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0; list-style: none; }
+    .accounting-note li { padding: 12px; background: var(--portal-soft); border-radius: 12px; }
+    #revenue-trend .panel-head .panel-meta { margin: 0; text-align: left; justify-self: start; }
+    .dashboard-review-count { display: inline-grid; place-items: center; padding: 0 6px; }
+    .heading .button { padding-inline: 12px; }
+    .heading .dashboard-desktop-actions { margin-left: auto; }
+    .heading .dashboard-intro { margin-right: 0; }
+    .heading .heading-actions { margin-left: auto; }
+    .heading .dashboard-period { font-size: 13px; }
+    .heading #quickRange { padding-inline: 10px 26px; }
+    .dashboard-controls-list { gap: 12px; }
+    .dashboard-control-link { min-height: 86px; }
+    .forecast-empty strong { color: var(--portal-ink); }
+    .forecast-empty::before {
+        content: "";
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: white url("../images/mobile/sales.svg") center/20px no-repeat;
+        border: 1px solid var(--portal-line);
+    }
+}
