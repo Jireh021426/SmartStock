@@ -4,16 +4,6 @@
     const lowStock = document.querySelector('[data-dashboard-low-stock]');
     const drawer = document.querySelector('.ss-nav-drawer');
 
-    if (document.body.id === 'admin-dashboard') {
-        const navigation = document.querySelector('.ss-bottom-nav');
-        const labels = { dashboard: 'Home', products: 'Stock', finance: 'Finance' };
-        for (const link of navigation.querySelectorAll('a')) {
-            const label = labels[link.dataset.destination];
-            if (label) link.querySelector('span').textContent = label;
-        }
-        navigation.querySelector('button').hidden = false;
-    }
-
     if (lowStock && drawer) {
         const health = document.createElement('div');
         health.className = 'ss-drawer-health';

@@ -1,6 +1,8 @@
 <!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Finance | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
-<body><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
+<body class="mobile-workspace"><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
+<link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=tabs2)}">
+<div th:replace="~{fragments/navigation :: mobileHero('Finance', ${#temporals.format(from, 'd MMM yyyy') + ' – ' + #temporals.format(through, 'd MMM yyyy')})}"></div>
 <main class="control-workspace erp-workspace erp-finance">
 <h1>Finance</h1><p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
 <section class="panel"><h2>Period activity (PHP)</h2>
@@ -14,7 +16,15 @@
 <div><dt>Unallocated verified GCash</dt><dd th:text="'₱' + ${#numbers.formatDecimal(gcashAvailable, 1, 'COMMA', 2, 'POINT')}"></dd></div><div><dt>Active supplier reserves</dt><dd th:text="'₱' + ${#numbers.formatDecimal(reserved, 1, 'COMMA', 2, 'POINT')}"></dd></div><div><dt>Recorded bank deposits</dt><dd th:text="'₱' + ${#numbers.formatDecimal(deposits, 1, 'COMMA', 2, 'POINT')}"></dd></div>
 <div><dt>Verified remittances</dt><dd th:text="${verified.size()}"></dd></div><div><dt>Unverified remittances</dt><dd th:text="${unverified}"></dd></div>
 </dl><p><a th:href="@{/remittances}">Remittance history</a></p>
-<p th:each="r : ${flagged}" th:text="|Flagged remittance #${r.id} / ${r.location.name} / ${r.businessDate} / cash variance ${r.cashVariance} / GCash variance ${r.gcashVariance}|"></p></section>
+<p th:each="r : ${flagged}" th:text="|Flagged remittance #${r.id} / ${r.location.name} / ${r.businessDate} / cash variance ${r.cashVariance} / GCash variance ${r.gcashVariance}|"></p>
+<div hidden role="navigation" class="mobile-modules" aria-label="Finance modules">
+    <h2>Finance Modules</h2>
+    <a th:if="${nav.canViewRemittances}" th:href="@{/remittances}">Cashier Remittances</a>
+    <a th:href="@{/supplier-payables}">Supplier Payables</a>
+    <a th:href="@{/daily-closing}">Daily Closing</a>
+    <a th:href="@{/historical-reconciliation}">Historical Reconciliation</a>
+</div>
+</section>
 <section class="panel"><h2>Allocate verified funds</h2>
 <p th:if="${fundingStart != null}" th:text="|Funding is available from verified remittances dated ${fundingStart} or later.|"></p>
 <form method="post" th:action="@{/finance/allocate}" class="control-fields erp-entry"><label>Remittance<select data-option-search="remittances" name="remittanceId" required><option value="">Select verified remittance</option>

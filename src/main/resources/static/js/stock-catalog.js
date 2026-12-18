@@ -109,46 +109,10 @@
         }
     });
 
-    async function loadBell() {
-        const bell = document.querySelector('.ss-nav-alert');
-        try {
-            const count = await readPage(bell, '.nt-count');
-            const unread = parseInt(count.textContent, 10);
-            if (unread > 0) {
-                const badge = element('span', unread);
-                badge.hidden = true;
-                bell.append(badge);
-                bell.setAttribute('aria-label', 'Notifications, ' + unread + ' unread');
-            }
-        } catch {
-            // The notification link still opens the complete inbox.
-        }
-    }
-
     function initialize() {
         if (!mobile.matches) return;
         mobile.removeEventListener('change', initialize);
-        const nav = document.querySelector('.ss-bottom-nav');
-        const routes = ['dashboard', 'products', 'sales', 'finance'];
-        const labels = ['Home', 'Stock', 'Sales', 'Finance'];
-        const menu = nav.querySelector('button');
-        nav.querySelectorAll('a').forEach(link => link.remove());
-        for (const key of routes) {
-            const authorized = document.querySelector('.ss-sidebar a[data-destination="' + key + '"]');
-            if (!authorized) continue;
-            const link = authorized.cloneNode(true);
-            link.querySelector('span').textContent = labels[routes.indexOf(key)];
-            link.removeAttribute('aria-label');
-            if (key === 'products') {
-                link.classList.add('active');
-                link.setAttribute('aria-current', 'page');
-            }
-            nav.insertBefore(link, menu);
-        }
-        menu.hidden = false;
-        menu.classList.remove('active');
         filterProducts();
-        loadBell();
         if (locations) loadLocations();
     }
     mobile.addEventListener('change', initialize);

@@ -7,11 +7,13 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/sales.css}">
 </head>
-<body>
+<body class="mobile-workspace">
 
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
+<link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=tabs2)}">
+<div th:replace="~{fragments/navigation :: mobileHero('Sales', null)}"></div>
 <main class="sales-page">
 
     <div class="topbar">
@@ -42,6 +44,19 @@
             <h2 th:text="'₱' + ${outstanding}">₱0</h2>
         </div>
     </div>
+
+    <div hidden role="navigation" class="mobile-modules" aria-label="Sales shortcuts">
+        <a th:href="@{/customers}">Customers / Utang</a>
+        <a th:if="${nav.admin or nav.manager}" th:href="@{/independent-stalls}">Independent Stalls</a>
+        <a th:if="${nav.canViewRemittances or auditorRemittanceReview}" th:href="@{/remittances}">Remittances</a>
+        <a th:if="${nav.admin or nav.manager}" id="sales-report-link" th:href="@{/dashboard#sales-comparisons}">Sales by location and product</a>
+    </div>
+
+    <th:block th:if="${nav.admin or nav.manager}">
+        <link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/dashboard-charts-reference.css(v=4)}">
+        <div class="mobile-comparisons" hidden></div>
+        <script defer th:src="@{/js/mobile-sales.js(v=1)}"></script>
+    </th:block>
 
     <!-- Sales History -->
     <div class="panel">

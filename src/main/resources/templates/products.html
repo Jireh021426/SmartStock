@@ -12,24 +12,10 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <link rel="stylesheet" th:href="@{/css/products-reference.css(v=2)}">
-<link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=stock1)}">
-<link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/stock-catalog.css(v=1)}">
-<script defer th:src="@{/js/stock-catalog.js(v=1)}"></script>
-<div hidden class="admin-hero">
-    <h1>Stock &amp; Inventory</h1>
-    <p>Stock measured exclusively in kilograms (kg)</p>
-    <svg class="admin-cube" aria-hidden="true" viewBox="73 19 147 191" fill="none">
-            <circle cx="140" cy="115" r="95" stroke="white" stroke-opacity=".12" stroke-dasharray="4 4"/>
-            <circle cx="140" cy="115" r="72" stroke="white" stroke-opacity=".18"/>
-            <path d="M82 65v14m-7-7h14m117 20v10m-5-5h10" stroke="white" stroke-opacity=".45"
-                  stroke-width="1.8" stroke-linecap="round"/>
-            <path d="m135 75 60 23-40 24-60-23Z" fill="#4F8FF7"/>
-            <path d="m152 85 20 8-27 17-20-8Z" fill="#93C5FD" opacity=".85"/>
-            <path d="m95 99 60 23v53l-60-25Z" fill="#1E60D5"/>
-            <path d="m155 122 40-24v52l-40 25Z" fill="#3B7BE8"/>
-            <path d="m104 122 18 8m-18 0 14 6" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round"/>
-        </svg>
-</div>
+<link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=tabs2)}">
+<link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/stock-catalog.css(v=2)}">
+<script defer th:src="@{/js/stock-catalog.js(v=2)}"></script>
+<div th:replace="~{fragments/navigation :: mobileHero('Stock &amp; Inventory', 'Available weight in kilograms (kg)')}"></div>
 <main class="products-page products-reference">
     <section class="stock-mobile stock-search" hidden aria-label="Search and filter products">
         <label><svg aria-hidden="true"><use href="#i-search"/></svg>

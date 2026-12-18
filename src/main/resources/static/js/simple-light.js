@@ -79,15 +79,18 @@ links.forEach(link => {
         link.prepend(icon);
     }
 });
-const shortcuts = (priority[shell.dataset.workspace] || []).filter(key => authorized.has(key));
+const tabbed = document.body.matches('.dashboard-screen, #stock-catalog, .mobile-workspace');
+const shortcuts = (tabbed ? priority.management : priority[shell.dataset.workspace] || [])
+    .filter(key => authorized.has(key));
+const tabLabels = {dashboard: 'Home', products: 'Stock', sales: 'Sales', finance: 'Finance'};
 shortcuts.forEach(key => {
     const link = authorized.get(key);
     const shortcut = link.cloneNode(true);
-    shortcut.querySelector('span').textContent = destinations[key][1];
+    shortcut.querySelector('span').textContent = tabbed ? tabLabels[key] : destinations[key][1];
     shortcut.removeAttribute('aria-label');
     bottomNav.insertBefore(shortcut, more);
 });
-more.hidden = shortcuts.length === 4;
+more.hidden = !tabbed && shortcuts.length === 4;
 more.classList.toggle('active', Boolean(current && !shortcuts.some(key => authorized.get(key) === current)));
 bottomNav.hidden = false;
 shell.classList.add('ss-nav-ready');
@@ -188,3 +191,32 @@ document.querySelectorAll('main table').forEach(table => {
     table.before(wrapper);
     wrapper.append(table);
 });
+
+// Use the inbox's server-calculated count, including its role and resolution filters.
+async function showUnread() {
+    if (!mobile.matches) return;
+    mobile.removeEventListener('change', showUnread);
+    let count = document.querySelector('.nt-count');
+    if (!count) {
+        try {
+            const response = await fetch(notification.href);
+            if (!response.ok || response.redirected) return;
+            const inbox = new DOMParser().parseFromString(await response.text(), 'text/html');
+            count = inbox.querySelector('.nt-count');
+        } catch {
+            return; // Keep the inbox link usable offline.
+        }
+    }
+    const unread = Number.parseInt(count?.textContent, 10);
+    if (unread > 0) {
+        const badge = document.createElement('span');
+        badge.hidden = true;
+        badge.textContent = unread;
+        notification.append(badge);
+        notification.setAttribute('aria-label', 'Notifications, ' + unread + ' unread');
+    }
+}
+if (tabbed) {
+    mobile.addEventListener('change', showUnread);
+    showUnread();
+}

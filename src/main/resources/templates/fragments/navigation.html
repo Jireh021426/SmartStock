@@ -5,6 +5,22 @@
 
 <body>
 
+<div hidden class="admin-hero" th:fragment="mobileHero(title, subtitle)">
+    <h1 th:text="${title}"></h1>
+    <p th:if="${subtitle}" th:text="${subtitle}"></p>
+    <svg class="admin-cube" aria-hidden="true" viewBox="73 19 147 191" fill="none">
+            <circle cx="140" cy="115" r="95" stroke="white" stroke-opacity=".12" stroke-dasharray="4 4"/>
+            <circle cx="140" cy="115" r="72" stroke="white" stroke-opacity=".18"/>
+            <path d="M82 65v14m-7-7h14m117 20v10m-5-5h10" stroke="white" stroke-opacity=".45"
+                  stroke-width="1.8" stroke-linecap="round"/>
+            <path d="m135 75 60 23-40 24-60-23Z" fill="#4F8FF7"/>
+            <path d="m152 85 20 8-27 17-20-8Z" fill="#93C5FD" opacity=".85"/>
+            <path d="m95 99 60 23v53l-60-25Z" fill="#1E60D5"/>
+            <path d="m155 122 40-24v52l-40 25Z" fill="#3B7BE8"/>
+            <path d="m104 122 18 8m-18 0 14 6" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+</div>
+
 <header class="ss-shell no-print" th:fragment="siteHeader"
         th:data-workspace="${nav.admin or nav.manager ? 'management' : (nav.cashier ? 'cashier' : (nav.auditor ? 'audit' : 'inventory'))}">
 
@@ -73,6 +89,11 @@
             <span class="ss-drawer-mark" aria-hidden="true">S</span>
             <div class="ss-wordmark" aria-label="SmartStock"><span>Smart</span>Stock</div>
             <button class="ss-drawer-close" type="button" aria-label="Close navigation">&times;</button>
+        </div>
+        <div class="mobile-account" hidden>
+            <strong th:text="${currentUsername}"></strong>
+            <a th:href="@{/account}">Account Settings</a>
+            <form th:action="@{/logout}" method="post"><button type="submit">Logout</button></form>
         </div>
         <nav aria-label="Main navigation">
             <p class="ss-drawer-caption">Workspace</p>
@@ -192,7 +213,7 @@
     <script th:src="@{/js/pagination-unified.js}" defer></script>
 
     <link rel="stylesheet" th:href="@{/css/simple-light.css(v='20261211-shared-ui-2')}">
-    <script th:src="@{/js/simple-light.js(v='figma-mobile-1')}" defer></script>
+    <script th:src="@{/js/simple-light.js(v='mobile-tabs-2')}" defer></script>
     <link rel="stylesheet" th:href="@{/css/operations-ui.css(v=1)}">
 
     <link rel="stylesheet" th:href="@{/css/profile-reference.css(v=20261212)}">
