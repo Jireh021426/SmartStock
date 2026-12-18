@@ -197,6 +197,10 @@
 
             </details>
         </nav>
+        <div hidden class="portal-status" th:if="${batchDelivery != null}">
+            <strong>Stock unit</strong>
+            <span>All weights in kilograms (kg)</span>
+        </div>
         <div hidden class="portal-status" th:if="${canRecordMovement != null and summary != null}">
             <strong>Movement ledger</strong>
             <span th:text="${summary.movements == 1 ? '1 matching movement' : summary.movements + ' matching movements'}"></span>
@@ -221,7 +225,7 @@
     <script th:src="@{/js/pagination-unified.js}" defer></script>
 
     <link rel="stylesheet" th:href="@{/css/simple-light.css(v='20261211-shared-ui-2')}">
-    <script th:src="@{/js/simple-light.js(v='portal-5')}" defer></script>
+    <script th:src="@{/js/simple-light.js(v='portal-6')}" defer></script>
     <link rel="stylesheet" th:href="@{/css/operations-ui.css(v=1)}">
 
     <link rel="stylesheet" th:href="@{/css/profile-reference.css(v=20261212)}">

@@ -194,7 +194,7 @@ document.querySelectorAll('main table').forEach(table => {
 
 // Use the inbox's server-calculated count, including its role and resolution filters.
 async function showUnread() {
-    if (!mobile.matches && !document.body.matches('.dashboard-screen, #stock-catalog, #history-portal')) return;
+    if (!mobile.matches && !document.body.matches('.dashboard-screen, #stock-catalog, #history-portal, #delivery-portal')) return;
     mobile.removeEventListener('change', showUnread);
     let count = document.querySelector('.nt-count');
     if (!count) {
@@ -216,7 +216,7 @@ async function showUnread() {
         notification.setAttribute('aria-label', 'Notifications, ' + unread + ' unread');
     }
 }
-if (tabbed || document.body.matches('#history-portal') && !mobile.matches) {
+if (tabbed || document.body.matches('#history-portal, #delivery-portal') && !mobile.matches) {
     mobile.addEventListener('change', showUnread);
     showUnread();
 }
