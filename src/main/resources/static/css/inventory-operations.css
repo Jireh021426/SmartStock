@@ -1,0 +1,142 @@
+/* These four desktop views share the portal navigation and its design tokens. */
+:root body > main#inventory-operations {
+    min-width: 0;
+    max-width: 1500px !important;
+    margin-inline: auto !important;
+    padding: 28px 32px !important;
+    color: var(--portal-ink);
+    font-family: "SmartStock Inter", system-ui, sans-serif;
+    gap: 24px;
+    > .topbar, .locations-heading { margin: 0; align-items: end; }
+    :is(.page-title, h1), .transfer-history-panel h3, .panel:has(> .table-wrap) > h2 {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    :is(.page-title, h1) {
+        color: var(--portal-ink);
+        font: 700 36px/1.1 var(--portal-display) !important;
+        letter-spacing: -.025em;
+        margin: 0;
+    }
+    :is(.page-title, h1)::before, .transfer-history-panel h3::before, .panel:has(> .table-wrap) > h2::before {
+        content: "";
+        width: 40px;
+        height: 6px;
+        border-radius: 6px;
+        background: var(--portal-gradient);
+    }
+    .transfer-history-panel h3::before, .panel:has(> .table-wrap) > h2::before { width: 6px; height: 20px; }
+    .page-sub, .locations-heading p, .panel > h2 + p {
+        color: var(--portal-muted);
+        font-size: 14px;
+        line-height: 1.5;
+        margin: 8px 0 0;
+    }
+    :is(.panel, .location-stock, .location-independent, .location-manage, #balance-history, .form-note) {
+        min-width: 0;
+        background: white;
+        border: 1px solid var(--portal-line);
+        border-radius: 20px !important;
+        box-shadow: 0 8px 25px rgba(15,27,51,.04) !important;
+    }
+    .panel-head, .panel:has(> .table-wrap) > h2 {
+        padding: 20px 24px !important;
+        border-bottom: 1px solid #edf1f5;
+        margin: 0;
+        background: transparent;
+    }
+    .panel-head h3, .panel > h2 {
+        font: 700 18px/1.4 "SmartStock Inter", sans-serif !important;
+        color: var(--portal-ink);
+        letter-spacing: normal;
+    }
+    &:is(.audits-page,.transfers-page) > :is(.panel,.form-note) { margin-block: 0 !important; }
+    .transfer-history-panel table:has(td.empty-state) { min-width: 0; }
+    &.transfers-page table th {
+        white-space: normal;
+        font-size: 12px !important;
+        padding-inline: 10px !important;
+    }
+    .table-wrap { overflow-x: auto; max-width: 100%; }
+    table :is(th,td) { border-color: #edf1f5; padding: 14px 16px; }
+    table th {
+        background: var(--portal-soft) !important;
+        color: var(--portal-muted);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+    }
+    table td { font-size: 14px; font-variant-numeric: tabular-nums; }
+    tbody tr:hover { background: #f4f6fa99; }
+    td[colspan] { padding: 36px 24px; color: var(--portal-muted); background: #f4f6fa66; }
+    .status-badge, .erp-status { border-radius: 30px; font-size: 11px; font-weight: 700; }
+    .status-badge.status-in { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+    .form-note {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 24px;
+        padding: 24px;
+        color: var(--portal-muted);
+        font-size: 13px;
+    }
+    .form-note p { margin: 0; color: var(--portal-muted); }
+    .location-tabs { gap: 32px !important; }
+    .location-tabs a { font-size: 14px; font-weight: 600; color: var(--portal-muted); }
+    .location-tabs a[aria-current] { color: var(--portal-blue); font-weight: 700; border-bottom: 2px solid; }
+    .location-sections { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .location-stock h2, .location-independent h2 { font: 700 22px/1.25 var(--portal-display) !important; }
+    .location-total dd { font: 700 32px/1.25 var(--portal-display) !important; }
+    .location-weight-unit { font: 600 16px "SmartStock Inter", sans-serif; color: var(--portal-muted); }
+    .location-product-disclosure > summary { border-radius: 12px; font-weight: 700; padding-inline: 16px; }
+    .location-independent { grid-column: 1 / -1; }
+    .location-independent .button, .locations-heading .button {
+        padding: 0 20px;
+        min-height: 44px;
+        margin: 0;
+        border: 1px solid #cfd8e3;
+        border-radius: 12px;
+        color: var(--portal-blue);
+        background: white;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    .button.ghost:hover { background: #eff6ff; }
+    .erp-empty {
+        display: grid;
+        justify-items: center;
+        text-align: center;
+        padding: 48px;
+        gap: 6px;
+        background: #f4f6fa66;
+        color: var(--portal-muted);
+    }
+    .erp-empty svg {
+        width: 48px;
+        height: 48px;
+        padding: 11px;
+        border-radius: 16px;
+        border: 1px solid var(--portal-line);
+        background: white;
+        color: var(--portal-blue);
+        margin-bottom: 6px;
+    }
+    .erp-empty strong { font-size: 16px; color: var(--portal-ink); }
+    &.erp-inventory-loss .panel:has(> .erp-entry) { padding: 24px; }
+    &.erp-inventory-loss .panel:has(> .table-wrap) { padding: 0; overflow: hidden; }
+    .erp-entry { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; margin-top: 24px; align-items: end; }
+    .erp-entry .erp-wide { grid-column: auto; }
+    .erp-entry label { margin: 0; min-width: 0; font-size: 13px; font-weight: 600; color: var(--portal-muted); }
+    :is(.erp-entry,.nova-form) :is(input:not([type=hidden],[type=checkbox],[type=radio]),select) {
+        min-width: 0;
+        height: 46px;
+        border: 1px solid #cfd8e3;
+        border-radius: 12px;
+        background: var(--portal-soft);
+        color: var(--portal-ink);
+        font-size: 14px;
+    }
+    .btn-primary { min-height: 44px; background: var(--portal-blue); border-radius: 12px; padding-inline: 24px; }
+    .btn-primary:hover { background: #12398a; }
+}
