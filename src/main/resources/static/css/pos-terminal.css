@@ -1,0 +1,18 @@
+#saleEntryForm :is(#posCash,#posCatalog)[hidden]{display:none!important}
+#saleEntryForm :is(#posCash,#posCatalog){display:grid;gap:12px;min-width:0;grid-column:1/-1;color:#0f1b33}
+#saleEntryForm :is(#posTender,#posFind){width:100%;box-sizing:border-box;border:1px solid #cfd8e3;border-radius:12px;padding:12px;font:500 16px Inter,system-ui;background:#f4f6fa;color:#0f1b33}
+#saleEntryForm :is(#posCategories,#posQuick){display:flex;flex-wrap:wrap;gap:7px}
+#saleEntryForm #posProducts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr));gap:10px;max-height:35vh;overflow:auto;padding:3px}
+#saleEntryForm :is(#posCash,#posCatalog) button{padding:10px 13px;min-height:44px;border-radius:12px;border:1px solid #dce4ed;background:#f4f7fa;color:#1746a2;font:650 14px Inter,system-ui;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+#saleEntryForm #posProducts button{display:grid;align-content:center;gap:8px;text-align:left;min-height:86px;background:#fff;color:#0f1b33}
+#saleEntryForm #posProducts strong{color:#0b7285;font-size:15px}
+#saleEntryForm #posCatalog button[aria-pressed=true],#saleEntryForm #posProducts button[aria-pressed=true] strong{background:#1746a2;color:white}
+#saleEntryForm :is(#posCash,#posCatalog) button:is(:hover,:focus-visible){outline:2px solid #4582dc}
+#saleEntryForm #posChange{font-size:20px;font-weight:750;color:#08735f}
+#saleEntryForm #posChange.short{color:#b91c1c}
+#saleEntryForm #posCatalog small{color:#53637b}
+#saleEntryForm :is(.sale-details,.sale-summary){border-radius:20px;min-width:0}
+@media(min-width:1100px){
+ main[data-operations] #saleEntryForm{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start;gap:24px}
+ main[data-operations] #saleEntryForm .sale-summary{position:sticky;top:88px;max-height:calc(100dvh - 108px);overflow:auto}
+}

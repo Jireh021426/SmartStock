@@ -18,6 +18,8 @@
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <link rel="stylesheet" th:href="@{/css/operations.css(v=2)}">
 <script defer th:src="@{/js/operations.js(v=2)}"></script>
+<link rel="stylesheet" th:href="@{/css/pos-terminal.css(v=1)}">
+<script defer th:src="@{/js/pos-terminal.js(v=1)}"></script>
 <main data-operations class="sale-entry-page">
     <div class="topbar">
         <h1 class="page-title">New Sale</h1>
@@ -28,7 +30,7 @@
     <form id="saleEntryForm" class="sale-layout" th:action="@{/sales/save}" th:object="${saleForm}" method="post">
         <input type="hidden" th:field="*{requestId}">
         <section class="panel sale-details" aria-labelledby="saleDetailsTitle">
-            <h2 id="saleDetailsTitle">Sale details</h2>
+            <h2 id="saleDetailsTitle">Select product</h2>
 
             <div class="sale-stall" th:unless="${adminSale}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -68,12 +70,18 @@
             </div>
             <small class="error-text" th:if="${#fields.hasErrors('locationId')}" th:errors="*{locationId}"></small>
 
+            <div id="posCatalog" hidden>
+                <input type="search" id="posFind" aria-label="Search products or SKU" placeholder="Search products or SKU">
+                <div id="posCategories" aria-label="Categories"></div>
+                <div id="posProducts"></div>
+                <small>One product per sale. Save each sale separately.</small>
+            </div>
             <label class="sale-field">
                 Product
-                <select data-option-search="products" id="productId" th:field="*{productId}" required>
+                <select id="productId" th:field="*{productId}" required>
                     <option value="">Select product</option>
                     <option th:each="p : ${products}" th:value="${p.id}"
-                            th:data-product-name="${p.name}" th:data-price="${p.price}"
+                            th:data-category="${p.category}" th:data-sku="${p.sku}" th:data-product-name="${p.name}" th:data-price="${p.price}"
                             th:text="${p.name + ' · ₱' + p.price + '/kg'}"></option>
                 </select>
                 <small class="error-text" th:if="${#fields.hasErrors('productId')}" th:errors="*{productId}"></small>
@@ -122,7 +130,7 @@
         </section>
 
         <section class="panel sale-summary" aria-labelledby="saleSummaryTitle">
-            <h2 id="saleSummaryTitle">Sale summary</h2>
+            <h2 id="saleSummaryTitle">Current ticket</h2>
             <dl class="sale-summary-lines">
                 <div><dt>Product</dt><dd id="summaryProduct">—</dd></div>
                 <div><dt>Price per kg</dt><dd id="summaryPrice">—</dd></div>
@@ -133,6 +141,12 @@
                 <span id="summaryTotalLabel">Total to collect</span>
                 <strong id="summaryTotal">—</strong>
                 <span id="summaryCollected" hidden>Collected now <b>₱0.00</b></span>
+            </div>
+            <div id="posCash" hidden>
+                <label for="posTender">Cash received (₱)</label>
+                <input type="text" id="posTender" inputmode="decimal" autocomplete="off" placeholder="Optional">
+                <div id="posQuick"></div>
+                <output id="posChange" aria-live="polite"></output>
             </div>
             <div class="form-actions">
                 <a class="btn btn-ghost" th:href="@{/sales}">Cancel</a>
