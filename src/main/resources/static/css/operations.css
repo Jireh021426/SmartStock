@@ -1,4 +1,4 @@
-/* Loaded only by the four operations views. Keep the application shell in charge of navigation offsets. */
+/* Loaded only by the operations views. Keep the application shell in charge of navigation offsets. */
 :root body > main[data-operations] {
     --ops-blue: #1746a2;
     --ops-teal: #0b7285;
@@ -80,12 +80,6 @@ main[data-operations] #summaryTotal { color: var(--ops-teal); font: 700 30px/1.2
 main[data-operations] .sale-summary-lines div { padding-block: 14px; }
 main[data-operations] .sale-details { gap: 20px; }
 main[data-operations] .erp-entry > label { min-width: 0; }
-@media (min-width: 1200px) {
-    main[data-operations] .sale-layout { grid-template-columns: minmax(0,7fr) minmax(0,5fr); gap: 24px; }
-    main[data-operations] .sale-summary { position: sticky; top: 90px; }
-    main[data-operations] .control-fields.erp-entry { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; align-items: end; }
-    main[data-operations] .erp-entry .erp-submit { grid-column: auto; }
-}
 @media (max-width: 767px) {
     main[data-operations] .sale-layout,
     main[data-operations] .sale-admin-fields,
@@ -112,6 +106,136 @@ main[data-operations] .erp-lot-toolbar label { min-width: 0; }
     font-weight: 700;
 }
 main[data-operations] .erp-lot-toolbar .btn:hover { background: #eef6f8; }
-@media (min-width: 1100px) {
-    main[data-operations].sales-page .topbar { margin-bottom: 24px; }
+/* Desktop operations shell. Keep the drawer and mobile hero under the existing mobile styles. */
+@media screen and (min-width: 1100px) {
+    :root[data-theme] body:has(> main[data-operations]) {
+        --ops-muted: #5b6577;
+        --ops-fill: #f4f6fa;
+        --ops-gradient: linear-gradient(90deg, #00bcd4, #1746a2, #6200ea);
+        background: #f4f7fa !important;
+        font-family: "SmartStock Inter", system-ui, sans-serif !important;
+
+        & > .ss-shell #ss-sidebar {
+            background: linear-gradient(90deg,#1746a208 1px,transparent 1px) 0 0 / 28px 28px,
+                        linear-gradient(#1746a208 1px,transparent 1px) 0 0 / 28px 28px, white !important;
+        }
+        .ss-shell .smart-topbar { padding-inline: 32px !important; }
+        .ss-shell .ss-current-page { font-size: 15px; font-weight: 700; }
+        .ss-shell .ss-sidebar-toggle { width: 32px; height: 32px; min-height: 32px; border-radius: 8px; }
+        .ss-shell :is(.ss-nav-alert,.topbar-profile > summary) { height: 36px; min-height: 36px; }
+        .ss-shell .ss-nav-alert { width: 36px; }
+        .ss-shell .ss-nav-alert span { background: #ef4444; font-size: 10px; }
+        .ss-shell .ss-avatar { width: 28px; height: 28px; background: #0b7285; border-radius: 8px; }
+        .ss-shell #ss-sidebar .ss-nav-group[open] > summary { background: #eff6ff80; color: #1746a2 !important; font-weight: 700; }
+        .ss-shell #ss-sidebar nav a.active { background: #e6efff !important; }
+        .ss-shell .portal-status span { font-weight: 600; }
+
+        & > main[data-operations] {
+            --ops-display: "Portal Display", "SmartStock Inter", sans-serif;
+            width: 100%;
+            max-width: 1500px !important;
+            padding: 28px 32px !important;
+            margin-inline: auto;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            & > :is(.topbar,.dc-topbar,.hr-heading,.stats,.panel,.dc-panel,.hr-card,.dc-note,.sale-layout,h1) { margin-block: 0 !important; }
+            & > .operations-caption { margin: -16px 0 0; }
+            h1 { font: 700 36px/1 var(--ops-display) !important; letter-spacing: -.025em !important; }
+            h1::before { width: 40px; }
+            :is(.page-sub,.hr-subtitle,.operations-caption) { font: 400 14px/1.45 "SmartStock Inter",sans-serif; color: var(--ops-muted); }
+            :is(.page-sub,.hr-subtitle) { margin: 8px 0 0; }
+            :is(.panel,.hr-card,.dc-panel) {
+                padding: 24px !important;
+                background: white !important;
+                border: 1px solid var(--ops-border) !important;
+                border-radius: 20px !important;
+                box-shadow: 0 8px 25px #0f1b330a !important;
+            }
+            :is(.panel > h2,.panel-head h3,.dc-panel-head h3,.hr-card-heading h2) {
+                font: 700 20px/1.3 var(--ops-display) !important;
+                text-transform: none;
+                color: var(--ops-ink);
+                margin: 0;
+            }
+            .panel-head h3 { border: none; padding: 0; }
+            .panel-head h3::before {
+                content: ""; display: inline-block; width: 6px; height: 20px;
+                margin-right: 10px; vertical-align: middle; border-radius: 6px; background: var(--ops-gradient);
+            }
+            :is(.panel-head,.dc-panel-head) { padding: 0 0 12px; margin: 0 0 16px; background: white; border-bottom: 1px solid #edf1f5; }
+            :is(.table-wrap,.hr-table-wrap,.dc-table-wrap) { margin: 0; max-width: 100%; border: 1px solid var(--ops-border); border-radius: 14px; overflow-x: auto; }
+            thead th { text-transform: uppercase !important; font-size: 12px !important; padding: 14px 16px; }
+            tbody td { font-size: 14px; padding: 16px; border-bottom-color: #edf1f5; }
+            :is(.empty-state,.dc-empty) { padding-block: 40px; text-align: center; }
+            [data-sale-receipt] { display: inline-flex; align-items: center; min-height: 32px !important; height: 32px; padding: 0 14px; border-radius: 8px !important; font-size: 12px; }
+            [data-sale-time] { white-space: nowrap; }
+
+            form :is(label,legend,.hr-label) { color: var(--ops-muted); font: 600 13px/1.45 "SmartStock Inter",sans-serif; }
+            form :is(select,textarea,input:not([type=hidden],[type=checkbox],[type=radio])) {
+                box-sizing: border-box;
+                height: 46px !important;
+                margin: 0;
+                padding: 0 14px !important;
+                background-color: var(--ops-fill) !important;
+                border: 1px solid #cfd8e3 !important;
+                border-radius: 12px !important;
+                font: 400 14px "SmartStock Inter",sans-serif !important;
+                &:focus { outline: 2px solid var(--ops-blue); background-color: white !important; }
+            }
+            form textarea[name] { height: auto !important; min-height: 96px !important; padding: 14px !important; }
+            :is(.hr-help,.form-hint,.dc-hint) { color: var(--ops-muted); font-size: 12px; }
+            :is(.btn,.hr-btn,.hr-evidence) { min-height: 44px; border-radius: 12px !important; padding: 0 20px; font-size: 14px; }
+            :is(.btn-primary,.hr-btn-primary):not(:disabled):hover { background: #12398a !important; }
+            .ops-search,.erp-entry > label,.erp-lot-toolbar label { display: grid; gap: 6px; min-width: 0; margin: 0; }
+            .ops-search input { width: 100%; }
+            .control-fields.erp-entry { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; align-items: end; }
+            .erp-entry .erp-submit { grid-column: 1/-1; justify-content: flex-start; }
+            .erp-lot-toolbar { align-items: center; margin-block: 20px; }
+            .erp-lot-toolbar select[name], #reportDate { height: 44px !important; }
+            #reportDate { width: 140px; background: white !important; }
+            .erp-metrics > div { padding: 16px; background: var(--ops-fill); border: 1px solid var(--ops-border); border-radius: 14px; }
+            .erp-metrics dd { font: 700 24px/1.25 var(--ops-display) !important; }
+            .dc-panel-body,.dc-panel > .dc-form { padding: 0; }
+            .dc-panel-body > p { margin: 6px 0; font-size: 14px; color: var(--ops-muted); }
+            .dc-panel-body > p a { color: var(--ops-blue); text-decoration: underline; }
+            .dc-panel-body > .dc-muted { padding: 40px; background: #f4f6fa80; border: 1px dashed #cfd8e3; border-radius: 14px; }
+            .dc-date-accent { color: var(--ops-blue); }
+            .dc-stats-grid { grid-template-columns: repeat(4,minmax(0,1fr)) !important; gap: 16px !important; }
+            .dc-kpi { background: var(--ops-fill) !important; border-radius: 16px !important; box-shadow: none !important; padding: 20px !important; }
+            .dc-kpi h2 { font: 700 26px/1.2 var(--ops-display) !important; }
+            .dc-kpi small { font-size: 11px; font-weight: 700; text-transform: uppercase; }
+            .dc-note:not(.dc-note-warning) { background: var(--ops-fill); border-radius: 12px; padding: 16px; font-size: 13px; }
+            & > .dc-note { background: white !important; border: 1px solid var(--ops-border); }
+            .dc-form-grid { gap: 20px; align-items: start; }
+            .dc-form-grid .full-width { grid-column: 1/-1; }
+            .dc-form-actions { margin-top: 20px; }
+            .stats.triple { grid-template-columns: repeat(3,minmax(0,1fr)); }
+            &.customers-page .stats { grid-template-columns: 1fr; max-width: none; width: 100%; }
+            .rem-kpi h2 { font: 700 30px/1.2 var(--ops-display) !important; }
+            .rem-kpi .kpi-icon { background: #eef6f8; color: #0b7285; }
+            .rem-kpi:nth-child(2) .kpi-icon { background: #eff6ff; color: #1746a2; }
+            &.customers-page .kpi-icon,.rem-kpi:nth-child(3) .kpi-icon { background: #fffbeb; color: #b45309; }
+            .sale-layout { grid-template-columns: minmax(0,7fr) minmax(0,5fr); gap: 24px; }
+            .sale-summary { position: sticky; top: 96px; }
+            #weightKg { height: 64px !important; padding-right: 52px !important; font: 700 32px var(--ops-display) !important; }
+            .sale-quick-weights button { height: 40px; }
+            .sale-payment-options input:checked + span { background: #eff6ff !important; border-color: var(--ops-blue) !important; color: var(--ops-blue) !important; }
+            #summaryTotal { font: 700 32px/1.2 var(--ops-display); color: var(--ops-blue); }
+            #saveSale:disabled { opacity: 1; background: #8fa8d6 !important; border-color: #8fa8d6 !important; }
+            :is(.status-in,.dc-badge-in) { --pill: #15803d; --wash: #f0fdf4; --edge: #bbf7d0; }
+            :is(.status-warn,.dc-badge-warn,.erp-status.pending) { --pill: #92400e; --wash: #fffbeb; --edge: #fde68a; }
+            .dc-badge-out { --pill: #dc2626; --wash: #fef2f2; --edge: #fecaca; }
+            :is(.dc-badge,.status-badge,.erp-status.pending) {
+                color: var(--pill,#1746a2) !important;
+                background: var(--wash,#eff6ff) !important;
+                border: 1px solid var(--edge,#bfdbfe) !important;
+                display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; font-size: 12px; text-transform: uppercase;
+            }
+            :is(.dc-payment-pills .dc-badge,.status-badge)::before {
+                content: ""; width: 6px; height: 6px; background: currentColor; border-radius: 50%;
+            }
+        }
+    }
 }
