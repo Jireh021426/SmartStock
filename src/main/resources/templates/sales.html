@@ -14,11 +14,12 @@
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=tabs2)}">
 <div th:replace="~{fragments/navigation :: mobileHero('Sales', null)}"></div>
-<main class="sales-page">
+<link rel="stylesheet" th:href="@{/css/operations.css(v=1)}">
+<main data-operations class="sales-page">
 
     <div class="topbar">
         <div>
-            <h2 class="page-title">Sales Management</h2>
+            <h1 class="page-title">Sales Management</h1>
             <p class="page-sub">Cash, GCash and utang. Sales and collections are tracked separately.</p>
         </div>
         <a class="btn btn-primary" th:if="${isAdmin or isCashier}" th:href="@{/sales/new}">+ New Sale</a>

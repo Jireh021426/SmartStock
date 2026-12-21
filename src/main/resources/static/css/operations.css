@@ -1,0 +1,117 @@
+/* Loaded only by the four operations views. Keep the application shell in charge of navigation offsets. */
+:root body > main[data-operations] {
+    --ops-blue: #1746a2;
+    --ops-teal: #0b7285;
+    --ops-ink: #0f1b33;
+    --ops-border: #e3e9f0;
+    --ops-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+    color: var(--ops-ink);
+    min-width: 0;
+    max-width: 1500px;
+}
+:root body > main[data-operations] h1 {
+    color: var(--ops-ink) !important;
+    font: 700 clamp(23px, 3vw, 36px)/1.12 var(--ops-display) !important;
+    letter-spacing: -.035em;
+    overflow-wrap: anywhere;
+}
+main[data-operations] h1::before {
+    content: "";
+    display: inline-block;
+    vertical-align: middle;
+    width: clamp(20px, 4vw, 40px);
+    height: 6px;
+    border-radius: 10px;
+    margin-right: 12px;
+    background: linear-gradient(90deg, #00bcd4, #1746a2, #6200ea);
+}
+main[data-operations] .operations-caption { margin: 8px 0 24px; color: #5b6577; font-size: 14px; }
+:root[data-theme] body > main[data-operations] :is(.hr-card, .panel) {
+    min-width: 0;
+    background: white !important;
+    border: 1px solid var(--ops-border) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 8px 25px rgb(15 27 51 / 4%) !important;
+}
+:root body > main[data-operations] :is(.panel > h2, .panel-head h3, .hr-card-heading h2) {
+    font: 700 20px/1.3 var(--ops-display);
+    letter-spacing: -.025em;
+}
+:root body > main[data-operations] form :is(select, input:not([type=hidden],[type=radio],[type=checkbox])) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    border-radius: 12px !important;
+    background-color: #f4f6fa !important;
+}
+main[data-operations] :is(button, a, input, select):focus-visible {
+    outline: 3px solid #0b7285;
+    outline-offset: 2px;
+}
+:root body > main[data-operations] :is(.btn-primary, .hr-btn-primary):enabled,
+:root body > main[data-operations] a.btn-primary {
+    background: var(--ops-blue) !important;
+    color: white !important;
+    border-radius: 12px !important;
+    min-height: 44px;
+}
+main[data-operations] :is(.table-wrap, .hr-table-wrap) { max-width: 100%; overflow-x: auto; }
+:root body > main[data-operations] thead th {
+    background: #f4f6fa !important;
+    color: #5b6577 !important;
+    font-size: 11px;
+    letter-spacing: .055em;
+    text-transform: uppercase;
+}
+main[data-operations] tbody tr:hover { background: #eef6f8; }
+main[data-operations] .panel-head h3 { border-left: 5px solid var(--ops-blue); padding-left: 12px; }
+main[data-operations] .stats.triple { gap: 20px; }
+main[data-operations] .rem-kpi small { letter-spacing: .055em; }
+:root body > main[data-operations] .rem-kpi h2 { font: 700 clamp(23px, 2.4vw, 30px)/1.2 var(--ops-display); }
+main[data-operations] .rem-kpi .kpi-icon { width: 40px; height: 40px; border-radius: 12px; }
+:root body > main[data-operations] .sale-total {
+    background: #eef6f8 !important;
+    border: 1px solid #0b728533 !important;
+    border-radius: 16px;
+    padding: 20px;
+    overflow-wrap: anywhere;
+}
+main[data-operations] #summaryTotal { color: var(--ops-teal); font: 700 30px/1.2 var(--ops-display); }
+main[data-operations] .sale-summary-lines div { padding-block: 14px; }
+main[data-operations] .sale-details { gap: 20px; }
+main[data-operations] .erp-entry > label { min-width: 0; }
+@media (min-width: 1200px) {
+    main[data-operations] .sale-layout { grid-template-columns: minmax(0,7fr) minmax(0,5fr); gap: 24px; }
+    main[data-operations] .sale-summary { position: sticky; top: 90px; }
+    main[data-operations] .control-fields.erp-entry { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; align-items: end; }
+    main[data-operations] .erp-entry .erp-submit { grid-column: auto; }
+}
+@media (max-width: 767px) {
+    main[data-operations] .sale-layout,
+    main[data-operations] .sale-admin-fields,
+    main[data-operations] .control-fields.erp-entry { grid-template-columns: minmax(0,1fr); }
+    main[data-operations] .stats.triple { gap: 12px; }
+    main[data-operations] .sale-total { flex-wrap: wrap; }
+}
+
+main[data-operations] .erp-lot-toolbar > .control-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 260px) auto;
+    align-items: end;
+    max-width: 100%;
+}
+main[data-operations] .erp-lot-toolbar label { min-width: 0; }
+:root body > main[data-operations] .erp-lot-toolbar .btn {
+    width: auto;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid #cfd8e3;
+    border-radius: 12px;
+    color: var(--ops-blue);
+    background: white;
+    font-weight: 700;
+}
+main[data-operations] .erp-lot-toolbar .btn:hover { background: #eef6f8; }
+@media (min-width: 1100px) {
+    main[data-operations].sales-page .topbar { margin-bottom: 24px; }
+}

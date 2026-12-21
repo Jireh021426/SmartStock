@@ -1,7 +1,11 @@
 <!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Inventory Lots | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
 <body><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
-<main class="control-workspace erp-workspace erp-stock-lots">
-<h1>Inventory lots</h1><p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
+<link rel="stylesheet" th:href="@{/css/operations.css(v=1)}">
+<script defer th:src="@{/js/operations.js(v=1)}"></script>
+<main data-operations class="control-workspace erp-workspace erp-stock-lots">
+<h1>Inventory lots</h1>
+<p class="operations-caption">Track acquisition costs, remaining weight and expiration dates by location.</p>
+<p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
 <section class="panel"><h2>Tracked stock by location</h2>
 <p class="erp-guidance">Acquisition value includes tracked lots. Stock without documented acquisition details remains untracked. Age warnings prompt a stock check; expiration is shown separately when known.</p>
 <div class="erp-lot-toolbar">
@@ -32,7 +36,7 @@
 <a class="btn" th:if="${ledger.hasNext()}" th:href="@{/stock-lots(lotId=${selectedLot},locationId=${selectedLocation},page=${ledger.number + 1})}">Next</a></nav>
 </section>
 <section class="panel"><h2>Reconcile documented opening stock</h2><p>Assign acquisition details to existing stock using a supporting record. This leaves the recorded weight unchanged.</p>
-<form method="post" th:action="@{/stock-lots/opening}" class="control-fields erp-entry">
+<form data-restore-on-error method="post" th:action="@{/stock-lots/opening}" class="control-fields erp-entry">
 <label>Location<select name="locationId" required><option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}"></option></select></label>
 <label>Product<select data-option-search="products" name="productId" required><option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option></select></label>
 <label>Weight (kg)<input name="kg" type="number" step="0.001" min="0.001" inputmode="decimal" required></label><label>Cost (PHP/kg)<input name="cost" type="number" step="0.01" min="0.01" inputmode="decimal" required></label>
