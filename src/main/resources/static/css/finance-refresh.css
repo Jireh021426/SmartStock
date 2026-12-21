@@ -1,0 +1,50 @@
+@font-face{font-family:SSInter;src:url(login-fonts/inter.woff2) format("woff2");font-display:swap;font-weight:100 900}
+@font-face{font-family:SSGrotesk;src:url(login-fonts/space-grotesk-bold.woff2) format("woff2");font-display:swap;font-weight:700}
+@media screen {
+body:has(main[data-ss-finance]){background:#f4f7fa}
+body main[data-ss-finance]{
+ --ink:#0f1b33;--sub:#5b6577;--line:#e3e9f0;--blue:#1746a2;
+ font:14px/1.5 SSInter,system-ui,sans-serif;color:var(--ink);min-width:0;
+ font-variant-numeric:tabular-nums;
+}
+body main[data-ss-finance] :is(h1,.page-title,h2,h3,.section-title){
+ font-family:SSGrotesk,SSInter,sans-serif;font-weight:700;color:var(--ink);line-height:1.18;overflow-wrap:anywhere
+}
+body main[data-ss-finance] :is(h1,.page-title){font-size:clamp(24px,3vw,34px);letter-spacing:-.035em}
+body main[data-ss-finance] :is(h2,.section-title){font-size:20px}
+body main[data-ss-finance] :is(.panel,.rem-card){
+ background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 25px #0f1b330a;min-width:0
+}
+body main[data-ss-finance].erp-workspace>.panel{padding:clamp(14px,2vw,24px);margin-block:20px}
+body main[data-ss-finance] :is(.page-sub,.panel-desc,.form-note,.muted,dt){color:var(--sub)}
+body main[data-ss-finance] .erp-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin:20px 0 0}
+body main[data-ss-finance] .erp-metrics>div{background:#f4f6fa;border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+body main[data-ss-finance] .erp-metrics dt{font:500 12px/1.4 SSInter,sans-serif;text-transform:none;letter-spacing:0}
+body main[data-ss-finance] .erp-metrics dd{font:700 clamp(18px,1.7vw,24px)/1.25 SSGrotesk,sans-serif;overflow-wrap:anywhere;margin:5px 0 0}
+body main[data-ss-finance] :is(.control-fields,.form-grid){gap:16px}
+body main[data-ss-finance] label{font:600 13px/1.5 SSInter,sans-serif;color:var(--sub);min-width:0}
+body main[data-ss-finance] :is(input:not([type=hidden],[type=radio],[type=checkbox],[type=submit]),select,textarea){
+ border:1px solid #cfd8e3;border-radius:12px;background-color:white;color:var(--ink);min-height:44px;max-width:100%;min-width:0;font:500 14px SSInter,sans-serif
+}
+body main[data-ss-finance] .btn{min-height:44px;border-radius:12px;font:700 14px SSInter,sans-serif;white-space:normal}
+body main[data-ss-finance] .btn.btn-primary{background:#1746a2;color:white;border-color:#1746a2;box-shadow:none}
+body main[data-ss-finance] .btn.btn-primary:hover{background:#12398a}
+body main[data-ss-finance] :focus-visible{outline:3px solid #5488e0;outline-offset:2px}
+body main[data-ss-finance] .table-wrap{max-width:100%;overflow-x:auto;border-radius:14px;border:1px solid var(--line)}
+body main[data-ss-finance] table :is(th,td){padding:14px 16px;border-bottom:1px solid #edf1f5;font-size:13px}
+body main[data-ss-finance] table th{background:#f4f6fa;color:#44506a;font-weight:600}
+body main[data-ss-finance] tbody tr:hover{background:#f6faff}
+body main[data-ss-finance] .chip-btn{border-radius:12px;min-height:40px}
+body main[data-ss-finance] .chip-btn.active{background:#1746a2;color:white}
+body main[data-ss-finance] .rc-avatar{background:#e6efff;color:#1746a2}
+body main[data-ss-finance] .rc-block{background:#f4f6fa;border-radius:14px;padding:14px}
+}
+@media screen and (max-width:700px){
+ body main[data-ss-finance] .erp-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ body main[data-ss-finance] .erp-metrics>div{padding:10px}
+ body main[data-ss-finance] .erp-metrics dd{font-size:clamp(14px,4vw,18px)}
+ body main[data-ss-finance] :is(.form-grid,.control-fields,.rc-grid){grid-template-columns:minmax(0,1fr);flex-wrap:wrap}
+ body main[data-ss-finance] :is(.rem-toolbar,.rem-filters,.topbar,.form-actions){flex-wrap:wrap;gap:8px}
+ body main[data-ss-finance] :is(input,select,textarea){font-size:16px!important}
+ body main[data-ss-finance] .rem-search input{padding-left:40px}
+}

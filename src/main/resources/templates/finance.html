@@ -3,7 +3,8 @@
 <body class="mobile-workspace"><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
 <link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=tabs2)}">
 <div th:replace="~{fragments/navigation :: mobileHero('Finance', ${#temporals.format(from, 'd MMM yyyy') + ' – ' + #temporals.format(through, 'd MMM yyyy')})}"></div>
-<main class="control-workspace erp-workspace erp-finance">
+<link rel="stylesheet" th:href="@{/css/finance-refresh.css(v=1)}">
+<main data-ss-finance="" class="control-workspace erp-workspace erp-finance">
 <h1>Finance</h1><p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
 <section class="panel"><h2>Period activity (PHP)</h2>
 <form method="get" th:action="@{/finance}" class="control-fields"><label>From<input type="date" name="from" th:value="${from}" required></label><label>Through<input type="date" name="through" th:value="${through}" required></label><button class="btn btn-primary">Apply</button></form>

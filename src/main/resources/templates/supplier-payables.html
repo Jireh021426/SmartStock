@@ -4,7 +4,8 @@
 <title>Supplier Payables | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
 <body><header th:replace="~{fragments/navigation :: siteHeader}"></header>
 <link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
-<main class="control-workspace erp-workspace erp-supplier-payables">
+<link rel="stylesheet" th:href="@{/css/finance-refresh.css(v=1)}">
+<main data-ss-finance="" class="control-workspace erp-workspace erp-supplier-payables">
 <h1>Supplier payables</h1><p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
 <section class="panel"><h2>Monthly statement</h2>
 <form th:action="@{/supplier-payables}" method="get" class="control-fields">
