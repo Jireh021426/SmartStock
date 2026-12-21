@@ -1,0 +1,24 @@
+@media screen {
+  :root body .ss-shell .topbar-profile[open] .topbar-profile-menu {
+    background: #fff !important;
+    flex-direction: column;
+  }
+  :root body .ss-shell .topbar-profile .topbar-profile-menu .topbar-account {
+    color: #0f1b33 !important;
+  }
+  :root body .ss-shell .topbar-profile .topbar-profile-menu .topbar-logout {
+    color: #bd1d24 !important;
+  }
+  /* Header text rules otherwise override the link and button colors. */
+  :root body .ss-shell .topbar-profile .topbar-profile-menu :is(.topbar-account,.topbar-logout) > span {
+    color: inherit !important;
+    -webkit-text-fill-color: currentColor !important;
+    font-weight: 700 !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+  }
+  :root body .ss-shell .topbar-profile .topbar-profile-menu :is(.topbar-account,.topbar-logout):focus-visible {
+    outline: 2px solid #1746a2 !important;
+    outline-offset: -2px;
+  }
+}
