@@ -1,0 +1,30 @@
+@font-face{font-family:SSInter;src:url(login-fonts/inter.woff2) format("woff2");font-display:swap;font-weight:100 900}
+@font-face{font-family:SSGrotesk;src:url(login-fonts/space-grotesk-bold.woff2) format("woff2");font-display:swap;font-weight:700}
+@media(min-width:1100px){
+ body.ss-bell-ready .ss-shell .ss-sidebar-notifications{display:none!important}
+ body.dashboard-screen main.dashboard-page .metric-card{background:#fff;border:1px solid #e3e9f0;border-radius:20px;box-shadow:0 8px 25px #0f1b330a}
+ body.dashboard-screen main.dashboard-page .page-title{font:700 36px/1.12 SSGrotesk,sans-serif;letter-spacing:-.035em}
+}
+.ss-shell a.ss-nav-alert{position:relative}
+.ss-shell a.ss-nav-alert[data-unread=yes]:before{content:"";position:absolute;right:4px;top:4px;background:#ef4444;border:2px solid white;width:9px;height:9px;border-radius:50%;z-index:2}
+#ssInbox{position:fixed;inset:auto 10px auto auto;top:70px;margin:0;width:min(408px,100vw - 16px);max-height:62dvh;padding:0;background:white;border:1px solid #e3e9f0;border-radius:19px;box-shadow:0 18px 56px #11255030;color:#0f1b33;font:14px/1.4 SSInter,system-ui,sans-serif;overflow:auto}
+#ssInbox:popover-open{display:flex;flex-direction:column}
+#ssInbox :is(div:not(.entries),footer){display:flex;align-items:center;gap:8px;padding:10px 16px;flex-wrap:wrap;border-bottom:1px solid #edf1f5}
+#ssInbox strong{font:700 19px SSGrotesk,sans-serif}
+#ssInbox span,#ssInbox button,#ssInbox footer a{font:700 12px SSInter,sans-serif;color:#1746a2;background:#eef4ff;border:0;border-radius:20px;padding:9px 12px;text-decoration:none}
+#ssInbox button{cursor:pointer;min-height:34px}
+#ssInbox button:disabled{opacity:.5;cursor:default}
+#ssInbox button[aria-pressed=true]{background:#1746a2;color:white}
+#ssInbox div>button:last-child{margin-left:auto;background:none}
+#ssInbox .entries{overflow:auto;overscroll-behavior:contain;min-height:0}
+#ssInbox article{padding:15px 18px;border-bottom:1px solid #edf1f5;overflow-wrap:anywhere}
+#ssInbox .fresh{background:#f5f9ff;box-shadow:inset 3px 0 #1746a2}
+#ssInbox article a{font-weight:700;color:#0f1b33;text-decoration:none}
+#ssInbox a:hover{text-decoration:underline}
+#ssInbox small{display:block;color:#5b6577;font-size:12px;margin-top:5px}
+#ssInbox>small:not(:empty){padding:12px 18px}
+#ssInbox article button{background:none;padding:6px 0}
+#ssInbox footer{justify-content:center}
+#ssInbox footer button{width:100%;border-radius:10px}
+#ssInbox footer a{background:none}
+#ssInbox [hidden]{display:none!important}
