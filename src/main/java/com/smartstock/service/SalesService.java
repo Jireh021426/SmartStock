@@ -88,6 +88,48 @@ public class SalesService {
     // RECORD NEW SALE
     // ========================================
 
+    @Transactional(readOnly = true)
+    public java.util.Map<Long, BigDecimal> ticketStock(Long stall) {
+        var result = new java.util.HashMap<Long, BigDecimal>();
+        locationInventories.findByLocationId(stall).forEach(b ->
+                result.put(b.getProduct().getId(), b.getStockKg()));
+        return result;
+    }
+
+    // Lock products in stable order. Every line uses the existing cashier, lot and closing checks.
+    @Transactional
+    public List<Long> checkout(Authentication actor, java.util.UUID ticket, Long stall,
+            Long cashier, PaymentMethod method, Long customer, List<Long> ids,
+            List<String> weights, List<String> prices) {
+        if (ids.isEmpty() || ids.size() > 50 || ids.size() != weights.size() ||
+                ids.size() != prices.size() || ids.stream().anyMatch(java.util.Objects::isNull)
+                || ids.stream().distinct().count() != ids.size())
+            throw new IllegalArgumentException("Use 1–50 distinct products.");
+        if (sales.findBySaleRequestId(ticket.toString()).isPresent())
+            throw new IllegalArgumentException("Ticket already recorded. Check Sales History.");
+        boolean admin = actor.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        var result = new java.util.ArrayList<Long>();
+        for (Long id : ids.stream().sorted().toList()) {
+            int i = ids.indexOf(id);
+            if (!weights.get(i).matches("[0-9]{1,11}([.][0-9]{1,3})?") ||
+                    !prices.get(i).matches("[0-9]{1,14}([.][0-9]{1,2})?"))
+                throw new IllegalArgumentException("Invalid ticket weight or price.");
+            SaleForm line = new SaleForm();
+            line.setRequestId(result.isEmpty() ? ticket : java.util.UUID.randomUUID());
+            line.setProductId(id);
+            line.setWeightKg(new BigDecimal(weights.get(i)));
+            line.setLocationId(stall);
+            line.setCashierId(cashier);
+            line.setCustomerId(customer);
+            line.setPaymentMethod(method);
+            Sale saved = admin ? recordSaleAsAdmin(actor, line) : recordSale(actor.getName(), line);
+            if (saved.getPricePerKg().compareTo(new BigDecimal(prices.get(i))) != 0)
+                throw new IllegalArgumentException("Price changed. Reload and review the ticket.");
+            result.add(saved.getId());
+        }
+        return result;
+    }
+
     @Transactional
     public Sale recordSale(String username, SaleForm form) {
         Employee cashier = requireCashier(username);

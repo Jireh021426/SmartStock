@@ -1,159 +1,72 @@
 <!DOCTYPE html>
-<html data-theme="light" lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" data-theme="light" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>SmartStock | New Sale</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="stylesheet" th:href="@{/css/sales.css}">
-    <link rel="stylesheet" th:href="@{/css/gcash-qr.css(v=1)}">
-    <link rel="stylesheet" th:href="@{/css/sale-gcash-qr.css(v=1)}">
-    <script defer th:src="@{/js/gcash-qr.js(v=3)}"></script>
-    <script defer th:src="@{/js/sale-entry.js}"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SmartStock | POS Terminal</title>
+<link rel="stylesheet" th:href="@{/css/style.css}">
+<link rel="stylesheet" th:href="@{/css/gcash-qr.css(v=1)}">
+<script defer th:src="@{/js/gcash-qr.js(v=3)}"></script>
 </head>
 <body>
-
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
-
-    <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
-<link rel="stylesheet" th:href="@{/css/operations.css(v=2)}">
-<script defer th:src="@{/js/operations.js(v=2)}"></script>
-<link rel="stylesheet" th:href="@{/css/pos-terminal.css(v=1)}">
-<script defer th:src="@{/js/pos-terminal.js(v=1)}"></script>
-<main data-operations class="sale-entry-page">
-    <div class="topbar">
-        <h1 class="page-title">New Sale</h1>
-        <a class="back-link" th:href="@{/sales}">← Back to Sales</a>
-    </div>
-
-    <p class="error-msg" role="alert" th:if="${error}" th:text="${error}"></p>
-    <form id="saleEntryForm" class="sale-layout" th:action="@{/sales/save}" th:object="${saleForm}" method="post">
-        <input type="hidden" th:field="*{requestId}">
-        <section class="panel sale-details" aria-labelledby="saleDetailsTitle">
-            <h2 id="saleDetailsTitle">Select product</h2>
-
-            <div class="sale-stall" th:unless="${adminSale}">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                    <rect x="5" y="10" width="14" height="11" rx="2"/>
-                    <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
-                </svg>
-                <div>
-                    <span class="form-hint">Selling stall</span>
-                    <strong th:text="${assignedLocation.name + ' (' + assignedLocation.code + ')'}"></strong>
-                    <a class="sale-stock-link" th:href="@{/products}">Check stall stock</a>
-                </div>
-                <select id="locationId" th:field="*{locationId}" hidden>
-                    <option th:value="${assignedLocation.id}" th:text="${assignedLocation.name}"></option>
-                </select>
-            </div>
-
-            <div class="sale-admin-fields" th:if="${adminSale}">
-                <label>
-                    Responsible cashier
-                    <select id="cashierId" th:field="*{cashierId}" required>
-                        <option value="">Select active cashier</option>
-                        <option th:each="e : ${cashiers}" th:value="${e.id}"
-                                th:data-location-id="${e.assignedLocation.id}"
-                                th:text="${e.fullName + ' — ' + e.assignedLocation.name}"></option>
-                    </select>
-                    <small class="error-text" th:if="${#fields.hasErrors('cashierId')}" th:errors="*{cashierId}"></small>
-                </label>
-                <label>
-                    Selling stall
-                    <select id="locationId" th:field="*{locationId}" required>
-                        <option value="">Select the cashier’s stall</option>
-                        <option th:each="loc : ${locations}" th:value="${loc.id}" th:text="${loc.name + ' (' + loc.code + ')'}"></option>
-                    </select>
-                </label>
-                <p id="saleStallError" class="error-text" role="status" hidden>Select the stall assigned to this cashier.</p>
-                <p class="form-hint" th:if="${#lists.isEmpty(cashiers)}">Assign an active cashier to a stall under Employees before recording a sale.</p>
-            </div>
-            <small class="error-text" th:if="${#fields.hasErrors('locationId')}" th:errors="*{locationId}"></small>
-
-            <div id="posCatalog" hidden>
-                <input type="search" id="posFind" aria-label="Search products or SKU" placeholder="Search products or SKU">
-                <div id="posCategories" aria-label="Categories"></div>
-                <div id="posProducts"></div>
-                <small>One product per sale. Save each sale separately.</small>
-            </div>
-            <label class="sale-field">
-                Product
-                <select id="productId" th:field="*{productId}" required>
-                    <option value="">Select product</option>
-                    <option th:each="p : ${products}" th:value="${p.id}"
-                            th:data-category="${p.category}" th:data-sku="${p.sku}" th:data-product-name="${p.name}" th:data-price="${p.price}"
-                            th:text="${p.name + ' · ₱' + p.price + '/kg'}"></option>
-                </select>
-                <small class="error-text" th:if="${#fields.hasErrors('productId')}" th:errors="*{productId}"></small>
-            </label>
-
-            <div class="sale-field">
-                <label for="weightKg">Weight sold</label>
-                <div class="sale-weight">
-                    <input id="weightKg" type="number" inputmode="decimal" step="0.001" min="0.001"
-                           max="99999999999.999" th:field="*{weightKg}" required placeholder="0.000"
-                           aria-describedby="weightUnit saleWeightError">
-                    <span id="weightUnit">kg</span>
-                </div>
-                <div class="sale-quick-weights" role="group" aria-label="Quick weights">
-                    <button type="button" data-weight="0.5">+0.5 kg</button>
-                    <button type="button" data-weight="1">+1 kg</button>
-                    <button type="button" data-weight="2">+2 kg</button>
-                    <button type="button" data-weight="0">Clear</button>
-                </div>
-                <small id="saleWeightError" class="error-text" hidden>Enter a positive weight with up to 11 whole digits and 3 decimal places.</small>
-                <small class="error-text" th:if="${#fields.hasErrors('weightKg')}" th:errors="*{weightKg}"></small>
-            </div>
-
-            <fieldset class="sale-payment">
-                <legend>Payment method</legend>
-                <div class="sale-payment-options">
-                    <label><input type="radio" th:field="*{paymentMethod}" th:value="'CASH'" required><span>Cash</span></label>
-                    <label><input type="radio" th:field="*{paymentMethod}" th:value="'GCASH'" required data-gcash-payment><span>GCash</span></label>
-                    <label><input type="radio" th:field="*{paymentMethod}" th:value="'CREDIT'" required><span>Utang</span></label>
-                </div>
-                <small class="error-text" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"></small>
-            </fieldset>
-
-            <button id="saleGcashQr" class="sale-qr-link" type="button" data-gcash-trigger hidden>Show GCash QR</button>
-            <div id="customerSection" hidden>
-                <label class="sale-field">
-                    Customer (required for Utang)
-                    <select data-option-search="customers" id="customerId" th:field="*{customerId}" disabled>
-                        <option value="">Select customer</option>
-                        <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.name + ' (' + c.phone + ')'}"></option>
-                    </select>
-                    <small class="error-text" th:if="${#fields.hasErrors('customerId')}" th:errors="*{customerId}"></small>
-                </label>
-                <a class="sale-qr-link" th:href="@{/customers/new}">Register a customer</a>
-            </div>
-        </section>
-
-        <section class="panel sale-summary" aria-labelledby="saleSummaryTitle">
-            <h2 id="saleSummaryTitle">Current ticket</h2>
-            <dl class="sale-summary-lines">
-                <div><dt>Product</dt><dd id="summaryProduct">—</dd></div>
-                <div><dt>Price per kg</dt><dd id="summaryPrice">—</dd></div>
-                <div><dt>Weight sold</dt><dd id="summaryWeight">—</dd></div>
-                <div><dt>Payment</dt><dd id="summaryPayment">—</dd></div>
-            </dl>
-            <div class="sale-total" aria-live="polite" aria-atomic="true">
-                <span id="summaryTotalLabel">Total to collect</span>
-                <strong id="summaryTotal">—</strong>
-                <span id="summaryCollected" hidden>Collected now <b>₱0.00</b></span>
-            </div>
-            <div id="posCash" hidden>
-                <label for="posTender">Cash received (₱)</label>
-                <input type="text" id="posTender" inputmode="decimal" autocomplete="off" placeholder="Optional">
-                <div id="posQuick"></div>
-                <output id="posChange" aria-live="polite"></output>
-            </div>
-            <div class="form-actions">
-                <a class="btn btn-ghost" th:href="@{/sales}">Cancel</a>
-                <button id="saveSale" class="btn btn-primary" type="submit" disabled>Save Sale</button>
-            </div>
-        </section>
-    </form>
+<link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
+<link rel="stylesheet" th:href="@{/css/ticket.css(v=2)}">
+<main class="ticket-page">
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<form id="ssTicket" method="post" th:action="@{/sales/save}">
+<input type="hidden" name="ticket" th:value="${saleForm.requestId}">
+<section class="catalog">
+<div class="head">
+<div class="row"><h1>Select Products</h1>
+<div class="pair">
+<select th:if="${adminSale}" name="cashierId" required aria-label="Cashier">
+<option value="">Cashier</option><option th:each="e : ${cashiers}" th:value="${e.id}" th:data-stall="${e.assignedLocation.id}" th:text="${e.username}"></option>
+</select>
+<b th:unless="${adminSale}" th:text="${currentUsername}"></b>
+<select name="locationId" required aria-label="Selling stall">
+<option th:if="${adminSale}" value="">Selling stall</option>
+<option th:each="loc : ${locations}" th:value="${loc.id}" th:text="${loc.name}"></option>
+</select></div></div>
+<div class="row filters"><input type="search" aria-label="Search by product or SKU" placeholder="Search chicken product or SKU…">
+<div class="tabs"><button type="button" aria-pressed="true">All</button><button type="button">Whole</button><button type="button">Parts</button></div></div>
+</div>
+<div class="cards">
+<button type="button" class="tile" th:each="p : ${products}" th:data-id="${p.id}" th:data-price="${p.price}" th:data-category="${p.category}">
+<span class="row"><small></small><em></em></span><b th:text="${p.name}"></b><code th:text="${p.sku}"></code>
+<span class="price"><strong></strong>/kg<i>+</i></span>
+</button>
+<p id="noMatches" hidden>No products found</p>
+</div>
+<template id="balances"><div th:each="stall : ${posStock}" th:data-stall="${stall.key}"><span th:each="entry : ${stall.value}" th:data-id="${entry.key}" th:text="${entry.value}"></span></div></template>
+</section>
+<section class="checkout">
+<div class="row head"><div><h2>Current Ticket <small id="count">0 items</small></h2>
+<span class="date" th:text="|Ticket #${#strings.substring(saleForm.requestId.toString(),0,8)} · ${#temporals.format(posDate,'d MMM yyyy')}|"></span></div>
+<button type="button" id="clear">Clear</button></div>
+<div class="lines">
+<div id="empty"><svg width="46" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 3h3l4 13h10M6 6h16l-3 7H8"/><circle cx="10" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg><h3>No items on ticket yet</h3>Tap a product to add it, then enter the weight.</div>
+</div>
+<div class="pay">
+<div class="row"><span>Total Weight</span><b id="kg">0.000 kg</b></div>
+<div class="row total"><b>Total to Collect</b><strong id="total">₱0.00</strong></div>
+<h4>Payment method</h4>
+<div class="methods">
+<label><input type="radio" name="paymentMethod" value="CASH" checked>Cash</label>
+<label><input type="radio" name="paymentMethod" value="GCASH">GCash</label>
+<label><input type="radio" name="paymentMethod" value="CREDIT">Utang</label>
+</div>
+<div id="cash"><div class="row"><label for="paid">Cash Tendered (₱)</label>
+<div class="quick"><button type="button">Exact</button><button type="button">+100</button><button type="button">+500</button><button type="button">+1000</button></div></div>
+<input id="paid" inputmode="decimal" autocomplete="off" placeholder="0.00" required>
+<div class="row"><span id="due">Change Due</span><strong id="change">₱0.00</strong></div></div>
+<button type="button" data-gcash-trigger hidden>Show GCash QR</button>
+<select name="customerId" aria-label="Utang customer" hidden disabled required><option value="">Select customer</option><option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.name + ' (' + c.phone + ')'}"></option></select>
+<div id="notice" role="status"></div>
+<button id="finish" type="submit" disabled>Complete Sale ✓</button>
+</div></section>
+</form>
+<noscript>Enable JavaScript to use the POS terminal.</noscript>
+<a th:href="@{/sales}">Sales History</a>
 </main>
-</body>
-</html>
+<script defer th:src="@{/js/ticket.js(v=2)}"></script>
+</body></html>

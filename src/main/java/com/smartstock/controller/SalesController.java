@@ -61,6 +61,24 @@ public class SalesController {
         return "sale-form";
     }
 
+    @PostMapping(value="/sales/save", params="ticket")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<?> checkout(
+            @RequestParam java.util.UUID ticket, @RequestParam Long locationId,
+            @RequestParam(required=false) Long cashierId, @RequestParam PaymentMethod paymentMethod,
+            @RequestParam(required=false) Long customerId, @RequestParam java.util.List<Long> ids,
+            @RequestParam java.util.List<String> weights, @RequestParam java.util.List<String> prices,
+            Authentication authentication) {
+        try {
+            return org.springframework.http.ResponseEntity.ok(java.util.Map.of("receipts",
+                    sales.checkout(authentication, ticket, locationId, cashierId, paymentMethod,
+                            customerId, ids, weights, prices)));
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            return org.springframework.http.ResponseEntity.badRequest().body(
+                    java.util.Map.of("error", String.valueOf(ex.getMessage())));
+        }
+    }
+
     @PostMapping("/sales/save")
     public String save(
             @Valid @ModelAttribute("saleForm") SaleForm form,
@@ -215,6 +233,9 @@ public class SalesController {
             Model model,
             Authentication authentication) {
 
+        var stock = new java.util.HashMap<Long, java.util.Map<Long, java.math.BigDecimal>>();
+        model.addAttribute("posStock", stock);
+        model.addAttribute("posDate", java.time.LocalDate.now(java.time.ZoneId.of("Asia/Manila")));
         model.addAttribute("adminSale", isAdmin(authentication));
         model.addAttribute("products", products.findAll());
         model.addAttribute("customers", sales.retailCustomers());
@@ -233,6 +254,8 @@ public class SalesController {
                                     e.getAssignedLocation().getLocationType()))
                     .sorted(java.util.Comparator.comparing(Employee::getFullName))
                     .toList();
+            cashiers.stream().map(e -> e.getAssignedLocation().getId()).distinct()
+                    .forEach(id -> stock.put(id, sales.ticketStock(id)));
             model.addAttribute("cashiers", cashiers);
             model.addAttribute("locations", cashiers.stream()
                     .map(Employee::getAssignedLocation)
@@ -258,6 +281,8 @@ public class SalesController {
                     "An active cashier with a STALL assignment is required.");
         }
 
+        Long stallId = cashier.getAssignedLocation().getId();
+        stock.put(stallId, sales.ticketStock(stallId));
         model.addAttribute(
                 "assignedLocation",
                 cashier.getAssignedLocation());

@@ -98,6 +98,34 @@ class AdminSaleFlowTest {
     }
 
     @Test
+    void ticketRollsBackThenSavesBothLinesOnce() throws Exception {
+        var other = new WholeChicken("P" + UUID.randomUUID().toString().substring(0, 10),
+                "Ticket chicken", new BigDecimal("95.00"), new BigDecimal("1.000"));
+        other.setCostPerKg(new BigDecimal("85.00"));
+        other.changeStock(new BigDecimal("5.000"));
+        other = products.save(other);
+        var balance = new LocationInventory(locations.findById(stallId).orElseThrow(), other);
+        balance.changeStock(new BigDecimal("5.000"));
+        balances.save(balance);
+        var ticket = UUID.randomUUID();
+        var ids = List.of(productId, other.getId());
+        var prices = List.of("190.00", "95.00");
+        assertThrows(IllegalArgumentException.class, () -> service.checkout(adminIdentity(), ticket,
+                stallId, cashierId, PaymentMethod.CASH, null, ids, List.of("1", "6"), prices));
+        assertEquals(0, products.findById(productId).orElseThrow().getStockKg().compareTo(BigDecimal.TEN));
+        mvc.perform(post("/sales/save").with(user("admin").roles("ADMIN")).with(csrf())
+                .param("ticket",ticket.toString()).param("locationId",stallId.toString())
+                .param("cashierId",cashierId.toString()).param("paymentMethod","CASH")
+                .param("ids",productId.toString(),other.getId().toString())
+                .param("weights","1.000","1.000").param("prices","190.00","95.00"))
+                .andExpect(status().isOk());
+        assertThrows(IllegalArgumentException.class, () -> service.checkout(adminIdentity(), ticket,
+                stallId, cashierId, PaymentMethod.CASH, null, ids, List.of("1","1"), prices));
+        assertEquals(0, products.findById(productId).orElseThrow().getStockKg().compareTo(new BigDecimal("9")));
+        assertEquals(0, products.findById(other.getId()).orElseThrow().getStockKg().compareTo(new BigDecimal("4")));
+    }
+
+    @Test
     void adminCreatesSaleAndItBelongsToCashiersRemittance() throws Exception {
         Sale sale = service.recordSaleAsAdmin(adminIdentity(), saleForm());
         assertEquals("admin", sale.getRecordedBy());
