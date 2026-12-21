@@ -9,17 +9,29 @@
 <body>
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
-<link rel="stylesheet" th:href="@{/css/account-design.css(v=1)}">
+<link rel="stylesheet" th:href="@{/css/account-profile-v2.css(v=2)}">
 <main class="account-view">
   <div class="ac-shell">
     <div>
         <h1>Account</h1>
-        <p>Manage your sign-in methods and session.</p>
+        <p>Manage your profile, sign-in methods and session.</p>
     </div>
-    <section class="ac-row">
-      <span class="ac-avatar" aria-hidden="true" th:text="${#strings.isEmpty(currentUsername) ? 'S' : #strings.toUpperCase(#strings.substring(currentUsername,0,1))}">S</span>
-      <div class="ac-grow"><h2 th:text="${currentUsername}">Account</h2><p>SmartStock</p></div>
+    <section>
+      <div class="ac-row">
+      <span id="profile-avatar" class="ac-avatar" aria-hidden="true" th:text="${#strings.isEmpty(currentUsername) ? 'S' : #strings.toUpperCase(#strings.substring(currentUsername,0,1))}">S</span>
+      <div class="ac-grow"><h2 id="profile-label" th:text="${currentUsername}">Account</h2><p th:text="|@${currentUsername} · SmartStock|"></p></div>
       <span class="ac-pill ac-on">Active session</span>
+      </div>
+      <div class="profile-fields">
+        <label>Display name<input id="profile-name" maxlength="60" th:value="${currentUsername}"></label>
+        <label>Username<input id="profile-user" readonly th:value="${currentUsername}"></label>
+        <input hidden id="profile-file" type="file" accept="image/jpeg,image/png,image/webp">
+        <button type="button" class="secondary" id="profile-add">Add picture</button>
+        <button type="button" class="secondary" id="profile-remove" hidden>Remove picture</button>
+        <button type="button" id="profile-save">Save changes</button>
+      </div>
+      <p id="profile-note" role="status">Your display name and photo stay in this browser, even after logout.</p>
+      <script defer th:src="@{/js/account-profile-v2.js(v=2)}"></script>
     </section>
     <section>
         <h2 class="ac-title">Sign-in methods</h2>
