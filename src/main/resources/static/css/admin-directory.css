@@ -1,0 +1,57 @@
+@font-face{font-family:SSInter;src:url(login-fonts/inter.woff2) format("woff2");font-display:swap;font-weight:100 900}
+@font-face{font-family:SSGrotesk;src:url(login-fonts/space-grotesk-bold.woff2) format("woff2");font-display:swap;font-weight:700}
+@media screen {
+body:has(main:is(.suppliers-page,.emx-page)){background:#f4f7fa}
+body main:is(.suppliers-page,.emx-page),body dialog.emx-dialog{
+ font-family:SSInter,system-ui,sans-serif;color:#0f1b33;
+}
+body main:is(.suppliers-page,.emx-page) :is(.page-title,.emx-title){
+ font:700 clamp(26px,3vw,34px)/1.12 SSGrotesk,SSInter,sans-serif!important;letter-spacing:-.035em;color:#0f1b33!important;margin:0
+}
+body main:is(.suppliers-page,.emx-page) :is(.page-sub,.emx-sub,.emx-muted,.emx-location,.pagination-info){color:#5b6577;font-size:13px}
+body main:is(.suppliers-page,.emx-page) :is(.supplier-toolbar,.emx-header){
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin:0 0 24px
+}
+body main:is(.suppliers-page,.emx-page) :is(.supplier-panel,.emx-card),body dialog.emx-dialog{
+ background:#fff!important;border:1px solid #e3e9f0!important;border-radius:20px!important;box-shadow:0 8px 25px #0f1b330a!important;min-width:0
+}
+body main:is(.suppliers-page,.emx-page) :is(.panel-head,.emx-card-head){
+ background:white;border-radius:20px 20px 0 0;padding:20px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px
+}
+body main:is(.suppliers-page,.emx-page) :is(.panel-head h2,.panel-head h3,.emx-card-title),body dialog.emx-dialog h2{
+ font:700 20px/1.25 SSGrotesk,SSInter,sans-serif!important;color:#0f1b33!important;letter-spacing:-.02em
+}
+body main:is(.suppliers-page,.emx-page) :is(.supplier-add-btn,.emx-btn--primary),body dialog.emx-dialog .emx-btn--primary{
+ background:#1746a2!important;color:white!important;border:1px solid #1746a2!important;min-height:44px;padding:0 19px;border-radius:12px!important;font:700 14px SSInter,sans-serif;box-shadow:0 3px 9px #1746a21a
+}
+body main:is(.suppliers-page,.emx-page) :is(.supplier-add-btn,.emx-btn--primary):hover,body dialog.emx-dialog .emx-btn--primary:hover{background:#12398a!important}
+body main.emx-page .emx-search :is(input,select),body dialog.emx-dialog .emx-field :is(input:not([type=checkbox],[type=radio],[type=hidden]),select){
+ background-color:#f4f6fa!important;border:1px solid #cfd8e3!important;border-radius:12px!important;min-height:44px;color:#0f1b33!important;max-width:100%
+}
+body main.emx-page .emx-count,body main.emx-page .emx-avatar{color:#1746a2!important;background:#e6efff!important;border-radius:12px}
+body main:is(.suppliers-page,.emx-page) :is(.supplier-table-wrap,.emx-table-wrap){max-width:100%;overflow-x:auto}
+body main:is(.suppliers-page,.emx-page) :is(.supplier-table,.emx-table) :is(th,td){
+ padding:15px 16px;border-bottom:1px solid #edf1f5;vertical-align:middle;font-size:13px;text-align:left
+}
+body main:is(.suppliers-page,.emx-page) :is(.supplier-table,.emx-table) th{
+ background:#f4f6fa!important;color:#5b6577!important;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;white-space:nowrap
+}
+body main:is(.suppliers-page,.emx-page) :is(.supplier-table,.emx-table) tr:hover td{background:#f7faff}
+body main:is(.suppliers-page,.emx-page) :is(.supplier-name,.emx-person-text strong){font-weight:700;color:#0f1b33}
+body main:is(.suppliers-page,.emx-page) :is(.emx-role,.emx-status,.supplier-status){
+ border-radius:99px!important;padding:5px 10px;font:600 12px SSInter,sans-serif;white-space:nowrap;border:1px solid transparent
+}
+body main:is(.suppliers-page,.emx-page) :is(.supplier-status--active,.emx-status--active){background:#ecfdf5!important;color:#047857!important;border-color:#a7f3d0}
+body main:is(.suppliers-page,.emx-page) :is(.supplier-status--inactive,.emx-status--inactive,.emx-role--auditor){background:#f1f5f9!important;color:#334155!important;border-color:#e2e8f0}
+body main.emx-page .emx-role--cashier{background:#fffbeb!important;color:#92400e!important;border-color:#fde68a}
+body main.emx-page .emx-role--manager{background:#eff6ff!important;color:#1746a2!important;border-color:#bfdbfe}
+body main.emx-page .emx-role--admin{background:#eef6f8!important;color:#0b7285!important;border-color:#99f6e4}
+body main:is(.suppliers-page,.emx-page) :is(.supplier-action-btn,.emx-icon-btn,.page-button){border-radius:10px;min-height:36px}
+body main:is(.suppliers-page,.emx-page) :focus-visible,body dialog.emx-dialog :focus-visible{outline:3px solid #70a0ea;outline-offset:2px}
+}
+@media screen and (max-width:700px){
+ body main:is(.suppliers-page,.emx-page) :is(.emx-card-head,.panel-head){padding:16px}
+ body main.emx-page :is(.emx-search,.emx-toolbar,.employees-pagination){max-width:100%;flex-wrap:wrap;gap:8px}
+ body main.emx-page .emx-search input,body dialog.emx-dialog input{min-width:0;font-size:16px}
+ body main:is(.suppliers-page,.emx-page) :is(.supplier-action-btn,.emx-icon-btn,.page-button){min-height:44px;min-width:44px}
+}
