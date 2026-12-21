@@ -9,22 +9,41 @@
 <body>
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
-<main>
-    <div class="topbar">
-        <h2 class="page-title">Account</h2>
+<link rel="stylesheet" th:href="@{/css/account-design.css(v=1)}">
+<main class="account-view">
+  <div class="ac-shell">
+    <div>
+        <h1>Account</h1>
+        <p>Manage your sign-in methods and session.</p>
     </div>
-    <section class="panel">
-        <h3>Sign-in methods</h3>
+    <section class="ac-row">
+      <span class="ac-avatar" aria-hidden="true" th:text="${#strings.isEmpty(currentUsername) ? 'S' : #strings.toUpperCase(#strings.substring(currentUsername,0,1))}">S</span>
+      <div class="ac-grow"><h2 th:text="${currentUsername}">Account</h2><p>SmartStock</p></div>
+      <span class="ac-pill ac-on">Active session</span>
+    </section>
+    <section>
+        <h2 class="ac-title">Sign-in methods</h2>
         <p class="error-msg" role="alert" th:if="${param.googleError != null}">
             Google linking failed. Choose a verified Google account that is available to link.
         </p>
-        <p th:text="${passwordSet ? 'Password set' : 'No password set'}"></p>
-        <p th:text="${googleLinked == true ? 'Google linked' : (googleEmail != null ? 'Google approved' : 'Google not linked')}"></p>
+        <div class="ac-grid">
+        <article><h3>Password</h3>
+        <p class="ac-pill" th:classappend="${passwordSet} ? 'ac-on' : ''" th:text="${passwordSet ? 'Password set' : 'No password set'}"></p>
+        </article>
+        <article><h3>Google</h3>
+        <p class="ac-pill" th:classappend="${googleLinked == true} ? 'ac-on' : ''" th:text="${googleLinked == true ? 'Google linked' : (googleEmail != null ? 'Google approved' : 'Google not linked')}"></p>
         <p th:if="${googleEmail != null}" th:text="${googleEmail}"></p>
         <form th:if="${canLink}" th:action="@{/account/google/link}" method="post">
-            <button class="btn btn-primary" type="submit">Link Google</button>
+            <button type="submit">Link Google</button>
         </form>
+        </article>
+        </div>
     </section>
+    <section class="ac-row">
+      <div class="ac-grow"><h2>Session management</h2><p>Sign out on this device.</p></div>
+      <form th:action="@{/logout}" method="post"><button class="ac-out" type="submit">Logout</button></form>
+    </section>
+  </div>
 </main>
 </body>
 </html>
