@@ -160,10 +160,6 @@ public class EmployeeController {
             redirect.addFlashAttribute("googleInvitationCode", code);
             redirect.addFlashAttribute("googleInvitationEmployee", employee.getFullName());
 
-
-
-
-
             // Keep each code tied to its own redirect when an administrator has multiple tabs open.
             return returnUrl(page, size, q) + "&invitation=" + UUID.randomUUID();
         } catch (IllegalArgumentException failure) {
