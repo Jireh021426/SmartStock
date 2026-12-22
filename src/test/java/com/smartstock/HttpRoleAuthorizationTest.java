@@ -180,11 +180,18 @@ public class HttpRoleAuthorizationTest {
         var result = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
                         .param("date", today.minusMonths(2).toString()))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("SmartStock AI Insights")))
                 .andExpect(content().string(containsString("Next 7 days forecast")))
                 .andExpect(content().string(containsString("Cebu time (PHT)")))
                 .andExpect(content().string(containsString("Forecast chicken")))
                 .andExpect(content().string(containsString("8.000 kg short")))
                 .andReturn();
+        var html = result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        int dataStart = html.indexOf("id=\"brief-data\"");
+        var data = new com.fasterxml.jackson.databind.ObjectMapper().readTree(
+                html.substring(html.indexOf('>', dataStart) + 1, html.indexOf("</script>", dataStart)));
+        assertEquals(8.0, data.path("forecast").get(0).path("shortfallKg").asDouble());
+        assertTrue(data.path("snapshot").path("lots").isArray());
         var forecast = (Forecast) result.getModelAndView().getModel().get("forecast");
         assertEquals(today.plusDays(1), forecast.start());
         assertEquals(today.plusDays(7), forecast.end());
@@ -196,7 +203,8 @@ public class HttpRoleAuthorizationTest {
 
         mvc.perform(get("/dashboard").with(user("manager").roles("MANAGER")))
                 .andExpect(status().isOk())
-                .andExpect(model().attributeDoesNotExist("forecast"))
+                .andExpect(model().attributeDoesNotExist("forecast", "insights"))
+                .andExpect(content().string(not(containsString("brief-data"))))
                 .andExpect(content().string(not(containsString("Next 7 days forecast"))));
     }
 

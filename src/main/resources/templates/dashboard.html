@@ -89,6 +89,48 @@
     <p class="error" th:if="${error}" th:text="${error}"></p>
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
 
+    <th:block th:if="${nav.admin and insights != null}">
+        <link rel="stylesheet" th:href="@{/css/insights.css(v=1)}">
+        <section id="ss-insights" aria-labelledby="insights-title" hidden>
+            <div class="brief-head">
+                <span class="spark" aria-hidden="true">&#10022;</span>
+                <div><h2 id="insights-title">SmartStock AI Insights <small>Live analysis</small></h2>
+                    <p>Selected period sales &middot; Current inventory and cash &middot; Local analysis</p></div>
+                <button type="button" id="refresh-brief">&#8635; Refresh Brief</button>
+            </div>
+            <div class="brief-cards">
+                <article><b>Gross margin</b><strong></strong><p></p></article>
+                <article><b>Spoilage risk</b><strong></strong><p></p></article>
+                <article><b>Cash flow</b><strong></strong><p></p></article>
+            </div>
+            <div class="brief-chips">
+                <b>Ask AI</b>
+                <button type="button" data-topic="margin">Explain profit margin</button>
+                <button type="button" data-topic="fifo">Check spoilage &amp; FIFO priority</button>
+                <button type="button" data-topic="locations">Compare stalls and storage</button>
+                <button type="button" data-topic="plan">Draft restock &amp; pricing plan</button>
+            </div>
+            <form id="brief-question">
+                <input required maxlength="300" aria-label="Ask SmartStock AI" placeholder="Ask about sales, stock discrepancies, or pricing...">
+                <button type="submit">Ask AI &rarr;</button>
+            </form>
+            <div id="brief-answer" hidden>
+                <button type="button">Dismiss</button>
+                <b>SmartStock AI response</b>
+                <p role="status"></p>
+            </div>
+            <script type="application/json" th:inline="javascript" id="brief-data">{
+                "start": [[${periodStart.toString()}]], "end": [[${periodLastDay.toString()}]],
+                "revenue": [[${revenue}]], "gross": [[${gross}]], "cost": [[${cost}]],
+                "stock": [[${currentStockKg}]], "low": [[${lowStockCount}]],
+                "alerts": [[${operationalAlerts}]], "finance": [[${financialControls}]],
+                "snapshot": [[${insights}]], "forecast": [[${forecast.products}]],
+                "locations": [[${insightLocations}]], "products": [[${insightProducts}]], "prices": [[${insightPrices}]]
+            }</script>
+        </section>
+        <script defer th:src="@{/js/insights.js(v=1)}"></script>
+    </th:block>
+
     <section class="dashboard-mobile-kpis" aria-label="Business snapshot">
         <article class="dashboard-mobile-kpi" th:each="kpi : ${dashboardKpis}"
                  th:if="${kpi.label == 'Total sales' or kpi.label == 'Gross profit'}">

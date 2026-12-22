@@ -4,6 +4,7 @@ package com.smartstock.controller;
 import com.smartstock.config.NavigationModelAdvice.NavigationPermissions;
 import com.smartstock.service.DashboardForecastService;
 import com.smartstock.service.ReportService;
+import com.smartstock.service.DashboardInsights;
 import com.smartstock.model.CustomerType;
 import com.smartstock.repository.CustomerRepository;
 
@@ -31,11 +32,13 @@ public class ReportController {
 
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Manila");
 
+    private final DashboardInsights insights;
     private final ReportService reports;
     private final DashboardForecastService forecasts;
     private final CustomerRepository customers;
 
-    public ReportController(ReportService reports, DashboardForecastService forecasts, CustomerRepository customers) {
+    public ReportController(ReportService reports, DashboardForecastService forecasts, CustomerRepository customers, DashboardInsights insights) {
+        this.insights = insights;
         this.reports = reports;
         this.forecasts = forecasts;
         this.customers = customers;
@@ -83,6 +86,7 @@ public class ReportController {
                 customers.countByCustomerTypeAndBalanceGreaterThan(CustomerType.RETAIL, BigDecimal.ZERO));
         if (permissions.isAdmin()) {
             model.addAttribute("forecast", forecasts.currentForecast());
+            model.addAttribute("insights", insights.snapshot(today));
         }
 
         return "dashboard";

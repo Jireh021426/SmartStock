@@ -386,6 +386,11 @@ public class ReportService {
             grossByLocation.merge(location, gross, BigDecimal::add);
             grossByProduct.merge(sale.getProductName(), gross, BigDecimal::add);
         }
+        m.put("insightLocations", byLocation);
+        m.put("insightProducts", byProduct);
+        m.put("insightPrices", catalog.stream().map(p -> Map.of(
+                "name", p.getName(), "cost", p.getCostPerKg(), "price", p.getPrice(),
+                "kg", stock.get(p.getSku()))).toList());
         m.put("locationChartSales", chartRows(byLocation));
         m.put("productChartSales", chartRows(byProduct));
         m.put("locationGrossProfit", chartRows(grossByLocation));
