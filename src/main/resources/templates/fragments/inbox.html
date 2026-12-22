@@ -1,0 +1,13 @@
+﻿<form class="inbox-feed" xmlns:th="http://www.thymeleaf.org" method="post" th:action="@{/notifications/read}">
+    <article th:each="i : ${issues}" th:attr="data-key=${i.key},data-level=${i.severity.name()}"
+             th:classappend="${!read.contains(i.key)} ? 'fresh'">
+        <a th:href="${i.link}" th:text="${i.description}"></a>
+        <small>
+            <time th:text="${i.date}"></time>
+            <span th:if="${!#strings.isEmpty(i.location)}" th:text="|${i.location} · |"></span>
+            <span th:text="${i.employee}"></span>
+        </small>
+        <b th:text="${i.severity.name() == 'HIGH' ? 'Critical' : (i.severity.name() == 'MEDIUM' ? 'Warning' : 'Information')}"></b>
+        <button type="button" th:unless="${read.contains(i.key)}">Mark as read</button>
+    </article>
+</form>

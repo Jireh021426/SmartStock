@@ -693,4 +693,18 @@ public class HttpRoleAuthorizationTest {
             throws Exception {
         allowedGet("/products", "RECEIVER");
     }
+
+    @Test
+    void notificationInboxRequiresCsrfAndIgnoresUnavailableKeys() throws Exception {
+        mvc.perform(get("/notifications").param("inbox", "true").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("inbox-feed")))
+                .andExpect(content().string(containsString("_csrf")));
+        mvc.perform(post("/notifications/read").param("keys", "missing").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/notifications/read").param("keys", "missing").with(csrf())
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"updated\":0")));
+    }
 }

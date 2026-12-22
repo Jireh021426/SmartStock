@@ -59,6 +59,7 @@ public class NotificationController {
     public String index(@RequestParam(required = false) Severity severity,
                         @RequestParam(defaultValue = "false") boolean unreadOnly,
                         @RequestParam(defaultValue = "false") boolean includeResolved,
+                        @RequestParam(defaultValue = "false") boolean inbox,
                         @RequestParam(defaultValue = "0") int page, Authentication auth, Model model) {
         var issues = available(auth, includeResolved);
         Set<String> read = events.findByActorAndActionOrderByIdAsc(auth.getName(), Action.READ).stream()
@@ -75,6 +76,11 @@ public class NotificationController {
         var filtered = issues.stream().filter(i -> severity == null || i.severity() == severity)
                 .filter(i -> !unreadOnly || !read.contains(i.key()))
                 .filter(i -> includeResolved || !resolved.contains(i.key())).toList();
+        if (inbox) {
+            model.addAttribute("issues", filtered);
+            model.addAttribute("read", read);
+            return "fragments/inbox";
+        }
         int size = 30;
         int last = Math.max(0, (filtered.size() - 1) / size);
         int shown = Math.clamp(page, 0, last);
@@ -92,6 +98,18 @@ public class NotificationController {
         model.addAttribute("page", shown);
         model.addAttribute("lastPage", last);
         return "notifications";
+    }
+
+    @PostMapping("/read")
+    @ResponseBody
+    public Map<String, Integer> markRead(@RequestParam Set<String> keys, Authentication auth) {
+        var read = events.findByActorAndActionOrderByIdAsc(auth.getName(), Action.READ).stream()
+                .map(OperationalExceptionEvent::getIssueKey).collect(Collectors.toSet());
+        var updates = exceptions.issues(auth).stream().map(Issue::key).distinct()
+                .filter(keys::contains).filter(key -> !read.contains(key))
+                .map(key -> new OperationalExceptionEvent(key, Action.READ, auth.getName(), null)).toList();
+        events.saveAll(updates);
+        return Map.of("updated", updates.size());
     }
 
     @PostMapping("/event")
