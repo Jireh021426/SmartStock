@@ -89,48 +89,6 @@
     <p class="error" th:if="${error}" th:text="${error}"></p>
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
 
-    <th:block th:if="${nav.admin and insights != null}">
-        <link rel="stylesheet" th:href="@{/css/insights.css(v=1)}">
-        <section id="ss-insights" aria-labelledby="insights-title" hidden>
-            <div class="brief-head">
-                <span class="spark" aria-hidden="true">&#10022;</span>
-                <div><h2 id="insights-title">SmartStock AI Insights <small>Live analysis</small></h2>
-                    <p>Selected period sales &middot; Current inventory and cash &middot; Local analysis</p></div>
-                <button type="button" id="refresh-brief">&#8635; Refresh Brief</button>
-            </div>
-            <div class="brief-cards">
-                <article><b>Gross margin</b><strong></strong><p></p></article>
-                <article><b>Spoilage risk</b><strong></strong><p></p></article>
-                <article><b>Cash flow</b><strong></strong><p></p></article>
-            </div>
-            <div class="brief-chips">
-                <b>Ask AI</b>
-                <button type="button" data-topic="margin">Explain profit margin</button>
-                <button type="button" data-topic="fifo">Check spoilage &amp; FIFO priority</button>
-                <button type="button" data-topic="locations">Compare stalls and storage</button>
-                <button type="button" data-topic="plan">Draft restock &amp; pricing plan</button>
-            </div>
-            <form id="brief-question">
-                <input required maxlength="300" aria-label="Ask SmartStock AI" placeholder="Ask about sales, stock discrepancies, or pricing...">
-                <button type="submit">Ask AI &rarr;</button>
-            </form>
-            <div id="brief-answer" hidden>
-                <button type="button">Dismiss</button>
-                <b>SmartStock AI response</b>
-                <p role="status"></p>
-            </div>
-            <script type="application/json" th:inline="javascript" id="brief-data">{
-                "start": [[${periodStart.toString()}]], "end": [[${periodLastDay.toString()}]],
-                "revenue": [[${revenue}]], "gross": [[${gross}]], "cost": [[${cost}]],
-                "stock": [[${currentStockKg}]], "low": [[${lowStockCount}]],
-                "alerts": [[${operationalAlerts}]], "finance": [[${financialControls}]],
-                "snapshot": [[${insights}]], "forecast": [[${forecast.products}]],
-                "locations": [[${insightLocations}]], "products": [[${insightProducts}]], "prices": [[${insightPrices}]]
-            }</script>
-        </section>
-        <script defer th:src="@{/js/insights.js(v=1)}"></script>
-    </th:block>
-
     <section class="dashboard-mobile-kpis" aria-label="Business snapshot">
         <article class="dashboard-mobile-kpi" th:each="kpi : ${dashboardKpis}"
                  th:if="${kpi.label == 'Total sales' or kpi.label == 'Gross profit'}">
@@ -269,6 +227,12 @@
             </li>
         </ul>
     </section>
+    <div id="aiHint" th:if="${nav.admin and insights != null}" hidden>
+        <span aria-hidden="true">&#10022;</span>
+        <div><strong>Need help reading your numbers?</strong>
+            <p>Ask SmartStock AI Copilot about margins, lots, or remittances.</p></div>
+        <button type="button" aria-controls="aiChatPanel">Open AI Chat</button>
+    </div>
     <div class="dashboard-charts dashboard-revenue-controls">
     <section class="panel chart-panel" id="revenue-trend" aria-labelledby="revenue-heading">
         <div class="panel-head">
@@ -604,6 +568,45 @@
     </details>
 
 </main>
+<th:block th:if="${nav.admin and insights != null}">
+    <link rel="stylesheet" th:href="@{/css/insights.css(v=2)}">
+    <button type="button" id="aiFabBtn" aria-controls="aiChatPanel" hidden>
+        <span aria-hidden="true">&#10022;</span> Ask SmartStock AI <i></i>
+    </button>
+    <aside id="aiChatPanel" aria-labelledby="aiTitle" th:attr="data-user=${currentUsername}" hidden>
+        <div class="ai-head">
+            <span aria-hidden="true">&#10022;<i></i></span>
+            <div><h2 id="aiTitle">SmartStock AI Copilot</h2><small>Stock &amp; sales &middot; Local analysis</small></div>
+            <button type="button" id="refresh-brief" title="Refresh brief" aria-label="Refresh brief">&#8635;</button>
+            <button type="button" id="clearChat" title="Clear chat" aria-label="Clear chat">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>
+                </svg>
+            </button>
+            <button type="button" id="minChat" title="Minimize" aria-label="Minimize">&times;</button>
+        </div>
+        <div id="chatMessages" role="log" aria-label="Conversation" tabindex="0"></div>
+        <div class="ai-chips">
+            <button type="button" data-topic="margin">Margin check</button>
+            <button type="button" data-topic="fifo">Spoilage risk</button>
+            <button type="button" data-topic="cash">Finance status</button>
+            <button type="button" data-topic="plan">Restock plan</button>
+        </div>
+        <form id="brief-question">
+            <input id="chatInput" required maxlength="300" autocomplete="off" aria-label="Ask SmartStock AI" placeholder="Ask about margins, stock, or utang...">
+            <button type="submit" aria-label="Send message">&rarr;</button>
+        </form>
+            <script type="application/json" th:inline="javascript" id="brief-data">{
+                "start": [[${periodStart.toString()}]], "end": [[${periodLastDay.toString()}]],
+                "revenue": [[${revenue}]], "gross": [[${gross}]], "cost": [[${cost}]],
+                "stock": [[${currentStockKg}]], "utang": [[${outstandingUtangCount}]], "low": [[${lowStockCount}]],
+                "alerts": [[${operationalAlerts}]], "finance": [[${financialControls}]],
+                "snapshot": [[${insights}]], "forecast": [[${forecast.products}]],
+                "locations": [[${insightLocations}]], "products": [[${insightProducts}]], "prices": [[${insightPrices}]]
+            }</script>
+    </aside>
+    <script defer th:src="@{/js/insights.js(v=2)}"></script>
+</th:block>
 
 <script th:src="@{/js/figma-mobile-dashboard.js(v=3)}" defer></script>
 <script th:src="@{/js/dashboard-charts-reference.js(v=1)}" defer></script>

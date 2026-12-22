@@ -1,16 +1,24 @@
-﻿(() => {
-  const panel = document.querySelector('#ss-insights');
+(() => {
+  const panel = document.querySelector('#aiChatPanel');
   if (!panel) return;
   const $ = selector => panel.querySelector(selector);
   const money = n => '₱' + n.toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const kg = n => n.toLocaleString('en-PH', {maximumFractionDigits: 3}) + ' kg';
   const parse = doc => JSON.parse(doc.querySelector('#brief-data').textContent);
-  const drawer = $('#brief-answer');
-  const form = $('#brief-question');
-  const respond = text => {
-    drawer.hidden = false;
-    $('#brief-answer p').textContent = text;
-  };
+  const log = $('#chatMessages');
+  const input = $('#chatInput');
+  const fab = document.querySelector('#aiFabBtn');
+  const hint = document.querySelector('#aiHint');
+  const openButton = hint.querySelector('button');
+  let pending;
+  function message(text, user = false) {
+    const bubble = document.createElement('div');
+    bubble.className = user ? 'ai-user' : 'ai-reply';
+    bubble.textContent = text;
+    log.append(bubble);
+    log.scrollTop = log.scrollHeight;
+    return bubble;
+  }
 
   // Nearest topic by cosine similarity, using binary word vectors.
   const examples = {
@@ -18,9 +26,10 @@
     fifo: 'spoilage fifo expiry expired expiring expiration oldest age old lot lots waste risk spoil',
     locations: 'locations location stall stalls storage warehouse compare comparison branch branches versus vs',
     plan: 'restock reorder replenish demand forecast shortages shortfall shortage plan pricing price prices buy order',
-    cash: 'cash flow payable payables supplier suppliers invoices invoice remittance remittances verified unallocated deposits due',
+    cash: 'finance financial cash flow payable payables supplier suppliers invoices invoice remittance remittances verified unallocated deposits due',
     sales: 'sales sold revenue turnover best top selling sellers products product',
     stock: 'stock inventory discrepancy discrepancies transfer transfers audit audits counts low available quantity',
+    utang: 'utang debts debt customers credit balances',
     brief: 'brief summary overview priorities actions highlights'
   };
   const words = text => new Set(text.toLowerCase().match(/[a-z]+/g) || []);
@@ -57,11 +66,6 @@
     const due = bill ? money(bill.amount) + ' due ' + bill.due : 'No open supplier invoices';
     const funds = money(cash) + ' in unallocated verified cash. ' + d.alerts.remittances + ' remittances awaiting verification.';
     const finance = (bill ? bill.supplier + (bill.number ? ' · Invoice ' + bill.number : '') + '. ' : '') + funds;
-    const cards = [[margin, pricing(prices[0])], [age, (lots.length ? lotText(lots[0]) + '. ' : '') + fifo], [due, finance]];
-    panel.querySelectorAll('article').forEach((el, i) => {
-      el.querySelector('strong').textContent = cards[i][0];
-      el.querySelector('p').textContent = cards[i][1];
-    });
     const summary = period + ' · ' + money(d.revenue) + ' revenue less ' + money(d.cost) +
       ' cost of goods sold gives ' + money(d.gross) + ' gross profit. ' + margin + '.';
     const inventory = kg(d.stock) + ' currently on hand. Low-stock products: ' + d.low +
@@ -75,6 +79,12 @@
       const product = prices.find(p => question.toLowerCase().includes(p.name.toLowerCase()));
       const price = pricing(product || prices[0]);
       const answers = {
+        hello: ['Hi ' + panel.dataset.user + '! Here is your SmartStock overview for ' + period + '.',
+          '• Revenue: ' + money(d.revenue) + ' · ' + margin,
+          '• Stock: ' + kg(d.stock) + ' · ' + Object.keys(stock).length + ' locations',
+          '• ' + age + (lots.length ? '. Oldest: ' + lotText(lots[0]) : ''),
+          'What would you like me to check?'],
+        utang: ['Retail customers with an outstanding balance: ' + d.utang + '.', due + '.'],
         brief: [summary, age + '. ' + (lots.length ? lotText(lots[0]) + '. ' + fifo : ''), price, due + '. ' + funds],
         margin: [summary, 'Current pricing', price],
         fifo: [age, ...lots.map(lotText), fifo],
@@ -89,31 +99,69 @@
   }
 
   let answer = analyze(parse(document));
-  panel.hidden = false;
-  $('#brief-answer button').onclick = () => { drawer.hidden = true; };
+  const prompts = {
+    margin: 'What explains my gross margin?',
+    fifo: 'Which lots need a FIFO or spoilage check?',
+    cash: 'Summarize remittances and payables.',
+    plan: 'Suggest a restock plan for next week.'
+  };
+  function show(open, focus = true) {
+    panel.hidden = !open;
+    fab.hidden = open;
+    for (const button of [fab, openButton]) button.setAttribute('aria-expanded', String(open));
+    if (open) log.scrollTop = log.scrollHeight;
+    if (focus) (open ? input : fab).focus({preventScroll: true});
+  }
+  function send(question, topic = classify(question)) {
+    message(question, true);
+    const thinking = message('Thinking…');
+    const reply = answer(topic, question);
+    setTimeout(() => {
+      if (!thinking.isConnected) return;
+      thinking.textContent = reply;
+      log.scrollTop = log.scrollHeight;
+    }, 450);
+  }
+  hint.hidden = false;
+  show(true, false);
+  message(answer('hello'));
+  fab.onclick = openButton.onclick = () => show(true);
+  $('#minChat').onclick = () => show(false);
+  panel.onkeydown = e => { if (e.key === 'Escape') show(false); };
+  $('#clearChat').onclick = () => {
+    pending?.abort();
+    log.replaceChildren();
+    input.value = '';
+    message('Chat cleared. Ask about inventory, sales, or finances.');
+    input.focus();
+  };
   panel.querySelectorAll('[data-topic]').forEach(button => {
-    button.onclick = () => respond(answer(button.dataset.topic));
+    const topic = button.dataset.topic;
+    button.onclick = () => send(prompts[topic], topic);
   });
-  form.onsubmit = event => {
+  $('#brief-question').onsubmit = event => {
     event.preventDefault();
-    const input = $('input');
     const question = input.value.trim();
     if (!question) return;
-    respond(question + '\n' + answer(classify(question), question));
     input.value = '';
+    send(question);
   };
   $('#refresh-brief').onclick = async event => {
     const button = event.currentTarget;
     button.disabled = true;
-    respond('Refreshing the brief…');
+    pending = new AbortController();
+    const status = message('Refreshing brief…');
     try {
-      const res = await fetch(location.href, {cache: 'no-store', redirect: 'error', mode: 'same-origin'});
+      const res = await fetch(location.href, {cache: 'no-store', redirect: 'error', mode: 'same-origin', signal: pending.signal});
       if (!res.ok) throw Error();
       const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
       answer = analyze(parse(doc));
-      respond(answer('brief'));
+      status.textContent = answer('brief');
     } catch {
-      respond('Could not refresh. The previous brief is still displayed. Reload the dashboard to retry.');
-    } finally { button.disabled = false; }
+      status.textContent = 'Refresh failed. Answers still use the previous snapshot.';
+    } finally {
+      button.disabled = false;
+      log.scrollTop = log.scrollHeight;
+    }
   };
 })();

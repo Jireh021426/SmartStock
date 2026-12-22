@@ -180,7 +180,7 @@ public class HttpRoleAuthorizationTest {
         var result = mvc.perform(get("/dashboard").with(user("admin").roles("ADMIN"))
                         .param("date", today.minusMonths(2).toString()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("SmartStock AI Insights")))
+                .andExpect(content().string(containsString("SmartStock AI Copilot")))
                 .andExpect(content().string(containsString("Next 7 days forecast")))
                 .andExpect(content().string(containsString("Cebu time (PHT)")))
                 .andExpect(content().string(containsString("Forecast chicken")))
