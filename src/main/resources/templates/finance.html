@@ -1,11 +1,11 @@
 <!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" media="(max-width:767px)" content="#F2F5F9">
+<meta name="theme-color" media="(max-width:767px)" content="#FFFFFF">
 <title>Finance | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
 <body class="mobile-workspace"><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
 <link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=ios3)}">
-<link rel="stylesheet" media="screen and (max-width:767px)" th:href="@{/css/phone.css(v=1)}">
-<script defer th:src="@{/js/phone.js(v=1)}"></script>
+<link rel="stylesheet" media="screen and (max-width:767px)" th:href="@{/css/phone.css(v=2)}">
+<script defer th:src="@{/js/phone.js(v=2)}"></script>
 <div th:replace="~{fragments/navigation :: mobileHero('Finance', ${#temporals.format(from, 'd MMM yyyy') + ' – ' + #temporals.format(through, 'd MMM yyyy')})}"></div>
 <link rel="stylesheet" th:href="@{/css/finance-refresh.css(v=1)}">
 <a hidden class="ios-assistant" th:if="${nav.admin}" th:href="@{/dashboard} + '#assistant'">&#10022; Ask SmartStock AI</a>
@@ -15,7 +15,7 @@
 <form method="get" th:action="@{/finance}" class="control-fields"><label>From<input type="date" name="from" th:value="${from}" required></label><label>Through<input type="date" name="through" th:value="${through}" required></label><button class="btn btn-primary">Apply</button></form>
 <dl class="erp-metrics">
 <div><dt>Revenue</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.revenue, 1, 'COMMA', 2, 'POINT')}"></dd></div><div><dt>Cash sales</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.cashSales, 1, 'COMMA', 2, 'POINT')}"></dd></div><div><dt>GCash sales</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.gcashSales, 1, 'COMMA', 2, 'POINT')}"></dd></div><div><dt>Credit sales</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.creditSales, 1, 'COMMA', 2, 'POINT')}"></dd></div><div><dt>Recorded collections</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.collected, 1, 'COMMA', 2, 'POINT')}"></dd></div>
-<div><dt>Cost of goods sold</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.cost, 1, 'COMMA', 2, 'POINT')}"></dd></div><div><dt>Gross profit</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.gross, 1, 'COMMA', 2, 'POINT')}"></dd></div><div><dt>Estimated net profit</dt><dd th:classappend="${report.estimatedResult.signum() < 0 ? 'erp-negative' : (report.estimatedResult.signum() > 0 ? 'erp-positive' : '')}" th:text="'₱' + ${#numbers.formatDecimal(report.estimatedResult, 1, 'COMMA', 2, 'POINT')}"></dd></div><div><dt>Operating expenses</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.expenses, 1, 'COMMA', 2, 'POINT')}"></dd></div>
+<div data-performance="cost"><dt>Cost of goods sold</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.cost, 1, 'COMMA', 2, 'POINT')}"></dd></div><div data-performance="gross"><dt>Gross profit</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.gross, 1, 'COMMA', 2, 'POINT')}"></dd></div><div data-performance="net"><dt>Estimated net profit</dt><dd th:classappend="${report.estimatedResult.signum() < 0 ? 'erp-negative' : (report.estimatedResult.signum() > 0 ? 'erp-positive' : '')}" th:text="'₱' + ${#numbers.formatDecimal(report.estimatedResult, 1, 'COMMA', 2, 'POINT')}"></dd></div><div data-performance="expenses"><dt>Operating expenses</dt><dd th:text="'₱' + ${#numbers.formatDecimal(report.expenses, 1, 'COMMA', 2, 'POINT')}"></dd></div>
 </dl></section>
 <section class="panel"><h2>Current balances (PHP)</h2><dl class="erp-metrics">
 <div><dt>Customer receivables</dt><dd th:text="'₱' + ${#numbers.formatDecimal(receivables, 1, 'COMMA', 2, 'POINT')}"></dd></div><div><dt>Supplier payables</dt><dd th:text="'₱' + ${#numbers.formatDecimal(payables, 1, 'COMMA', 2, 'POINT')}"></dd></div><div><dt>Unallocated verified cash</dt><dd th:text="'₱' + ${#numbers.formatDecimal(cashAvailable, 1, 'COMMA', 2, 'POINT')}"></dd></div>

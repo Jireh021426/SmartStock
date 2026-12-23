@@ -4,10 +4,6 @@
   const $ = (s, root = document) => root.querySelector(s);
   const chip = $('#phone-sync');
   const {user, pos, report, ticket} = chip.dataset;
-  if ($('.ios-wallet') && !location.search && !location.hash) {
-    location.replace($('.phone-period a').href);
-    return;
-  }
   const prefix = 'smartstock.phone.' + encodeURIComponent(user) + '.';
   const read = (k, fallback) => {
     try { return JSON.parse(localStorage.getItem(prefix + k)) ?? fallback; }
@@ -72,7 +68,7 @@
     function apply(value) {
       root.classList.toggle('phone-' + key, value);
       control.setAttribute('aria-checked', String(value));
-      if (key === 'dark') $('meta[name=theme-color]').content = value ? '#0A1120' : '#F2F5F9';
+      if (key === 'dark') $('meta[name=theme-color]').content = value ? '#0A1120' : '#FFFFFF';
     }
     apply(read(key,initial));
   }
@@ -157,9 +153,15 @@
     return script;
   }
   if (pos) {
-    const launch = button('+ New Sale',() => sale(),'phone-sale');
-    launch.hidden = true;
-    document.body.append(launch);
+    const quickSale = $('.admin-actions a:first-child');
+    if (quickSale) quickSale.onclick = e => { e.preventDefault(); sale(); };
+    const sales = $('.sales-page');
+    if (sales) {
+      const launch = button('+ New Sale',() => sale(),'phone-sale');
+      launch.hidden = true;
+      $('.admin-hero').append(launch);
+    }
+    settings.append(button('New Sale',() => sale()));
     loadTicket().catch(() => {});
     if (navigator.onLine) prepare().catch(() => {});
   }
@@ -253,7 +255,7 @@
       if (id !== version) return;
       const rows = [...doc.querySelectorAll('.nt-item')];
       for (const security of [false,true]) {
-        body.append(make('h3',security ? 'Logins & security' : 'Operations'));
+        body.append(make('h3',security ? 'Logins & security' : 'Operations & inventory',security ? 'security-heading' : 'ops-heading'));
         const group = rows.filter(row => /security:/i.test($('.nt-key',row)?.textContent) === security);
         const unread = group.map(row => $('.nt-read-form',row)).filter(Boolean);
         if (unread.length) {
@@ -286,24 +288,108 @@
   const ai = $('#aiFabBtn, .ios-assistant');
   if (ai) {
     ai.setAttribute('aria-label','Ask SmartStock AI');
-    ai.textContent = '✦ AI';
+    if (ai.matches('a')) ai.textContent = '\u2726 Ask SmartStock AI';
+  }
+  const shortcuts = make('div','','phone-shortcuts');
+  shortcuts.hidden = true;
+  settings.before(shortcuts);
+  const inbox = button('Notifications',bell.onclick);
+  shortcuts.append(inbox);
+  function unreadLabel() {
+    const count = $('span',bell)?.textContent.trim();
+    inbox.textContent = count ? 'Notifications \u00b7 ' + count + ' unread' : 'Notifications';
+  }
+  new MutationObserver(unreadLabel).observe(bell,{childList:true});
+  unreadLabel();
+  for (const [route,label,selector] of [
+    ['stock-lots','Inventory & Lots'],['supplier-payables','Supplier Payables'],['suppliers','Suppliers'],
+    ['audits','Physical Stock Count','.audit-count-panel form'],['remittances','Remittances','.rem-form']
+  ]) {
+    const target = $('.ss-sidebar [data-destination="' + route + '"]');
+    if (!target) continue;
+    const shortcut = link(label,target.href);
+    if (selector) shortcut.onclick = e => { e.preventDefault(); entry(target.href,label,selector); };
+    shortcuts.append(shortcut);
+  }
+  const profile = $('.topbar-profile summary');
+  profile.onclick = event => {
+    if (!phone.matches) return;
+    event.preventDefault();
+    $('.ss-bottom-nav button').click();
+  };
+  async function entry(href,name,selector) {
+    const id = open(name);
+    const full = link('Open full page',href);
+    body.append(full,make('p','Loading...'));
+    try {
+      const doc = await page(href);
+      if (id !== version) return;
+      const form = $(selector,doc);
+      body.replaceChildren(full);
+      if (!form) {
+        const notice = $('.notice-msg',doc);
+        if (notice) body.prepend(make('p',notice.textContent.trim()));
+        else location.assign(href);
+        return;
+      }
+      if (selector === '#batchDeliveryForm') {
+        const mode = make('nav','','phone-period');
+        for (const type of ['STOCK_IN','STOCK_OUT']) {
+          const url = new URL(href);
+          url.searchParams.set('type',type);
+          const choice = button(type === 'STOCK_IN' ? 'Stock In' : 'Stock Out',() => entry(url.href,name,selector));
+          choice.classList.toggle('selected',form.elements.type.value === type);
+          mode.append(choice);
+        }
+        body.prepend(mode);
+        const compact = make('div','','phone-fields');
+        for (const field of [...form.elements]) {
+          if (field.type === 'hidden') compact.append(field);
+          else if (field.matches('input,select,textarea')) {
+            const label = field.closest('label');
+            if (label) compact.append(label);
+          }
+        }
+        const submit = make('button','Record movement');
+        submit.type = 'submit';
+        form.replaceChildren(compact,submit);
+      }
+      form.addEventListener('submit',() => { $('button[type=submit]',form).disabled = true; });
+      body.append(form);
+    } catch { if (id === version) body.replaceChildren(make('p','Could not load entry form.'),full); }
   }
   const wallet = $('.ios-wallet');
   if (wallet) {
+    const date = $('.admin-hero p');
     const dates = $('.heading');
-    const toggle = $('.phone-period button');
-    function expand(show) {
-      dates.classList.toggle('phone-collapsed',!show);
-      toggle.setAttribute('aria-expanded',String(show));
+    const toggle = button(date.textContent + '  \u2304', () => {
+      dates.classList.toggle('phone-collapsed');
+      toggle.setAttribute('aria-expanded',String(!dates.classList.contains('phone-collapsed')));
+    },'phone-dates');
+    toggle.setAttribute('aria-controls','dashboard-dates');
+    const collapsed = $('#dashboard-range-error').hidden;
+    toggle.setAttribute('aria-expanded',String(!collapsed));
+    dates.classList.toggle('phone-collapsed',collapsed);
+    date.replaceWith(toggle);
+    const alerts = $('.dashboard-stock-alerts');
+    const snapshot = $('#brief-data');
+    if (snapshot && alerts) {
+      const count = new Set(JSON.parse(snapshot.textContent).snapshot.lots.map(lot => lot.id)).size;
+      const summary = $('summary p',alerts);
+      summary.textContent = count + ' lots flagged \u00b7 ' + $('[data-dashboard-low-stock]').textContent + ' low stock';
+      const lots = $('.ss-sidebar [data-destination=stock-lots]');
+      if (lots) alerts.append(link('Review inventory lots',lots.href));
     }
-    expand(!['month','today'].includes(wallet.dataset.period) || !$('#dashboard-range-error').hidden);
-    toggle.onclick = () => expand(dates.classList.contains('phone-collapsed'));
-    if (['month','today'].includes(wallet.dataset.period)) {
-      const other = wallet.dataset.period === 'today' ? 'month' : 'today';
-      page(report + '?preset=' + other).then(doc => {
-        const total = $('.ios-wallet strong',doc);
-        if (total) wallet.append(make('p',(other === 'month' ? 'Month so far' : 'Today') + ' \u00b7 ' + total.textContent));
-      }).catch(() => {});
+    for (const [index, name, selector] of [
+      [2,'Stock In / Out','#batchDeliveryForm'],
+      [3,'Physical Stock Count','.audit-count-panel form'],
+      [4,'Remittances','.rem-form']
+    ]) {
+      const action = $('.admin-actions a:nth-child(' + index + ')');
+      if (action) action.onclick = event => {
+        event.preventDefault();
+        entry(action.href,name,selector);
+      };
     }
     if (!$('.dashboard-review-grid')) return;
     $('#dashboard-review-heading').textContent = 'Action required';
@@ -326,6 +412,15 @@
   const filter = $('.stock-filters');
   if (filter) {
     $('.admin-hero h1').textContent = 'Stock';
+    const stock = $('.stock-actions');
+    if (stock) {
+      for (const action of stock.querySelectorAll('a[href*="/inventory/new"]')) {
+        action.onclick = event => {
+          event.preventDefault();
+          entry(action.href,'Stock In / Out','#batchDeliveryForm');
+        };
+      }
+    }
     [...filter.children].forEach((el,i) => el.textContent = ['All','Whole','Parts','Low'][i]);
     if (location.hash === '#low') $('[data-filter=low]',filter).click();
     for (const item of document.querySelectorAll('.stock-item')) {
@@ -337,7 +432,8 @@
         for (const type of ['STOCK_OUT','STOCK_IN']) {
           const url = new URL(move.href);
           url.searchParams.set('type',type);
-          body.append(link(type === 'STOCK_IN' ? 'Stock In' : 'Stock Out',url));
+          body.append(button(type === 'STOCK_IN' ? 'Stock In' : 'Stock Out',
+            () => entry(url.href,'Stock In / Out','#batchDeliveryForm')));
         }
       });
       $('details',item).before(adjust);
@@ -347,6 +443,12 @@
   if (report && (filter || finance)) {
     const url = new URL(report, location.href);
     if (finance) {
+      const metrics = $('.erp-metrics',finance);
+      const performance = make('section','','phone-performance');
+      const grid = make('dl','','erp-metrics');
+      for (const key of ['gross','cost','expenses','net']) grid.append($('[data-performance=' + key + ']',metrics));
+      performance.append(make('h2','Financial performance'),grid);
+      finance.prepend(performance);
       url.searchParams.set('from',$('[name=from]',finance).value);
       url.searchParams.set('to',$('[name=through]',finance).value);
     }
@@ -362,7 +464,8 @@
             document.body.append(dialog);
             trigger.onclick = () => dialog.showModal();
           }
-          $('.erp-metrics',finance).parentElement.after(expenses);
+          if (trigger && dialog) expenses.prepend(trigger);
+          $('.phone-performance',finance).after(expenses);
         }
       } else {
         for (const block of doc.querySelectorAll('#inventory-indicators,.forecast-panel')) $('.products-page').append(block);

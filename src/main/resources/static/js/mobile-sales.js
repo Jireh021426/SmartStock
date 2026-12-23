@@ -32,12 +32,44 @@
                 }
                 const hero = document.createElement('section');
                 hero.className = 'phone-revenue';
-                const total = page.querySelector('.ios-wallet strong');
+                const total = document.createElement('strong');
+                const amount = page.querySelector('.ios-wallet')?.dataset.sales;
+                total.textContent = '\u20b1' + amount;
+                caption.textContent = 'Total sales';
                 const payments = page.querySelector('.dashboard-breakdown dl');
-                if (total && payments) {
+                if (amount && payments) {
+                    const currency = new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'});
+                    const values = payments.querySelector('#paidAtSale').dataset;
+                    ['cash','gcash','credit'].forEach((key,index) => {
+                        payments.children[index].querySelector('dd').textContent = currency.format(Number(values[key]));
+                    });
+                    const breakdown = payments.parentElement.cloneNode(true);
+                    const paid = breakdown.querySelector('#paidAtSale');
+                    const cash = Number(paid.dataset.cash) + Number(paid.dataset.gcash);
+                    const sales = cash + Number(paid.dataset.credit);
+                    paid.textContent = sales ? new Intl.NumberFormat('en-PH',{style:'percent',maximumFractionDigits:1}).format(cash / sales) : '\u2014';
+                    const products = document.createElement('section');
+                    products.className = 'panel phone-products';
+                    const heading = document.createElement('h3');
+                    heading.textContent = 'Sales by product';
+                    products.append(heading);
+                    for (const row of charts.querySelectorAll('#productChartRows tr')) {
+                        const item = document.createElement('div');
+                        const value = document.createElement('strong');
+                        value.textContent = row.cells[1].textContent;
+                        item.append(row.cells[0].textContent,value);
+                        products.append(item);
+                    }
+                    if (products.children.length === 1) products.append('No sales in this range.');
+                    document.querySelector('.sales-page').prepend(products,breakdown);
                     payments.lastElementChild.remove();
+                    payments.className = 'payment-summary';
+                    ['Cash','GCash','Utang'].forEach((label,index) => {
+                        payments.children[index].querySelector('dt').textContent = label;
+                    });
                     hero.append(caption,total,payments);
-                    document.querySelector('.sales-page').prepend(nav,hero);
+                    document.querySelector('.sales-page').prepend(hero);
+                    container.before(nav);
                 }
                 container.append(charts,page.querySelector('#revenue-trend'));
                 await import('./trend-chart.js?v=2');

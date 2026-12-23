@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" media="(max-width:767px)" content="#F2F5F9">
+<meta name="theme-color" media="(max-width:767px)" content="#FFFFFF">
 <title>SmartStock | Dashboard</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
@@ -20,8 +20,8 @@
 <link rel="stylesheet" th:href="@{/css/dashboard-charts-reference.css(v=4)}">
 <link rel="stylesheet" media="screen and (max-width: 1099px)"
       th:href="@{/css/admin-dashboard-mobile.css(v=ios4)}">
-<link rel="stylesheet" media="screen and (max-width:767px)" th:href="@{/css/phone.css(v=1)}">
-<script defer th:src="@{/js/phone.js(v=1)}"></script>
+<link rel="stylesheet" media="screen and (max-width:767px)" th:href="@{/css/phone.css(v=2)}">
+<script defer th:src="@{/js/phone.js(v=2)}"></script>
 <div th:replace="~{fragments/navigation :: mobileHero('Dashboard', ${#temporals.format(periodStart, 'd MMM yyyy') + ' – ' + #temporals.format(periodLastDay, 'd MMM yyyy')})}"></div>
 <link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/dashboard-portal.css(v=2)}">
 <main class="dashboard-page">
@@ -76,16 +76,11 @@
         </nav>
     </div>
 
-    <section class="ios-wallet" hidden th:if="${nav.admin or nav.manager}" aria-label="Sales summary" th:data-period="${preset}">
-        <nav class="phone-period" aria-label="Sales period">
-            <a th:href="@{/dashboard(preset='today')}" th:classappend="${preset == 'today'} ? 'selected'">Today</a>
-            <a th:href="@{/dashboard(preset='month')}" th:classappend="${preset == 'month'} ? 'selected'">Month</a>
-            <button type="button" aria-controls="dashboard-dates">Dates</button>
-        </nav>
-        <small class="phone-sales-label" th:text="${preset == 'today' ? 'Sales today' : (preset == 'month' ? 'Sales this month' : 'Sales in period')}"></small>
-        <strong th:text="|&#8369;${#numbers.formatDecimal(revenue, 1, 'COMMA', 2, 'POINT')}|"></strong>
-        <dl><div><dt>Collected</dt>
-        <dd th:text="|&#8369;${#numbers.formatDecimal(cashCollected.add(gcashCollected), 1, 'COMMA', 2, 'POINT')}|"></dd></div>
+    <section class="ios-wallet" hidden th:if="${nav.admin or nav.manager}" aria-label="Collection summary" th:data-period="${preset}"
+             th:data-sales="${#numbers.formatDecimal(revenue, 1, 'COMMA', 2, 'POINT')}">
+        <small>Total collected revenue</small>
+        <strong th:text="|&#8369;${#numbers.formatDecimal(cashCollected.add(gcashCollected), 1, 'COMMA', 2, 'POINT')}|"></strong>
+        <dl>
             <div><dt>Gross profit <span th:if="${revenue.signum() > 0}"
                 th:text="|(${#numbers.formatDecimal(gross.doubleValue() * 100.0 / revenue.doubleValue(), 1, 1)}%)|"></span></dt>
                 <dd th:text="|&#8369;${#numbers.formatDecimal(gross, 1, 'COMMA', 2, 'POINT')}|"></dd></div>
@@ -96,7 +91,7 @@
 
     <nav class="admin-actions" th:if="${nav.admin}" aria-label="Quick actions" hidden>
         <a th:href="@{/sales/new}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>New Sale</a>
-        <a th:href="@{/inventory/new}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-swap"/></svg>Stock In/Out</a>
+        <a th:href="@{/inventory/new}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-swap"/></svg>Stock I/O</a>
         <a th:href="@{/audits}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clipboard"/></svg>Counts</a>
         <a th:href="@{/remittances}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wallet"/></svg>Remit</a>
     </nav>
