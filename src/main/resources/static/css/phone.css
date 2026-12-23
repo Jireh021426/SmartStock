@@ -1,0 +1,212 @@
+/* Phone-only workspace, loaded after the shared styles. */
+:root {
+    --paper:#fff; --surface:#f2f5f9; --soft-card:#f4f6fa; --edge:#dce4ef;
+    --copy:#0f1b33; --sub:#58647a; --action:#1746a2; --accent:#1746a2;
+    --type:16px;
+}
+:root.phone-large { --type:18.5px; font-size:18.5px; }
+:root.phone-dark {
+    color-scheme:dark;
+    --paper:#141d30; --surface:#0a1120; --soft-card:#1b2540; --edge:#2a3752;
+    --copy:#f2f6fc; --sub:#b2bfd5; --action:#2e62c8; --accent:#8ab4ff;
+}
+:root body:is(#admin-dashboard,#stock-catalog,.dashboard-screen,.mobile-workspace) {
+    --ink:var(--copy); --muted:var(--sub); --line:var(--edge); --soft:var(--soft-card);
+    background:var(--surface)!important; color:var(--copy); font-size:var(--type);
+    .smart-topbar, .ss-bottom-nav:not([hidden]) { background:color-mix(in srgb,var(--paper) 94%,transparent)!important; }
+    .smart-topbar { padding-inline:10px!important; gap:3px; }
+    .ss-mobile-brand { gap:4px; font-size:clamp(15px,4.6vw,19px); }
+    .ss-mobile-brand::before { width:26px; height:26px; background-color:transparent; }
+    .topbar-right { display:flex; margin-left:auto; gap:4px; }
+    .topbar-profile summary::after { display:none; }
+    .topbar-profile summary { width:44px; }
+    .admin-hero h1 { font-size:1.75rem; }
+    .ss-bottom-nav :is(a,button) { min-height:54px; font-size:.75rem; }
+    .ss-bottom-nav .active { color:var(--accent); }
+    #phone-sync {
+        display:inline-flex!important; align-items:center; justify-content:center;
+        font:700 13px system-ui; min-height:44px; border-radius:32px; padding:0 10px;
+        color:#166534; background:#dcfce7; border:1px solid #a7e3bc; white-space:nowrap;
+    }
+    #phone-sync.pending { background:#fef3c7; border-color:#f1d28c; color:#92400e; }
+    .phone-settings { display:grid!important; gap:2px; margin:10px 0; }
+    .phone-settings button, .phone-period > *, .phone-sheet :is(button,a), .stock-item > button {
+        min-height:44px; border:0; border-radius:11px; background:var(--soft-card);
+        color:var(--accent); padding:8px 12px; font:650 .94rem system-ui; text-decoration:none;
+    }
+    .phone-settings button { display:flex; align-items:center; justify-content:space-between; }
+    .phone-settings [role=switch]::after {
+        content:""; flex:none; width:50px; height:30px; border-radius:18px;
+        background:radial-gradient(circle at 15px,#fff 12px,transparent 13px),#8491a9;
+    }
+    .phone-settings [aria-checked=true]::after {
+        background:radial-gradient(circle at 35px,#fff 12px,transparent 13px),#168049;
+    }
+    .phone-period { display:flex; gap:4px; padding:4px; background:var(--soft-card); border-radius:13px; }
+    .phone-period > * { flex:1; text-align:center; display:grid; place-items:center; padding:5px; color:var(--sub); }
+    .phone-period .selected { color:var(--accent); background:var(--paper); box-shadow:0 1px 5px #0002; }
+    .phone-collapsed, .admin-actions a:first-child, .sales-page:has(.phone-revenue) > :is(.topbar,.stats) { display:none!important; }
+    .dashboard-page > .ios-wallet, .dashboard-review, .dashboard-recent,
+    .products-page > .panel,.dashboard-controls,.dashboard-expenses,.phone-sheet section:not(.catalog,.checkout) {
+        padding:16px!important; background:var(--paper)!important; color:var(--copy)!important;
+        border:1px solid var(--edge)!important; border-radius:18px!important; box-shadow:0 4px 14px #0f1b330e!important;
+    }
+    .ios-wallet { order:-6; }
+    .heading { order:-5; }
+    .dashboard-review { order:-4; }
+    .admin-actions { order:-3; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .admin-actions a { min-height:86px; font-size:.85rem; }
+    .dashboard-recent { order:-2; }
+    .dashboard-review-grid { gap:8px; }
+    .dashboard-review-link { background:var(--soft-card)!important; }
+    .ios-wallet .phone-sales-label { display:block; margin-top:14px; color:var(--sub)!important; font:500 .9rem system-ui; text-transform:none; }
+    .ios-wallet > strong { color:var(--copy)!important; font-size:2rem!important; }
+    .ios-wallet dl,.phone-revenue dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:12px 0 0; padding:0; }
+    .ios-wallet dl div { padding:10px 6px; background:var(--soft-card); border-radius:12px; }
+    .ios-wallet dt,.ios-wallet p { font-size:.8125rem; color:var(--sub); margin:0; }
+    .ios-wallet p { margin-top:12px; }
+    .ios-wallet dd,.phone-revenue dd { font-size:.93rem; margin:4px 0 0; font-weight:750; }
+    .ios-wallet dt span { display:none; }
+    .phone-revenue { background:var(--wallet); border-radius:20px; color:white; padding:18px; overflow-wrap:anywhere; }
+    .phone-revenue > strong { display:block; font-size:2rem; }
+    .phone-revenue dl { padding-top:12px; border-top:1px solid #fff4; font-size:.82rem; }
+    .phone-revenue :is(dt,dd) { color:white!important; }
+    .products-page .ss-plain-stats { order:-2; }
+    .stock-filters button { min-height:44px; font-size:.9rem; }
+    .stock-filters [aria-pressed=true], .phone-sheet #finish { background:var(--action); color:white; }
+    .stock-item > button { float:right; }
+    .dashboard-controls-list,.figures { padding:0; list-style:none; display:grid; gap:10px; }
+    .dashboard-control-link { display:flex; gap:10px; align-items:center; padding:12px; text-decoration:none; }
+    .dashboard-control-link svg { width:28px; height:28px; stroke:currentColor; fill:none; }
+    .dashboard-control-link strong { display:block; }
+    .phone-sale, #aiFabBtn:not([hidden]), .ios-assistant {
+        display:flex!important; position:fixed; inset:auto auto calc(82px + env(safe-area-inset-bottom)) 16px;
+        align-items:center; border:0; border-radius:32px; min-height:48px; padding:0 16px;
+        color:#fff; font:750 .94rem system-ui; box-shadow:0 8px 20px #1746a243; z-index:900;
+    }
+    .phone-sale { left:auto; right:16px; min-height:54px; background:var(--action); }
+    &:has(.phone-sheet[open]) { overflow:hidden; }
+    .phone-sheet[open], #expense-dialog[open] {
+        display:flex; flex-direction:column; position:fixed; inset:auto 0 0; width:100%; max-width:500px;
+        margin:auto; max-height:88dvh; background:var(--surface); color:var(--copy);
+        padding:0; border:0; border-radius:24px 24px 0 0; overflow:auto;
+    }
+    #expense-dialog[open] { padding:20px; }
+    .phone-sheet::backdrop { background:#080e1c88; }
+    .phone-sheet header { background:var(--paper); padding:14px; display:flex; align-items:center; justify-content:space-between; touch-action:none; }
+    .phone-sheet h2 { font-size:1.15rem; margin:0; }
+    .phone-content { display:grid; gap:12px; padding:16px 16px calc(20px + env(safe-area-inset-bottom)); overflow:auto; overscroll-behavior:contain; }
+    .phone-content > *, .phone-sheet :is(form,div,section,main) { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+    .phone-sheet .ticket-page { margin:0!important; width:100%!important; padding:0!important; background:transparent!important; }
+    .phone-sheet :is(.cards,.tabs,.quick,.methods,.weights,.pair,.row,.nt-meta) { display:flex; align-items:center; gap:6px; margin:8px 0; }
+    .phone-sheet .row { flex-wrap:wrap; justify-content:space-between; }
+    .phone-sheet :is(.cards,.quick,.weights) { overflow-x:auto; }
+    .phone-sheet .tile { flex:none; max-width:170px; text-align:left; background:var(--paper); }
+    .phone-sheet .tile :is(b,code,.price) { display:block; }
+    .phone-sheet .tile i,.phone-sheet .catalog h1,.phone-sheet #empty svg { display:none; }
+    .phone-sheet :is(input:not([type=radio]),select) { width:100%; min-width:0; border:1px solid var(--edge); border-radius:12px; padding:8px; min-height:48px; font-size:1rem; background:var(--paper); color:var(--copy); }
+    .phone-sheet .weights input { min-width:84px; }
+    .phone-sheet .methods label { display:flex; align-items:center; gap:4px; min-height:46px; flex:1; }
+    .phone-sheet .methods input { width:16px; height:16px; }
+    .phone-sheet :is(.tabs,.quick) button { flex:1; padding:4px; font-size:.85rem; }
+    .phone-sheet button[aria-pressed=true] { background:var(--action); color:white; }
+    .phone-sheet button:disabled { opacity:.52; }
+    .phone-sheet :is(#finish,#finish + button) { width:100%; margin-top:8px; }
+    .phone-sheet img { max-width:100%; }
+    .phone-sheet .nt-meta { flex-wrap:wrap; font-size:.8rem; }
+    .phone-sheet [hidden] { display:none!important; }
+    .phone-sheet #notice { font-weight:700; margin:10px 0; }
+    .phone-sheet .total { font-size:1.25rem; }
+}
+@media(max-width:360px) {
+    :root body #phone-sync { padding-inline:5px!important; font-size:12px!important; }
+    :root body .ss-mobile-brand::before { display:none!important; }
+}
+:root.phone-dark body:is(#admin-dashboard,#stock-catalog,.dashboard-screen,.mobile-workspace) {
+    :is(.panel,.metric-card,.admin-actions a,.dashboard-mobile-card,.dashboard-control-link,.dashboard-review-link,
+        .ss-plain-stats > div,#location-cards > div,.stock-item,.stock-history,.erp-metrics > div,.mobile-modules,
+        .ss-sidebar,.ss-nav-drawer,.mobile-account,.topbar-profile-menu,.ss-bottom-nav,.nt-item,.nt-heading,
+        .dashboard-disclosure,.accounting-note,.empty-state,.forecast-empty,.ai-chips,#chatMessages,.ai-reply,#brief-question,
+        .stock-filters,.stock-actions a:not(:first-child),.topbar,table,td,th,select,input,textarea,details,summary) {
+        background:var(--paper)!important; color:var(--copy)!important; border-color:var(--edge)!important;
+    }
+    :is(main,.ss-sidebar,.ss-bottom-nav,.topbar-profile-menu) :is(h1,h2,h3,h4,p,dt,dd,small,strong,b,label,span,summary,li) { color:var(--copy)!important; }
+    :is(main,.ss-sidebar,.ss-bottom-nav) a:not(.btn,.button,.stock-actions a) { color:var(--accent)!important; }
+    .ss-bottom-nav .active span { color:var(--accent)!important; }
+    .ss-mobile-brand::before { filter:brightness(2.6); }
+    .ss-nav-alert { color:white!important; }
+}
+:root.phone-large body :is(main,.ss-sidebar,.phone-sheet) :is(p,small,dt,dd,button,a,label,strong,summary) { font-size:1rem!important; }
+:root.phone-large body .ios-wallet dl { grid-template-columns:1fr!important; }
+:root.phone-large body .ios-wallet dl div { display:flex; justify-content:space-between; gap:6px; }
+
+
+:root body:is(#admin-dashboard,#stock-catalog,.dashboard-screen,.mobile-workspace) {
+    .phone-period { width:100%; max-width:none; margin:0; }
+    .phone-revenue > strong:first-child { font:600 .875rem system-ui!important; margin-bottom:8px; }
+    .phone-sheet .filters { display:grid; grid-template-columns:minmax(0,1fr); }
+    .phone-sheet .tabs,.phone-sheet .pair { width:100%; margin:0; }
+    .phone-sheet .weights { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+    .phone-sheet .weights > span { grid-column:1/-1; font-size:.9rem; }
+    .phone-sheet .weights input { min-width:0; grid-column:1/-1; font-size:1.35rem; font-weight:750; }
+    .phone-sheet :is(.weights,.quick,.tabs) button { white-space:nowrap; padding:5px 7px; font-size:.87rem!important; }
+    .phone-sheet .tile em { margin-left:6px; }
+    .phone-sheet .methods { flex-wrap:wrap; }
+    .phone-sheet .methods label { min-width:max-content; }
+    .phone-sheet .phone-content { grid-template-columns:minmax(0,1fr); }
+    .phone-sheet .nt-meta { color:var(--sub); }
+    .phone-sheet .nt-meta + form { margin-top:8px; }
+    .phone-sheet section > a { display:inline-flex; align-items:center; }
+    .phone-sheet section > button { margin:6px 5px 0 0; }
+    .phone-sheet .ticket-page article { margin:12px 0; padding:10px 0; border-block:1px solid var(--edge); }
+    .phone-sheet .ticket-page .pay { display:grid; gap:8px; }
+    .phone-sheet .ticket-page .pay > h4 { margin:8px 0 0; }
+    .phone-sheet .ticket-page .checkout .date { font-size:.8rem; color:var(--sub); }
+    .phone-sheet .ticket-page .cards .tile { min-width:118px; }
+    .phone-sheet .ticket-page .cards .tile :is(code,small,em) { font:500 .75rem system-ui; }
+    .phone-sheet .ticket-page .cards .tile b { margin:6px 0; }
+    .phone-sheet .ticket-page .cards .tile:focus-visible { outline:2px solid var(--accent); }
+    .phone-sheet .ticket-page .cards .tile .price { margin-top:6px; }
+    .phone-sheet .ticket-page .cards .tile .price strong { font-size:.875rem!important; }
+    .phone-sheet .ticket-page .methods label:has(:checked) { color:var(--accent); font-weight:bold; }
+    .phone-sheet .ticket-page .methods label { font-size:.86rem!important; }
+    .phone-sheet .ticket-page .methods label input { margin:0; }
+    .phone-sheet .ticket-page .methods { gap:8px; }
+    .phone-sheet .ticket-page .weights { white-space:nowrap; }
+    .phone-sheet .ticket-page .quick { flex-wrap:wrap; }
+    .phone-sheet .ticket-page .weights button { padding-inline:2px; }
+    .phone-sheet .ticket-page .weights input { padding-inline:12px; }
+    .phone-sheet .ticket-page .weights button { font-size:.8rem!important; }
+    .phone-sheet .ticket-page .pair select { flex:1; }
+}
+:root.phone-dark body .ss-nav-drawer :is(.ss-drawer-health,.ss-sidebar a.active,.mobile-account a,.ss-drawer-close,.ss-wordmark) {
+    background:var(--soft-card)!important; color:var(--copy)!important;
+}
+:root.phone-dark body :is(.ss-nav-drawer .ss-sidebar a.active span,.ss-nav-drawer .ss-drawer-health p) { color:var(--copy)!important; }
+:root.phone-dark body .ss-nav-drawer .ss-sidebar a.active { background:#23457c!important; }
+:root.phone-dark body .ss-nav-drawer .mobile-account a { background:#20314f!important; }
+:root.phone-dark body .ss-nav-drawer .ss-drawer-health { background:#20314f!important; }
+:root.phone-dark body .ss-nav-drawer .ss-drawer-close { color:white!important; }
+
+
+:root.phone-dark body#stock-catalog {
+    .stock-filters button:not([aria-pressed=true]), #location-cards, .stock-mobile { color:var(--sub)!important; }
+    .stock-actions a:not(:first-child) svg, .stock-heading a { color:var(--accent)!important; }
+}
+:root.phone-large body#stock-catalog .stock-actions {
+    grid-auto-flow:row;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+}
+:root.phone-large body#stock-catalog .stock-filters button { font-size:.84rem!important; }
+:root body:is(#admin-dashboard,.dashboard-screen) .dashboard-review-head a {
+    color:var(--accent)!important;
+    background:var(--soft-card)!important;
+}
+:root body:is(#admin-dashboard,.dashboard-screen) .admin-hero p { font-size:.875rem; }
+:root body:is(#admin-dashboard,.dashboard-screen) .ios-wallet .phone-period { margin-top:0!important; }
+:root body .sales-page > nav.phone-period { width:100%!important; justify-self:stretch; }
+:root body .sales-page .phone-revenue strong:first-child { font-size:.9rem!important; }
+@media(max-width:365px) {
+    :root body:is(#admin-dashboard,.dashboard-screen) .ios-wallet dl { grid-template-columns:minmax(0,1fr); }
+    :root body:is(#admin-dashboard,.dashboard-screen) .ios-wallet dl div { display:flex; justify-content:space-between; align-items:center; }
+}

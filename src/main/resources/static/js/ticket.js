@@ -1,5 +1,5 @@
-(()=>{
- const f=document.querySelector('#ssTicket'),q=s=>f.querySelector(s),all=s=>[...f.querySelectorAll(s)];
+function setupTicket(f) {
+ const q=s=>f.querySelector(s),all=s=>[...f.querySelectorAll(s)];
  const {cashierId:clerk,locationId:stall,customerId:customer,paymentMethod:method}=f.elements;
  const paid=q('#paid'),finish=q('#finish'),note=q('#notice'),cart=new Map(),stock=new Map();
  let mode='All',sum=0n,busy=false;
@@ -56,6 +56,17 @@
   w.value=Math.min(1,available(t)).toFixed(3);w.setAttribute('aria-label',title+' kg');
   row.querySelector('button').onclick=()=>{cart.delete(t);row.remove();update()};
   row.querySelectorAll('.weights button').forEach((b,i)=>b.onclick=()=>{w.value=(Math.max(0,grams(w.value)+[500,1000,-500][i])/1000).toFixed(3);update()});
+  if (f.closest('.phone-sheet')) {
+   const weights=row.querySelector('.weights');
+   for(const node of [...weights.childNodes])if(node.nodeType===3)node.remove();
+   weights.prepend(Object.assign(document.createElement('span'),{textContent:'Weight (kg)'}));
+   for (const [label,delta] of [['+2',2000],['Clear',0]]) {
+    const button=document.createElement('button');
+    button.type='button';button.textContent=label;
+    button.onclick=()=>{w.value=delta?((grams(w.value)+delta)/1000).toFixed(3):'';update()};
+    row.querySelector('.weights').append(button);
+   }
+  }
   cart.set(t,{row,w,t});q('.lines').append(row);update();w.select();
  }
  for(const t of all('.tile')){
@@ -72,13 +83,17 @@
  f.onsubmit=async e=>{
   e.preventDefault();update();if(finish.disabled)return;
   const data=new FormData(f);
+  if (f.closest('.phone-sheet') && !navigator.onLine) {
+   note.textContent='Offline. Save a draft on this phone instead.';return;
+  }
   for(const {t,w} of cart.values()){data.append('ids',t.dataset.id);data.append('weights',w.value);data.append('prices',t.dataset.price)}
   busy=true;finish.disabled=true;f.inert=true;note.textContent='Saving ticket…';
   try{
    const r=await fetch(f.action,{method:'POST',body:new URLSearchParams(data),redirect:'error',mode:'same-origin'});
    const result=await r.json();
-   if(r.status===400&&result.error){note.textContent=result.error;busy=false;f.inert=false;update();return}
+   if(r.status===400&&result.error){f.dispatchEvent(new CustomEvent('ticket-rejected'));note.textContent=result.error;busy=false;f.inert=false;update();return}
    if(!r.ok||!Array.isArray(result.receipts)||result.receipts.length!==cart.size)throw Error();
+   f.dispatchEvent(new CustomEvent('ticket-saved'));
    note.textContent='Saved · Receipts '+result.receipts.map(n=>'#'+n).join(', ');
    finish.textContent='New Sale';finish.type='button';finish.disabled=false;finish.onclick=()=>location.reload();f.inert=false;
    q('.catalog').inert=q('.lines').inert=true;
@@ -86,4 +101,8 @@
   }catch{note.textContent='Save status unknown. Check Sales History before retrying.';for(const el of all('input,select,button'))if(el!==finish)el.disabled=true;finish.textContent='Check Sales History';finish.disabled=false;finish.type='button';finish.onclick=()=>location.assign(document.querySelector('.ticket-page>a').href);f.inert=false;f.oninput=f.onchange=null;f.onsubmit=e=>e.preventDefault()}
  };
  sync();
-})();
+ return () => Array.from(cart.values(), ({t,w}) => ({
+  id:t.dataset.id, name:t.querySelector('b').textContent, weight:w.value, price:t.dataset.price
+ }));
+}
+if (document.querySelector('#ssTicket')) setupTicket(document.querySelector('#ssTicket'));

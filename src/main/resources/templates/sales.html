@@ -2,8 +2,10 @@
 <html data-theme="light" lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>SmartStock | Sales</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" media="(max-width:767px)" content="#F2F5F9">
+<title>SmartStock | Sales</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/sales.css}">
 </head>
@@ -13,6 +15,8 @@
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=ios3)}">
+<link rel="stylesheet" media="screen and (max-width:767px)" th:href="@{/css/phone.css(v=1)}">
+<script defer th:src="@{/js/phone.js(v=1)}"></script>
 <div th:replace="~{fragments/navigation :: mobileHero('Sales', null)}"></div>
 <link rel="stylesheet" th:href="@{/css/operations.css(v=2)}">
 <a hidden class="ios-assistant" th:if="${nav.admin}" th:href="@{/dashboard} + '#assistant'">&#10022; Ask SmartStock AI</a>
@@ -57,7 +61,7 @@
     <th:block th:if="${nav.admin or nav.manager}">
         <link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/dashboard-charts-reference.css(v=4)}">
         <div class="mobile-comparisons" hidden></div>
-        <script defer th:src="@{/js/mobile-sales.js(v=1)}"></script>
+        <script defer th:src="@{/js/mobile-sales.js(v=2)}"></script>
     </th:block>
 
     <!-- Sales History -->

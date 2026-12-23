@@ -1,7 +1,11 @@
-<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" media="(max-width:767px)" content="#F2F5F9">
 <title>Finance | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"></head>
 <body class="mobile-workspace"><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
 <link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=ios3)}">
+<link rel="stylesheet" media="screen and (max-width:767px)" th:href="@{/css/phone.css(v=1)}">
+<script defer th:src="@{/js/phone.js(v=1)}"></script>
 <div th:replace="~{fragments/navigation :: mobileHero('Finance', ${#temporals.format(from, 'd MMM yyyy') + ' – ' + #temporals.format(through, 'd MMM yyyy')})}"></div>
 <link rel="stylesheet" th:href="@{/css/finance-refresh.css(v=1)}">
 <a hidden class="ios-assistant" th:if="${nav.admin}" th:href="@{/dashboard} + '#assistant'">&#10022; Ask SmartStock AI</a>

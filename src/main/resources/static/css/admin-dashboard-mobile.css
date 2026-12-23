@@ -341,6 +341,7 @@ body.mobile-workspace .sales-page .mobile-comparisons:not(:empty) {
     summary { padding-block: 14px; color: var(--blue); }
 }
 
+.phone-period { display: none; }
 /* Phone layout. Keep tablet and desktop workspaces independent. */
 @media (max-width: 767px) {
     :root body:is(#admin-dashboard, .dashboard-screen, #stock-catalog, .mobile-workspace) {
