@@ -105,7 +105,23 @@
     cash: 'Summarize remittances and payables.',
     plan: 'Suggest a restock plan for next week.'
   };
+  const phone = matchMedia('(max-width: 767px)');
+  const sheet = document.createElement('dialog');
+  sheet.className = 'ios-sheet';
+  sheet.setAttribute('aria-labelledby', 'aiTitle');
+  panel.before(sheet);
+  sheet.oncancel = event => { event.preventDefault(); show(false); };
+  sheet.onclick = event => { if (event.target === sheet) show(false); };
+  phone.addEventListener('change', () => show(false, false));
   function show(open, focus = true) {
+    if (sheet.open) sheet.close();
+    if (phone.matches && open) {
+      sheet.append(panel);
+      panel.hidden = false;
+      sheet.showModal();
+    } else if (sheet.contains(panel)) {
+      sheet.after(panel);
+    }
     panel.hidden = !open;
     fab.hidden = open;
     for (const button of [fab, openButton]) button.setAttribute('aria-expanded', String(open));
@@ -123,11 +139,12 @@
     }, 450);
   }
   hint.hidden = false;
-  show(true, false);
+  show(!phone.matches || location.hash === '#assistant', false);
+  if (location.hash === '#assistant') history.replaceState(history.state, '', location.pathname + location.search);
   message(answer('hello'));
   fab.onclick = openButton.onclick = () => show(true);
   $('#minChat').onclick = () => show(false);
-  panel.onkeydown = e => { if (e.key === 'Escape') show(false); };
+  panel.onkeydown = e => { if (e.key === 'Escape' && !sheet.open) show(false); };
   $('#clearChat').onclick = () => {
     pending?.abort();
     log.replaceChildren();

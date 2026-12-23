@@ -12,9 +12,10 @@
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
-<link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=tabs2)}">
+<link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=ios3)}">
 <div th:replace="~{fragments/navigation :: mobileHero('Sales', null)}"></div>
 <link rel="stylesheet" th:href="@{/css/operations.css(v=2)}">
+<a hidden class="ios-assistant" th:if="${nav.admin}" th:href="@{/dashboard} + '#assistant'">&#10022; Ask SmartStock AI</a>
 <main data-operations class="sales-page">
 
     <div class="topbar">

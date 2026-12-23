@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Notifications | SmartStock</title><link rel="stylesheet" th:href="@{/css/style.css}"><link rel="stylesheet" th:href="@{/css/design-system.css}"><link rel="stylesheet" th:href="@{/css/control-workspace.css}"><link rel="stylesheet" th:href="@{/css/notifications-redesign.css}"></head>
-<body class="mobile-workspace"><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=tabs2)}">
+<body class="mobile-workspace"><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=ios3)}">
 <div th:replace="~{fragments/navigation :: mobileHero('Notifications', ${unread + ' unread'})}"></div>
 <main class="control-workspace notifications-page">
 <div class="nt-heading"><div><h1>Notifications</h1><p class="nt-guidance" th:if="${canInvestigate}">These exceptions call for investigation. Similar transactions may be legitimate.</p></div><p class="nt-count" th:text="|${unread} unread|"></p></div><p class="nt-error" role="alert" th:if="${error}" th:text="${error}"></p>

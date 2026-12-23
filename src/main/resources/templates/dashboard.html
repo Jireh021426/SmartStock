@@ -17,8 +17,8 @@
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <link rel="stylesheet" th:href="@{/css/dashboard-charts-reference.css(v=4)}">
 <link rel="stylesheet" media="screen and (max-width: 1099px)"
-      th:href="@{/css/admin-dashboard-mobile.css(v=tabs2)}">
-<div th:replace="~{fragments/navigation :: mobileHero('Home', ${#temporals.format(periodStart, 'd MMM yyyy') + ' – ' + #temporals.format(periodLastDay, 'd MMM yyyy')})}"></div>
+      th:href="@{/css/admin-dashboard-mobile.css(v=ios3)}">
+<div th:replace="~{fragments/navigation :: mobileHero('Dashboard', ${#temporals.format(periodStart, 'd MMM yyyy') + ' – ' + #temporals.format(periodLastDay, 'd MMM yyyy')})}"></div>
 <link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/dashboard-portal.css(v=2)}">
 <main class="dashboard-page">
 
@@ -71,6 +71,18 @@
             <a class="button ghost" th:href="@{/remittances}">Remittances</a>
         </nav>
     </div>
+
+    <section class="ios-wallet" hidden th:if="${nav.admin or nav.manager}" aria-label="Collection summary">
+        <small>Total collected revenue</small>
+        <strong th:text="|&#8369;${#numbers.formatDecimal(cashCollected.add(gcashCollected), 1, 'COMMA', 2, 'POINT')}|"></strong>
+        <dl>
+            <div><dt>Gross profit <span th:if="${revenue.signum() > 0}"
+                th:text="|(${#numbers.formatDecimal(gross.doubleValue() * 100.0 / revenue.doubleValue(), 1, 1)}%)|"></span></dt>
+                <dd th:text="|&#8369;${#numbers.formatDecimal(gross, 1, 'COMMA', 2, 'POINT')}|"></dd></div>
+            <div><dt>Current stock</dt>
+                <dd th:text="|${#numbers.formatDecimal(currentStockKg, 1, 'COMMA', 3, 'POINT')} kg|"></dd></div>
+        </dl>
+    </section>
 
     <nav class="admin-actions" th:if="${nav.admin}" aria-label="Quick actions" hidden>
         <a th:href="@{/sales/new}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>New Sale</a>
@@ -605,7 +617,7 @@
                 "locations": [[${insightLocations}]], "products": [[${insightProducts}]], "prices": [[${insightPrices}]]
             }</script>
     </aside>
-    <script defer th:src="@{/js/insights.js(v=2)}"></script>
+    <script defer th:src="@{/js/insights.js(v=3)}"></script>
 </th:block>
 
 <script th:src="@{/js/figma-mobile-dashboard.js(v=3)}" defer></script>
