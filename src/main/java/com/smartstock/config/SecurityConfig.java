@@ -134,6 +134,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
 
                 .requestMatchers(HttpMethod.GET, "/login").permitAll()
+                .requestMatchers("/mobile-demo.html").hasRole("ADMIN")
 
                 .requestMatchers(HttpMethod.GET, "/google-link").authenticated()
                 .requestMatchers(HttpMethod.POST, "/google-link", "/account/google/link").authenticated()

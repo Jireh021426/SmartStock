@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>SmartStock | Mobile App</title>
+    <link rel="stylesheet" href="./css/mobile-demo.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        html, body {
+            margin: 0; padding: 0; height: 100%;
+            background: #E9EEF5;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+        }
+        body { display: flex; justify-content: center; align-items: stretch; }
+        @media (min-width: 500px) { body { align-items: center; padding: 16px 0; } }
+
+        .app {
+            width: 100%; max-width: 430px;
+            height: 100dvh;
+            background: #F4F7FA;
+            display: flex; flex-direction: column;
+            position: relative; overflow: hidden;
+            box-shadow: 0 12px 40px rgba(15, 27, 51, 0.10);
+        }
+        @media (min-width: 500px) {
+            .app { height: min(900px, 95dvh); border-radius: 30px; box-shadow: 0 24px 70px rgba(15, 27, 51, 0.28); }
+        }
+
+        .app-header {
+            flex: none;
+            background: rgba(255,255,255,0.92);
+            backdrop-filter: saturate(180%) blur(16px);
+            -webkit-backdrop-filter: saturate(180%) blur(16px);
+            border-bottom: 1px solid rgba(15,27,51,0.07);
+            padding-top: env(safe-area-inset-top, 0px);
+            z-index: 30;
+        }
+        .app-content {
+            flex: 1; overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px 16px calc(132px + env(safe-area-inset-bottom, 0px));
+        }
+        body.sheet-open .app-content { overflow: hidden; }
+
+        button, select, input { touch-action: manipulation; }
+        input, select { font-size: 16px !important; }
+        button:focus-visible, select:focus-visible, input:focus-visible {
+            outline: 2px solid #1746A2; outline-offset: 2px;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .hero-gradient { background: linear-gradient(135deg, #0F2D69 0%, #1746A2 55%, #0B7285 100%); }
+        .ai-pill-gradient { background: linear-gradient(90deg, #0EA5E9 0%, #2563EB 52%, #7C3AED 100%); }
+        .ai-panel-gradient { background: linear-gradient(135deg, #123574 0%, #1746A2 55%, #4F46E5 100%); }
+
+        .bottom-nav {
+            position: absolute; left: 0; right: 0; bottom: 0; z-index: 40;
+            background: rgba(255,255,255,0.94);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border-top: 1px solid rgba(15,27,51,0.09);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .nav-btn {
+            min-height: 56px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 11.5px; gap: 2px; color: #5B6577;
+        }
+        .nav-btn.active { color: #1746A2; font-weight: 700; }
+
+        .fab-wrap {
+            position: absolute; right: 16px;
+            bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+            z-index: 35;
+        }
+
+        .sheet {
+            position: fixed; inset: 0; z-index: 60;
+            visibility: hidden; pointer-events: none;
+            transition: visibility 0s linear 0.3s;
+        }
+        .sheet.open { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+        .sheet-backdrop {
+            position: absolute; inset: 0;
+            background: rgba(15,27,51,0.48);
+            opacity: 0; transition: opacity 0.25s ease;
+        }
+        .sheet.open .sheet-backdrop { opacity: 1; }
+        .sheet-panel {
+            position: absolute; left: 50%; bottom: 0;
+            transform: translate(-50%, 100%);
+            width: 100%; max-width: 430px; max-height: 86dvh;
+            background: #F4F7FA;
+            border-radius: 24px 24px 0 0;
+            display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 -12px 40px rgba(15,27,51,0.18);
+            transition: transform 0.3s cubic-bezier(0.32,0.72,0,1);
+        }
+        .sheet.open .sheet-panel { transform: translate(-50%, 0); }
+        .sheet-header { flex: none; }
+        .sheet-body {
+            flex: 1; overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px;
+        }
+        .sheet-form {
+            flex: none;
+            padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+            background: #FFFFFF;
+            border-top: 1px solid rgba(15,27,51,0.08);
+        }
+
+        @keyframes aiPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+        }
+        .ai-pulse { animation: aiPulse 1.5s infinite ease-in-out; }
+    </style>
+</head>
+<body class="text-textMain antialiased">
+
+<div class="app">
+
+    <!-- HEADER -->
+    <header class="app-header">
+        <div class="h-[56px] px-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <svg class="w-6 h-6 text-brandBlue" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"></path>
+                </svg>
+                <span class="text-[19px] font-extrabold tracking-tight">SmartStock</span><small style='color:#1746A2;font-weight:700'>Demo</small>
+            </div>
+
+            <div class="flex items-center gap-1">
+                <button onclick="openSheet('notifSheet')" class="min-w-[44px] min-h-[44px] flex items-center justify-center relative active:scale-95 transition-transform" aria-label="Notifications">
+                    <svg class="w-[22px] h-[22px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                    </svg>
+                    <span id="bellBadge" class="absolute top-0.5 right-0 min-w-[19px] h-[19px] px-1 bg-red-500 text-white text-[11px] font-extrabold rounded-full flex items-center justify-center border-2 border-white">3</span>
+                </button>
+                <button onclick="switchTab('more')" class="w-10 h-10 rounded-full bg-accentTeal text-white text-[14px] font-bold flex items-center justify-center active:scale-95" aria-label="Account">A</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENT -->
+    <div id="appContent" class="app-content no-scrollbar">
+
+        <!-- ===== HOME ===== -->
+        <main id="view-home" class="tab-view space-y-4">
+            <div>
+                <h1 class="text-[30px] font-extrabold tracking-tight leading-none">Dashboard</h1>
+                <p class="text-[13px] text-textSec mt-1.5">1 Dec 2026 – 23 Dec 2026 · Entries are not saved</p>
+            </div>
+
+            <section class="hero-gradient rounded-[20px] p-5 text-white shadow-[0_10px_24px_rgba(23,70,162,0.22)]">
+                <p class="text-[12px] font-semibold uppercase tracking-wider text-blue-100/85">Total Collected Revenue</p>
+                <p class="text-[34px] font-extrabold tracking-tight mt-1 leading-none">₱10,080.00</p>
+                <div class="grid grid-cols-2 gap-4 mt-4 pt-3.5 border-t border-white/15">
+                    <div>
+                        <p class="text-[12px] text-blue-100/80">Gross profit (9.5%)</p>
+                        <p class="text-[16px] font-extrabold mt-0.5">₱952.00</p>
+                    </div>
+                    <div>
+                        <p class="text-[12px] text-blue-100/80">Current stock</p>
+                        <p class="text-[16px] font-extrabold mt-0.5">2,307.740 kg</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-4 gap-2.5">
+                <button onclick="openActionSheet('sale')" class="min-h-[86px] bg-white rounded-[16px] py-3 px-1 border border-gray-100 shadow-2xs flex flex-col items-center justify-center gap-1.5 active:scale-95">
+                    <div class="w-9 h-9 rounded-full bg-brandBlue text-white flex items-center justify-center font-bold text-lg">+</div>
+                    <span class="text-[12px] font-bold">New Sale</span>
+                </button>
+                <button onclick="openActionSheet('stock')" class="min-h-[86px] bg-white rounded-[16px] py-3 px-1 border border-gray-100 shadow-2xs flex flex-col items-center justify-center gap-1.5 active:scale-95">
+                    <div class="w-9 h-9 rounded-full bg-[#E6F4F1] text-accentTeal flex items-center justify-center font-bold text-sm">↓↑</div>
+                    <span class="text-[12px] font-bold">Stock I/O</span>
+                </button>
+                <button onclick="openActionSheet('counts')" class="min-h-[86px] bg-white rounded-[16px] py-3 px-1 border border-gray-100 shadow-2xs flex flex-col items-center justify-center gap-1.5 active:scale-95">
+                    <div class="w-9 h-9 rounded-full bg-[#FEF3E2] text-amber-700 flex items-center justify-center font-bold text-sm">✓</div>
+                    <span class="text-[12px] font-bold">Counts</span>
+                </button>
+                <button onclick="openActionSheet('remit')" class="min-h-[86px] bg-white rounded-[16px] py-3 px-1 border border-gray-100 shadow-2xs flex flex-col items-center justify-center gap-1.5 active:scale-95">
+                    <div class="w-9 h-9 rounded-full bg-[#EBF3FF] text-brandBlue flex items-center justify-center font-bold text-sm">₱</div>
+                    <span class="text-[12px] font-bold">Remit</span>
+                </button>
+            </section>
+
+            <section class="bg-white rounded-[20px] p-4 border border-gray-100 shadow-2xs">
+                <div class="flex items-start justify-between mb-2">
+                    <div>
+                        <h2 class="text-[16px] font-extrabold">Recent sales</h2>
+                        <p class="text-[12px] text-textSec">Latest store activity</p>
+                    </div>
+                    <button onclick="switchTab('sales')" class="min-h-[44px] px-2 text-[13px] font-bold text-brandBlue">View all →</button>
+                </div>
+
+                <div class="divide-y divide-gray-100">
+                    <div class="py-3 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-blue-50 text-brandBlue font-extrabold text-[12px] flex items-center justify-center">W</div>
+                            <div>
+                                <p class="text-[13.5px] font-bold">Walk-in</p>
+                                <p class="text-[11.5px] text-textSec">#3 · 2026-12-22 03:38</p>
+                            </div>
+                        </div>
+                        <span class="text-[14px] font-extrabold">₱180.00</span>
+                    </div>
+                    <div class="py-3 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-teal-50 text-accentTeal font-extrabold text-[12px] flex items-center justify-center">W</div>
+                            <div>
+                                <p class="text-[13.5px] font-bold">Walk-in</p>
+                                <p class="text-[11.5px] text-textSec">#2 · 2026-12-13 16:21</p>
+                            </div>
+                        </div>
+                        <span class="text-[14px] font-extrabold">₱8,100.00</span>
+                    </div>
+                    <div class="py-3 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 font-extrabold text-[12px] flex items-center justify-center">W</div>
+                            <div>
+                                <p class="text-[13.5px] font-bold">Walk-in</p>
+                                <p class="text-[11.5px] text-textSec">#1 · 2026-12-11 15:03</p>
+                            </div>
+                        </div>
+                        <span class="text-[14px] font-extrabold">₱1,800.00</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Team attendance strip -->
+            <button onclick="switchTab('attendance')" class="w-full min-h-[64px] bg-white rounded-[18px] p-4 border border-gray-100 shadow-2xs flex items-center justify-between text-left active:scale-[0.99]">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">👥</div>
+                    <div>
+                        <p class="text-[14.5px] font-extrabold leading-tight">Team attendance</p>
+                        <p id="homeAttSummary" class="text-[12px] text-textSec mt-0.5">1 present · 1 late · 1 absent</p>
+                    </div>
+                </div>
+                <span class="text-[18px] font-bold text-brandBlue">→</span>
+            </button>
+
+            <button onclick="switchTab('stock')" class="w-full min-h-[64px] bg-white rounded-[18px] p-4 border border-gray-100 shadow-2xs flex items-center justify-between text-left active:scale-[0.99]">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold">📦</div>
+                    <div>
+                        <p class="text-[14.5px] font-extrabold leading-tight">Stock alerts</p>
+                        <p class="text-[12px] text-textSec mt-0.5">2 lots at 9 days old · 2 low stock</p>
+                    </div>
+                </div>
+                <span class="text-[18px] font-bold text-amber-700">→</span>
+            </button>
+        </main>
+
+        <!-- ===== STOCK ===== -->
+        <div id="view-stock" class="tab-view hidden space-y-4">
+            <div>
+                <h1 class="text-[28px] font-extrabold">Stock</h1>
+                <p class="text-[13px] text-textSec mt-1">Measured exclusively in kilograms (kg)</p>
+            </div>
+
+            <div class="bg-white rounded-[18px] p-4 border border-gray-100 shadow-2xs grid grid-cols-2 gap-4">
+                <div>
+                    <p class="text-[12px] text-textSec">Available Weight</p>
+                    <p class="text-[20px] font-extrabold mt-1">2,307.740 kg</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-[12px] text-textSec">Stock Value</p>
+                    <p class="text-[20px] font-extrabold text-brandBlue mt-1">₱250,000.00</p>
+                </div>
+            </div>
+
+            <input id="stockSearch" oninput="renderStockList()" type="search" placeholder="Search product or SKU..." class="w-full h-[46px] px-3.5 bg-white border border-inputBorder rounded-[12px] text-[15px] focus:outline-none focus:ring-2 focus:ring-brandBlue">
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white rounded-[16px] p-3.5 border border-gray-100 shadow-2xs">
+                    <p class="text-[12px] text-textSec">Demo Stall</p>
+                    <p class="text-[18px] font-extrabold text-brandBlue mt-1">480.390 kg</p>
+                    <p class="text-[11.5px] text-textSec mt-0.5">1 product</p>
+                </div>
+                <div class="bg-white rounded-[16px] p-3.5 border border-gray-100 shadow-2xs">
+                    <p class="text-[12px] text-textSec">Main Storage</p>
+                    <p class="text-[18px] font-extrabold mt-1">1,827.350 kg</p>
+                    <p class="text-[11.5px] text-textSec mt-0.5">11 products</p>
+                </div>
+            </div>
+
+            <section class="bg-white rounded-[18px] border border-gray-100 shadow-2xs overflow-hidden">
+                <div class="px-4 py-3 border-b border-gray-100 flex justify-between items-center">
+                    <h2 class="text-[14px] font-extrabold">Products</h2>
+                    <span id="stockListCount" class="text-[12px] text-textSec">Showing 12 products</span>
+                </div>
+                <div id="stockProductList" class="divide-y divide-gray-100"></div>
+            </section>
+        </div>
+
+        <!-- ===== SALES ===== -->
+        <div id="view-sales" class="tab-view hidden space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-[28px] font-extrabold">Sales</h1>
+                    <p class="text-[13px] text-textSec mt-1">Cash, GCash and utang</p>
+                </div>
+                <button onclick="openActionSheet('sale')" class="min-h-[44px] px-4 bg-brandBlue text-white text-[13.5px] font-bold rounded-[10px] active:scale-95 shadow-xs">+ New Sale</button>
+            </div>
+
+            <div class="hero-gradient rounded-[18px] p-5 text-white">
+                <p class="text-[12px] uppercase text-blue-100/80">Total Sales</p>
+                <p class="text-[30px] font-extrabold mt-1">₱10,080.00</p>
+                <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-white/15 text-[12px]">
+                    <div><p class="text-blue-100/75">Cash</p><p class="font-bold text-[14px] mt-0.5">₱10,080.00</p></div>
+                    <div><p class="text-blue-100/75">GCash</p><p class="font-bold text-[14px] mt-0.5">₱0.00</p></div>
+                    <div><p class="text-blue-100/75">Utang</p><p class="font-bold text-[14px] mt-0.5">₱0.00</p></div>
+                </div>
+            </div>
+
+            <section class="bg-white rounded-[20px] p-4 border border-gray-100 shadow-2xs">
+                <h2 class="text-[16px] font-extrabold mb-3">Sales by product</h2>
+                <div class="divide-y divide-gray-100">
+                    <div class="py-3 flex items-center justify-between">
+                        <span class="text-[14px] font-medium">Whole Chicken</span>
+                        <span class="text-[14px] font-extrabold">₱10,080.00</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white rounded-[20px] p-4 border border-gray-100 shadow-2xs">
+                <h2 class="text-[16px] font-extrabold mb-2">Sales breakdown</h2>
+                <div class="divide-y divide-gray-100 text-[14px]">
+                    <div class="py-3 flex justify-between"><span class="text-textSec">Cash sales</span><span class="font-bold">₱10,080.00</span></div>
+                    <div class="py-3 flex justify-between"><span class="text-textSec">GCash sales</span><span class="font-bold">₱0.00</span></div>
+                    <div class="py-3 flex justify-between"><span class="text-textSec">Utang sales</span><span class="font-bold">₱0.00</span></div>
+                    <div class="py-3 flex justify-between"><span class="text-textSec">Paid at sale</span><span class="font-bold">100%</span></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== FINANCE ===== -->
+        <div id="view-finance" class="tab-view hidden space-y-4">
+            <h1 class="text-[28px] font-extrabold">Finance</h1>
+
+            <section class="bg-white rounded-[20px] p-4 border border-gray-100 shadow-2xs">
+                <h2 class="text-[16px] font-extrabold mb-3">Financial controls</h2>
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between p-3.5 rounded-[14px] bg-inputBg border border-gray-200/70">
+                        <div>
+                            <p class="text-[12px] text-textSec">Outstanding supplier payables</p>
+                            <p class="text-[16px] font-extrabold mt-0.5">₱25,000.00</p>
+                        </div>
+                        <span class="text-[12px] font-bold text-amber-700 bg-amber-50 px-2 py-1 rounded-md">Due Jan 12</span>
+                    </div>
+                    <div class="flex items-center justify-between p-3.5 rounded-[14px] bg-inputBg border border-gray-200/70">
+                        <div>
+                            <p class="text-[12px] text-textSec">Recorded bank deposits</p>
+                            <p class="text-[16px] font-extrabold mt-0.5">₱0.00</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2 class="text-[16px] font-extrabold mb-3 px-1">Financial performance</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white rounded-[16px] p-4 border border-gray-100 shadow-2xs">
+                        <p class="text-[13px] text-textSec">Gross profit</p>
+                        <p class="text-[20px] font-extrabold mt-1">₱952.00</p>
+                    </div>
+                    <div class="bg-white rounded-[16px] p-4 border border-gray-100 shadow-2xs">
+                        <p class="text-[13px] text-textSec">Cost of goods sold</p>
+                        <p class="text-[20px] font-extrabold text-textSec mt-1">₱9,128.00</p>
+                    </div>
+                    <div class="bg-white rounded-[16px] p-4 border border-gray-100 shadow-2xs">
+                        <p class="text-[13px] text-textSec">Operating expenses</p>
+                        <p id="expensesDisplay" class="text-[20px] font-extrabold text-textSec mt-1">₱0.00</p>
+                    </div>
+                    <div class="bg-white rounded-[16px] p-4 border border-gray-100 shadow-2xs">
+                        <p class="text-[13px] text-textSec">Estimated result</p>
+                        <p id="netResultDisplay" class="text-[20px] font-extrabold text-emerald-600 mt-1">₱952.00</p>
+                    </div>
+                </div>
+            </section>
+
+            <button onclick="openActionSheet('expense')" class="w-full min-h-[48px] bg-brandBlue text-white rounded-[12px] text-[15px] font-bold shadow-xs active:scale-[0.99]">
+                + Add expense
+            </button>
+        </div>
+
+        <!-- ===== ATTENDANCE ===== -->
+        <div id="view-attendance" class="tab-view hidden space-y-4">
+            <div class="flex items-center gap-3">
+                <button onclick="switchTab('more')" class="w-10 h-10 rounded-full bg-white border border-gray-100 shadow-2xs flex items-center justify-center active:scale-95" aria-label="Back to More">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                </button>
+                <div class="flex-1">
+                    <h1 class="text-[24px] font-extrabold leading-none">Attendance</h1>
+                    <p class="text-[12.5px] text-textSec mt-1">Wed, 23 Dec 2026 · Today</p>
+                </div>
+                <button onclick="openActionSheet('attendance')" class="min-h-[44px] px-3.5 bg-brandBlue text-white text-[12.5px] font-bold rounded-[10px] active:scale-95 shadow-xs">+ Log</button>
+            </div>
+
+            <section class="grid grid-cols-4 gap-2">
+                <div class="bg-white rounded-[14px] p-3 border border-gray-100 shadow-2xs text-center">
+                    <p id="attPresent" class="text-[20px] font-extrabold text-emerald-600 leading-none">1</p>
+                    <p class="text-[11px] text-textSec mt-1">Present</p>
+                </div>
+                <div class="bg-white rounded-[14px] p-3 border border-gray-100 shadow-2xs text-center">
+                    <p id="attLate" class="text-[20px] font-extrabold text-amber-600 leading-none">1</p>
+                    <p class="text-[11px] text-textSec mt-1">Late</p>
+                </div>
+                <div class="bg-white rounded-[14px] p-3 border border-gray-100 shadow-2xs text-center">
+                    <p id="attAbsent" class="text-[20px] font-extrabold text-red-600 leading-none">1</p>
+                    <p class="text-[11px] text-textSec mt-1">Absent</p>
+                </div>
+                <div class="bg-white rounded-[14px] p-3 border border-gray-100 shadow-2xs text-center">
+                    <p id="attLeave" class="text-[20px] font-extrabold text-purple-600 leading-none">1</p>
+                    <p class="text-[11px] text-textSec mt-1">Leave</p>
+                </div>
+            </section>
+
+            <section class="bg-white rounded-[20px] border border-gray-100 shadow-2xs overflow-hidden">
+                <div class="px-4 py-3 border-b border-gray-100 flex justify-between items-center">
+                    <h2 class="text-[14px] font-extrabold">Employees</h2>
+                    <span id="attCount" class="text-[12px] text-textSec">4 employees</span>
+                </div>
+                <div id="attList" class="divide-y divide-gray-100"></div>
+            </section>
+
+            <section class="bg-white rounded-[20px] p-4 border border-gray-100 shadow-2xs">
+                <h2 class="text-[16px] font-extrabold mb-1">Today's log</h2>
+                <p class="text-[12px] text-textSec mb-2">Clock-in / clock-out activity</p>
+                <div id="attLog" class="divide-y divide-gray-100"></div>
+            </section>
+        </div>
+
+        <!-- ===== MORE ===== -->
+        <div id="view-more" class="tab-view hidden space-y-4">
+            <h1 class="text-[28px] font-extrabold">More</h1>
+
+            <div class="bg-white rounded-[18px] p-4 border border-gray-100 shadow-2xs flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-full bg-accentTeal text-white font-bold text-[16px] flex items-center justify-center">A</div>
+                    <div>
+                        <p class="text-[15px] font-extrabold">admin</p>
+                        <p class="text-[12px] text-textSec">SmartStock Administrator</p>
+                    </div>
+                </div>
+                <span class="text-[12px] font-bold text-brandBlue bg-blue-50 px-2.5 py-1 rounded-lg">Active</span>
+            </div>
+
+            <div class="bg-white rounded-[18px] border border-gray-100 divide-y divide-gray-100 overflow-hidden text-[15px] font-medium">
+                <button onclick="openSheet('notifSheet')" class="w-full min-h-[52px] px-4 py-3.5 flex justify-between items-center active:bg-gray-50">
+                    <span>Notifications</span>
+                    <span id="moreNotifCount" class="text-[12px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">3 unread</span>
+                </button>
+                <button onclick="switchTab('attendance')" class="w-full min-h-[52px] px-4 py-3.5 flex justify-between items-center active:bg-gray-50">
+                    <span>Attendance</span>
+                    <span id="moreAttCount" class="text-[12px] text-textSec">1 present · 1 late</span>
+                </button>
+                <button onclick="switchTab('stock')" class="w-full min-h-[52px] px-4 py-3.5 flex justify-between items-center active:bg-gray-50">
+                    <span>Inventory &amp; Lots</span>
+                    <span class="text-[12px] text-textSec">2 locations</span>
+                </button>
+                <button onclick="switchTab('finance')" class="w-full min-h-[52px] px-4 py-3.5 flex justify-between items-center active:bg-gray-50">
+                    <span>Supplier Payables</span>
+                    <span class="text-[12px] text-textSec">₱25,000.00</span>
+                </button>
+                <button onclick="showToast('Suppliers directory')" class="w-full min-h-[52px] px-4 py-3.5 text-left active:bg-gray-50">Suppliers</button>
+                <button onclick="location.href='./'" class="w-full min-h-[52px] px-4 py-3.5 text-left text-red-600 font-semibold active:bg-red-50">Exit demo</button>
+            </div>
+        </div>
+
+    </div><!-- /app-content -->
+
+    <!-- FLOATING AI BUTTON -->
+    <div class="fab-wrap">
+        <button onclick="openSheet('aiSheet')" class="min-h-[44px] pl-2 pr-4 rounded-full ai-pill-gradient text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] flex items-center gap-2 active:scale-95 transition-transform">
+            <span class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-xs">✦</span>
+            <span class="text-[13px] font-bold">Ask SmartStock AI</span>
+            <span class="w-2 h-2 rounded-full bg-cyan-300 ai-pulse"></span>
+        </button>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+        <div class="grid grid-cols-5 px-1 pt-1.5">
+            <button onclick="switchTab('home')" id="btn-home" class="nav-btn active">
+                <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"></path></svg>
+                <span>Home</span>
+            </button>
+            <button onclick="switchTab('stock')" id="btn-stock" class="nav-btn">
+                <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                <span>Stock</span>
+            </button>
+            <button onclick="switchTab('sales')" id="btn-sales" class="nav-btn">
+                <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                <span>Sales</span>
+            </button>
+            <button onclick="switchTab('finance')" id="btn-finance" class="nav-btn">
+                <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                <span>Finance</span>
+            </button>
+            <button onclick="switchTab('more')" id="btn-more" class="nav-btn">
+                <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>
+                <span>More</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- SHEET: AI -->
+    <div id="aiSheet" class="sheet" role="dialog" aria-modal="true" aria-label="SmartStock AI">
+        <div class="sheet-backdrop" onclick="closeSheet('aiSheet')"></div>
+        <div class="sheet-panel" style="height: min(82dvh, 720px);">
+            <div class="sheet-header ai-panel-gradient text-white px-4 pt-3 pb-3.5">
+                <div class="w-10 h-[5px] bg-white/35 rounded-full mx-auto mb-3"></div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">✦</div>
+                        <div>
+                            <p class="text-[15px] font-bold leading-none">SmartStock AI</p>
+                            <p class="text-[11px] text-blue-100/80 mt-1">Demo inventory assistant</p>
+                        </div>
+                    </div>
+                    <button onclick="closeSheet('aiSheet')" class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center font-bold" aria-label="Close AI">✕</button>
+                </div>
+            </div>
+
+            <div id="aiChat" class="sheet-body space-y-3">
+                <div class="flex items-end gap-2">
+                    <div class="w-6 h-6 rounded-full ai-pill-gradient text-white flex items-center justify-center text-[10px] flex-shrink-0">✦</div>
+                    <div class="bg-white rounded-[16px] rounded-bl-sm p-3 text-[13px] shadow-2xs max-w-[85%]">
+                        Hi <strong>admin</strong>! Revenue is <strong>₱10,080.00</strong> at a <strong>9.5%</strong> gross margin. Ask me about margins, stock lots, or remittances.
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-3 py-2 bg-white border-t border-gray-100 flex gap-2 overflow-x-auto no-scrollbar flex-shrink-0">
+                <button onclick="sendAI(null, 'Why is margin 9.5%?')" class="min-h-[44px] px-3.5 rounded-full bg-inputBg border border-gray-200 text-[12.5px] font-semibold whitespace-nowrap">Margin check</button>
+                <button onclick="sendAI(null, 'Check lot spoilage priority')" class="min-h-[44px] px-3.5 rounded-full bg-inputBg border border-gray-200 text-[12.5px] font-semibold whitespace-nowrap">Spoilage FIFO</button>
+                <button onclick="sendAI(null, 'Finance status summary')" class="min-h-[44px] px-3.5 rounded-full bg-inputBg border border-gray-200 text-[12.5px] font-semibold whitespace-nowrap">Finance status</button>
+            </div>
+
+            <form onsubmit="sendAI(event)" class="sheet-form flex gap-2">
+                <input id="aiInput" type="text" placeholder="Ask SmartStock AI..." class="flex-1 h-[44px] px-3.5 bg-inputBg border border-inputBorder rounded-xl text-[15px] focus:outline-none focus:ring-2 focus:ring-brandBlue">
+                <button type="submit" class="min-h-[44px] px-4 bg-brandBlue text-white rounded-xl font-bold text-[14px]">Send</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- SHEET: NOTIFICATIONS -->
+    <div id="notifSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Notifications">
+        <div class="sheet-backdrop" onclick="closeSheet('notifSheet')"></div>
+        <div class="sheet-panel" style="height: min(84dvh, 740px);">
+            <div class="sheet-header bg-white px-4 pt-3 pb-3.5 border-b border-gray-100">
+                <div class="w-10 h-[5px] bg-gray-300 rounded-full mx-auto mb-3"></div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-[17px] font-extrabold">Notifications</h3>
+                        <p class="text-[12px] text-textSec">Operations &amp; Logins separated</p>
+                    </div>
+                    <button onclick="closeSheet('notifSheet')" class="w-11 h-11 rounded-full bg-inputBg flex items-center justify-center font-bold text-textSec" aria-label="Close notifications">✕</button>
+                </div>
+            </div>
+
+            <div class="sheet-body space-y-3">
+                <div class="bg-white rounded-[16px] border border-gray-100 overflow-hidden shadow-2xs">
+                    <div class="px-4 py-2.5 bg-blue-50/70 border-b border-gray-100 flex justify-between items-center">
+                        <span class="text-[11.5px] font-extrabold uppercase text-brandBlue">Operations &amp; Inventory</span>
+                        <span class="text-[11.5px] font-bold text-textSec">1 alert</span>
+                    </div>
+                    <div class="p-3.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-[14px] font-bold">Remittance awaits verification.</p>
+                                <p class="text-[12px] text-textSec mt-0.5">Demo Stall · Alex Demo · ₱8,100.00</p>
+                            </div>
+                            <span class="w-2 h-2 rounded-full bg-brandBlue mt-1.5 flex-shrink-0"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[16px] border border-gray-100 overflow-hidden shadow-2xs">
+                    <div class="px-4 py-2.5 bg-teal-50/70 border-b border-gray-100 flex justify-between items-center">
+                        <span class="text-[11.5px] font-extrabold uppercase text-accentTeal">Logins &amp; Security</span>
+                        <button onclick="markAllRead()" class="min-h-[36px] text-[11.5px] font-bold text-brandBlue px-2">Mark all read</button>
+                    </div>
+                    <div class="divide-y divide-gray-100">
+                        <div class="notif-item p-3.5 flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-[14px] font-bold">Employee signed in using password</p>
+                                <p class="text-[12px] text-textSec mt-0.5">admin · demo · 4h ago</p>
+                            </div>
+                            <span class="notif-dot w-2 h-2 rounded-full bg-brandBlue mt-1.5 flex-shrink-0"></span>
+                        </div>
+                        <div class="notif-item p-3.5 flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-[14px] font-bold">Employee signed in using password</p>
+                                <p class="text-[12px] text-textSec mt-0.5">demo_cashier · demo · 6h ago</p>
+                            </div>
+                            <span class="notif-dot w-2 h-2 rounded-full bg-brandBlue mt-1.5 flex-shrink-0"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SHEET: QUICK ACTIONS -->
+    <div id="actionSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Quick action">
+        <div class="sheet-backdrop" onclick="closeSheet('actionSheet')"></div>
+        <div class="sheet-panel" style="height: min(76dvh, 680px);">
+            <div class="sheet-header bg-white px-4 pt-3 pb-3.5 border-b border-gray-100 flex items-center justify-between">
+                <div>
+                    <div class="w-10 h-[5px] bg-gray-300 rounded-full mx-auto mb-2"></div>
+                    <h3 id="actionTitle" class="text-[17px] font-extrabold">Quick Entry</h3>
+                </div>
+                <button onclick="closeSheet('actionSheet')" class="w-11 h-11 rounded-full bg-inputBg flex items-center justify-center font-bold text-textSec" aria-label="Close">✕</button>
+            </div>
+            <div id="actionBody" class="sheet-body space-y-4"></div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full bg-black/85 text-white text-[13px] font-semibold opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap"></div>
+
+</div>
+
+<script>
+    const products = [
+        { name: 'Whole Chicken', sku: 'WC-MC-01', weight: 751.840, cost: 163.00, low: false },
+        { name: 'Feet', sku: 'AUTO-E03F', weight: 330.000, cost: 84.55, low: false },
+        { name: 'Intestine', sku: 'AUTO-BFE4', weight: 210.000, cost: 61.43, low: false },
+        { name: 'BackBones', sku: 'AUTO-C4C4', weight: 183.150, cost: 70.00, low: false },
+        { name: 'Cuttings', sku: 'AUTO-004B', weight: 102.050, cost: 200.00, low: false },
+        { name: 'Fats', sku: 'AUTO-BA35', weight: 100.000, cost: 35.00, low: false },
+        { name: 'Heads', sku: 'AUTO-0C7A', weight: 100.000, cost: 35.00, low: false },
+        { name: 'Liver', sku: 'AUTO-AB30', weight: 100.000, cost: 175.00, low: false },
+        { name: 'Neck', sku: 'AUTO-45FE', weight: 80.000, cost: 80.00, low: false },
+        { name: 'Crps/Prvn/BTC', sku: 'AUTO-E3CF', weight: 64.000, cost: 62.50, low: false },
+        { name: 'Dugo', sku: 'AUTO-DUGO', weight: 20.000, cost: 25.00, low: true },
+        { name: 'Atay Baticon', sku: 'AUTO-F9B9', weight: 17.700, cost: 130.00, low: true }
+    ];
+
+    // Attendance data
+    const employees = [
+        { id: 'e1', name: 'Alex Demo', role: 'Cashier', location: 'Demo Stall', status: 'present', timeIn: '07:58', timeOut: null },
+        { id: 'e2', name: 'Sam Demo', role: 'Sales Associate', location: 'Demo Stall', status: 'late', timeIn: '08:24', timeOut: null },
+        { id: 'e3', name: 'Lee Demo', role: 'Storage Keeper', location: 'Main Storage', status: 'absent', timeIn: null, timeOut: null },
+        { id: 'e4', name: 'Jo Demo', role: 'Helper', location: 'Main Storage', status: 'leave', timeIn: null, timeOut: null }
+    ];
+
+    const STATUS_META = {
+        present: { label: 'Present', badge: 'bg-emerald-50 text-emerald-700' },
+        late: { label: 'Late', badge: 'bg-amber-50 text-amber-700' },
+        absent: { label: 'Absent', badge: 'bg-red-50 text-red-600' },
+        leave: { label: 'On Leave', badge: 'bg-purple-50 text-purple-700' }
+    };
+
+    let expenseTotal = 0;
+
+    const peso = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function nowTime() {
+        return new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    // Tabs
+    function switchTab(tab) {
+        ['home','stock','sales','finance','more','attendance'].forEach(id => {
+            document.getElementById('view-' + id).classList.toggle('hidden', id !== tab);
+            const btn = document.getElementById('btn-' + id);
+            if (btn) btn.classList.toggle('active', id === tab);
+        });
+        // Attendance lives under More in the bottom nav
+        if (tab === 'attendance') document.getElementById('btn-more').classList.add('active');
+        document.getElementById('appContent').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Stock list
+    function renderStockList() {
+        const q = document.getElementById('stockSearch').value.toLowerCase().trim();
+        const list = products.filter(p =>
+            p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
+        );
+
+        document.getElementById('stockListCount').textContent =
+            `Showing ${list.length} product${list.length === 1 ? '' : 's'}`;
+
+        const box = document.getElementById('stockProductList');
+        if (!list.length) {
+            box.innerHTML = `<div class="p-6 text-center text-[13px] text-textSec">No matching products found.</div>`;
+            return;
+        }
+
+        box.innerHTML = list.map(p => `
+            <button onclick="showToast('${p.name}: ${p.weight.toFixed(3)} kg')" class="w-full min-h-[64px] p-3.5 flex items-center justify-between text-left active:bg-gray-50">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[14px] font-bold">${p.name}</span>
+                        ${p.low ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10.5px] font-bold">Low</span>` : ''}
+                    </div>
+                    <p class="text-[11.5px] text-textSec font-mono mt-0.5">${p.sku} · ${peso(p.cost)}/kg</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-[14.5px] font-extrabold tabular-nums">${p.weight.toFixed(3)} kg</p>
+                    <p class="text-[11px] text-textSec">Main Storage</p>
+                </div>
+            </button>
+        `).join('');
+    }
+
+    // Attendance rendering
+    function renderAttendance() {
+        const counts = { present: 0, late: 0, absent: 0, leave: 0 };
+        employees.forEach(e => counts[e.status]++);
+
+        document.getElementById('attPresent').textContent = counts.present;
+        document.getElementById('attLate').textContent = counts.late;
+        document.getElementById('attAbsent').textContent = counts.absent;
+        document.getElementById('attLeave').textContent = counts.leave;
+        document.getElementById('attCount').textContent = `${employees.length} employees`;
+        document.getElementById('moreAttCount').textContent = `${counts.present} present · ${counts.late} late`;
+        document.getElementById('homeAttSummary').textContent = `${counts.present} present · ${counts.late} late · ${counts.absent} absent`;
+
+        const list = document.getElementById('attList');
+        list.innerHTML = employees.map(e => {
+            const meta = STATUS_META[e.status];
+            const initial = e.name.charAt(0);
+            let action;
+            if (!e.timeIn) {
+                action = `<button onclick="clockIn('${e.id}')" class="min-h-[44px] px-3 rounded-[10px] bg-brandBlue text-white text-[12px] font-bold active:scale-95">Clock In</button>`;
+            } else if (!e.timeOut) {
+                action = `<button onclick="clockOut('${e.id}')" class="min-h-[44px] px-3 rounded-[10px] bg-[#FEF3E2] text-amber-700 text-[12px] font-bold active:scale-95">Clock Out</button>`;
+            } else {
+                action = `<span class="min-h-[44px] px-3 rounded-[10px] bg-inputBg text-textSec text-[12px] font-bold flex items-center">Done</span>`;
+            }
+            return `
+                <div class="p-3.5 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-blue-50 text-brandBlue font-extrabold flex items-center justify-center flex-shrink-0">${initial}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <p class="text-[14px] font-bold truncate">${e.name}</p>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold flex-shrink-0 ${meta.badge}">${meta.label}</span>
+                        </div>
+                        <p class="text-[11.5px] text-textSec mt-0.5 truncate">${e.role} · ${e.location}</p>
+                        <p class="text-[11px] text-textSec mt-0.5">In ${e.timeIn || '—'} · Out ${e.timeOut || '—'}</p>
+                    </div>
+                    ${action}
+                </div>`;
+        }).join('');
+
+        const entries = [];
+        employees.forEach(e => {
+            if (e.timeIn) entries.push({ text: `${e.name} clocked in`, time: e.timeIn, late: e.status === 'late' });
+            if (e.timeOut) entries.push({ text: `${e.name} clocked out`, time: e.timeOut, late: false });
+        });
+        entries.sort((a, b) => a.time.localeCompare(b.time));
+
+        const log = document.getElementById('attLog');
+        log.innerHTML = entries.length
+            ? entries.map(en => `
+                <div class="py-2.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 ${en.late ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
+                        <span class="text-[13px] font-medium text-textMain truncate">${en.text}</span>
+                    </div>
+                    <span class="text-[12px] font-bold text-textSec flex-shrink-0">${en.time}</span>
+                </div>`).join('')
+            : `<p class="py-2 text-[12.5px] text-textSec">No activity logged yet today.</p>`;
+    }
+
+    function clockIn(id) {
+        const e = employees.find(x => x.id === id);
+        if (!e) return;
+        e.timeIn = nowTime();
+        e.timeOut = null;
+        const [h, m] = e.timeIn.split(':').map(Number);
+        e.status = (h > 8 || (h === 8 && m > 0)) ? 'late' : 'present';
+        renderAttendance();
+        showToast(`${e.name} clocked in · ${e.timeIn}${e.status === 'late' ? ' (late)' : ''}`);
+    }
+
+    function clockOut(id) {
+        const e = employees.find(x => x.id === id);
+        if (!e || !e.timeIn) return;
+        e.timeOut = nowTime();
+        renderAttendance();
+        showToast(`${e.name} clocked out · ${e.timeOut}`);
+    }
+
+    function saveAttendance() {
+        const id = document.getElementById('attEmp').value;
+        const status = document.getElementById('attStatus').value;
+        const tin = document.getElementById('attIn').value || null;
+        const tout = document.getElementById('attOut').value || null;
+        const e = employees.find(x => x.id === id);
+        if (!e) return;
+        e.status = status;
+        e.timeIn = tin;
+        e.timeOut = tout;
+        renderAttendance();
+        closeSheet('actionSheet');
+        showToast(`${e.name} marked ${STATUS_META[status].label}`);
+    }
+
+    // Sheets
+    function openSheet(id) {
+        document.getElementById(id).classList.add('open');
+        document.body.classList.add('sheet-open');
+        if (id === 'aiSheet') {
+            const c = document.getElementById('aiChat');
+            c.scrollTop = c.scrollHeight;
+        }
+    }
+    function closeSheet(id) {
+        document.getElementById(id).classList.remove('open');
+        if (!document.querySelector('.sheet.open')) document.body.classList.remove('sheet-open');
+    }
+
+    // AI chat
+    function sendAI(e, quick = null) {
+        if (e) e.preventDefault();
+        const input = document.getElementById('aiInput');
+        const box = document.getElementById('aiChat');
+        const text = (quick || input.value).trim();
+        if (!text) return;
+
+        const bubble = (msg, mine) => {
+            const row = document.createElement('div');
+            row.className = mine ? 'flex justify-end' : 'flex items-end gap-2';
+            if (!mine) {
+                const av = document.createElement('div');
+                av.className = 'w-6 h-6 rounded-full ai-pill-gradient text-white flex items-center justify-center text-[10px] flex-shrink-0';
+                av.textContent = '✦';
+                row.append(av);
+            }
+            const b = document.createElement('div');
+            b.className = mine
+                ? 'bg-brandBlue text-white rounded-[16px] rounded-br-sm px-3.5 py-2.5 text-[13px] max-w-[82%] shadow-2xs'
+                : 'bg-white rounded-[16px] rounded-bl-sm p-3 text-[13px] max-w-[82%] shadow-2xs leading-relaxed';
+            b.textContent = msg;
+            row.append(b);
+            box.append(row);
+            box.scrollTop = box.scrollHeight;
+        };
+
+        bubble(text, true);
+        input.value = '';
+
+        const q = text.toLowerCase();
+        let reply = 'Whole Chicken sales total ₱10,080.00 with a 9.5% gross margin (₱952.00). Demo Stall holds 480.390 kg and Main Storage holds 1,827.350 kg.';
+        if (q.includes('margin') || q.includes('profit')) {
+            reply = 'Margin is 9.5% because Whole Chicken costs ₱163.00/kg against ₱180.00/kg selling price. Raising price to ₱195/kg lifts gross margin to ~16.4%.';
+        } else if (q.includes('spoil') || q.includes('fifo') || q.includes('lot')) {
+            reply = 'FIFO Alert: Lot #1 Whole Chicken (100 kg) and Lot #2 BackBones (200 kg) in Main Storage are 9 days old. Transfer Lot #1 to Demo Stall first.';
+        } else if (q.includes('finance') || q.includes('remit') || q.includes('payable')) {
+            reply = 'Finance: ₱8,100 remittance awaits verification, Sample Farms payable is ₱25,000.00 due Jan 12.';
+        } else if (q.includes('attendance') || q.includes('present') || q.includes('late') || q.includes('employee')) {
+            const c = { present: 0, late: 0, absent: 0, leave: 0 };
+            employees.forEach(e => c[e.status]++);
+            reply = `Attendance today: ${c.present} present, ${c.late} late, ${c.absent} absent, ${c.leave} on leave. Alex Demo clocked in at 07:58.`;
+        }
+
+        setTimeout(() => bubble(reply, false), 260);
+    }
+
+    // Notifications
+    function markAllRead() {
+        document.querySelectorAll('.notif-dot').forEach(d => d.remove());
+        document.getElementById('bellBadge').classList.add('hidden');
+        document.getElementById('moreNotifCount').textContent = '0 unread';
+        showToast('All notifications marked read');
+    }
+
+    // Quick action sheets
+    function openActionSheet(type) {
+        const title = document.getElementById('actionTitle');
+        const body = document.getElementById('actionBody');
+        const field = (label, inner) => `
+            <div>
+                <label class="block text-[13px] font-semibold text-textSec mb-1.5">${label}</label>
+                ${inner}
+            </div>`;
+        const input = (id, ph) => `<input id="${id}" type="number" inputmode="decimal" step="0.001" placeholder="${ph}" class="w-full h-[46px] px-3 bg-inputBg border border-inputBorder rounded-xl text-[15px] font-bold">`;
+
+        if (type === 'sale') {
+            title.textContent = 'Quick New Sale';
+            body.innerHTML = `
+                <div class="bg-white rounded-[16px] p-4 space-y-3 border border-gray-100">
+                    ${field('Product', `<select id="qsProduct" class="w-full h-[46px] px-3 bg-inputBg border border-inputBorder rounded-xl text-[15px]">
+                        <option value="180">Whole Chicken — ₱180/kg</option>
+                        <option value="95">Feet — ₱95/kg</option>
+                        <option value="70">BackBones — ₱70/kg</option>
+                    </select>`)}
+                    ${field('Weight (kg)', input('qsWeight', '1.000'))}
+                    ${field('Payment', `<select id="qsPayment" class="w-full h-[46px] px-3 bg-inputBg border border-inputBorder rounded-xl text-[15px]">
+                        <option>Cash</option><option>GCash</option><option>Utang</option>
+                    </select>`)}
+                    <button onclick="saveSale()" class="w-full min-h-[48px] bg-brandBlue text-white rounded-xl font-bold text-[15px]">Record Sale</button>
+                </div>`;
+        } else if (type === 'stock') {
+            title.textContent = 'Quick Stock In / Out';
+            body.innerHTML = `
+                <div class="bg-white rounded-[16px] p-4 space-y-3 border border-gray-100">
+                    ${field('Movement', `<select id="qsStockType" class="w-full h-[46px] px-3 bg-inputBg border border-inputBorder rounded-xl text-[15px]">
+                        <option>Stock In (Delivery)</option><option>Stock Out (Pull-out)</option>
+                    </select>`)}
+                    ${field('Weight (kg)', input('qsStockWeight', '0.000'))}
+                    <button onclick="saveStock()" class="w-full min-h-[48px] bg-brandBlue text-white rounded-xl font-bold text-[15px]">Record Movement</button>
+                </div>`;
+        } else if (type === 'counts') {
+            title.textContent = 'Physical Stock Count';
+            body.innerHTML = `
+                <div class="bg-white rounded-[16px] p-4 space-y-3 border border-gray-100">
+                    ${field('Stall / Location', `<select class="w-full h-[46px] px-3 bg-inputBg border border-inputBorder rounded-xl text-[15px]">
+                        <option>Demo Stall</option><option>Main Storage</option>
+                    </select>`)}
+                    ${field('Actual Remaining (kg)', input('qsCount', '0.000'))}
+                    <button onclick="closeSheet('actionSheet'); showToast('Count submitted for review');" class="w-full min-h-[48px] bg-brandBlue text-white rounded-xl font-bold text-[15px]">Submit Count</button>
+                </div>`;
+        } else if (type === 'remit') {
+            title.textContent = 'Submit Remittance';
+            body.innerHTML = `
+                <div class="bg-white rounded-[16px] p-4 space-y-3 border border-gray-100">
+                    ${field('Stall', `<select class="w-full h-[46px] px-3 bg-inputBg border border-inputBorder rounded-xl text-[15px]">
+                        <option>Demo Stall</option><option>Main Storage</option>
+                    </select>`)}
+                    ${field('Cash Amount (₱)', input('qsRemit', '8100.00'))}
+                    <button onclick="closeSheet('actionSheet'); showToast('Remittance submitted for verification');" class="w-full min-h-[48px] bg-brandBlue text-white rounded-xl font-bold text-[15px]">Submit Remittance</button>
+                </div>`;
+        } else if (type === 'attendance') {
+            title.textContent = 'Log Attendance';
+            body.innerHTML = `
+                <div class="bg-white rounded-[16px] p-4 space-y-3 border border-gray-100">
+                    ${field('Employee', `<select id="attEmp" class="w-full h-[46px] px-3 bg-inputBg border border-inputBorder rounded-xl text-[15px]">${employees.map(e => `<option value="${e.id}">${e.name}</option>`).join('')}</select>`)}
+                    ${field('Status', `<select id="attStatus" class="w-full h-[46px] px-3 bg-inputBg border border-inputBorder rounded-xl text-[15px]">
+                        <option value="present">Present</option>
+                        <option value="late">Late</option>
+                        <option value="absent">Absent</option>
+                        <option value="leave">On Leave</option>
+                    </select>`)}
+                    ${field('Time In (optional)', `<input id="attIn" type="time" class="w-full h-[46px] px-3 bg-inputBg border border-inputBorder rounded-xl text-[15px] font-bold">`)}
+                    ${field('Time Out (optional)', `<input id="attOut" type="time" class="w-full h-[46px] px-3 bg-inputBg border border-inputBorder rounded-xl text-[15px] font-bold">`)}
+                    <button onclick="saveAttendance()" class="w-full min-h-[48px] bg-brandBlue text-white rounded-xl font-bold text-[15px]">Save Entry</button>
+                </div>`;
+        } else {
+            title.textContent = 'Add Operating Expense';
+            body.innerHTML = `
+                <div class="bg-white rounded-[16px] p-4 space-y-3 border border-gray-100">
+                    ${field('Description', `<input id="qsExpenseDesc" type="text" placeholder="e.g. Ice / Packaging / Fuel" class="w-full h-[46px] px-3 bg-inputBg border border-inputBorder rounded-xl text-[15px]">`)}
+                    ${field('Amount (₱)', input('qsExpenseAmount', '0.00'))}
+                    <button onclick="saveExpense()" class="w-full min-h-[48px] bg-brandBlue text-white rounded-xl font-bold text-[15px]">Save Expense</button>
+                </div>`;
+        }
+
+        openSheet('actionSheet');
+    }
+
+    function saveSale() {
+        const price = parseFloat(document.getElementById('qsProduct').value) || 180;
+        const weight = parseFloat(document.getElementById('qsWeight').value) || 0;
+        const method = document.getElementById('qsPayment').value;
+        if (weight <= 0) return showToast('Enter a valid weight');
+        closeSheet('actionSheet');
+        showToast(`${method} sale recorded: ${peso(price * weight)}`);
+    }
+
+    function saveStock() {
+        const weight = parseFloat(document.getElementById('qsStockWeight').value) || 0;
+        if (weight <= 0) return showToast('Enter weight in kg');
+        closeSheet('actionSheet');
+        showToast(`${weight.toFixed(3)} kg movement recorded`);
+    }
+
+    function saveExpense() {
+        const amount = parseFloat(document.getElementById('qsExpenseAmount').value) || 0;
+        if (amount <= 0) return showToast('Enter expense amount');
+        expenseTotal += amount;
+        document.getElementById('expensesDisplay').textContent = peso(expenseTotal);
+        document.getElementById('netResultDisplay').textContent = peso(952 - expenseTotal);
+        closeSheet('actionSheet');
+        showToast(`Expense added: ${peso(amount)}`);
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.remove('opacity-0');
+        t.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            t.classList.remove('opacity-100');
+            t.classList.add('opacity-0');
+        }, 1800);
+    }
+
+    renderStockList();
+    renderAttendance();
+</script>
+</body>
+</html>
