@@ -438,27 +438,24 @@ public class ReportService {
     public record RevenueTrend(boolean daily, List<RevenuePoint> points, BigDecimal total, String formattedTotal) {}
 
     @Transactional
-    public void addExpense(
-            String category,
-            BigDecimal amount,
-            String description) {
-
-        if (category == null
-                || category.isBlank()
-                || amount == null
-                || amount.signum() <= 0
-                || amount.scale() > 2
-                || description == null
-                || description.isBlank()) {
-
-            throw new IllegalArgumentException(
-                    "Enter category, positive amount and description");
+    public int addExpenses(java.util.List<String> categories, java.util.List<String> amounts,
+                           java.util.List<String> descriptions) {
+        if (categories == null || amounts == null || descriptions == null || amounts.isEmpty()
+                || categories.size() != amounts.size() || descriptions.size() != amounts.size()) {
+            throw new IllegalArgumentException("Check the expense rows and try again.");
         }
-
-        expenses.save(
-                new Expense(
-                        category.trim(),
-                        amount,
-                        description.trim()));
+        var batch = new java.util.ArrayList<Expense>();
+        for (int i = 0; i < amounts.size(); i++) {
+            String category = categories.get(i).strip();
+            String amount = amounts.get(i).strip();
+            String note = descriptions.get(i).strip();
+            if (category.isEmpty() || category.length() > 255 || note.length() > 255
+                    || !amount.matches("[0-9]{1,12}([.][0-9]{1,2})?") || new BigDecimal(amount).signum() <= 0) {
+                throw new IllegalArgumentException("Check expense row " + (i + 1) + " and enter a positive amount with up to two decimals.");
+            }
+            batch.add(new Expense(category, new BigDecimal(amount), note.isEmpty() ? "—" : note));
+        }
+        expenses.saveAll(batch);
+        return batch.size();
     }
 }

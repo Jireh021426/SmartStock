@@ -462,6 +462,7 @@
           const dialog = $('#expense-dialog',doc);
           if (trigger && dialog) {
             document.body.append(dialog);
+            dialog.dispatchEvent(new Event('smartstock:expense-dialog', {bubbles:true}));
             trigger.onclick = () => dialog.showModal();
           }
           if (trigger && dialog) expenses.prepend(trigger);

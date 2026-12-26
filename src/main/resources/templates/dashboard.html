@@ -23,7 +23,7 @@
 <link rel="stylesheet" media="screen and (max-width:767px)" th:href="@{/css/phone.css(v=2)}">
 <script defer th:src="@{/js/phone.js(v=2)}"></script>
 <div th:replace="~{fragments/navigation :: mobileHero('Dashboard', ${#temporals.format(periodStart, 'd MMM yyyy') + ' – ' + #temporals.format(periodLastDay, 'd MMM yyyy')})}"></div>
-<link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/dashboard-portal.css(v=3)}">
+<link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/dashboard-portal.css(v=4)}">
 <main class="dashboard-page">
 
     <div class="heading">
@@ -482,7 +482,8 @@
                     <p class="metric-label" th:text="${kpi.label}"></p>
                     <p class="metric-value" th:classappend="${!kpi.result or kpi.amount.signum() == 0 ? '' : (kpi.amount.signum() > 0 ? 'result-positive' : 'result-negative')}"
                        th:text="|&#8369;${#numbers.formatDecimal(kpi.amount, 1, 'COMMA', 2, 'POINT')}|"></p>
-                    <p class="metric-comparison" th:if="${kpi.change != null or kpi.amount.signum() != 0}"
+                    <p class="portal-note" th:if="${kpi.label == 'Operating expenses'}" th:text="|${#lists.size(reportExpenses)} entries|"></p>
+                    <p class="metric-comparison" th:if="${kpi.label != 'Operating expenses' and (kpi.change != null or kpi.amount.signum() != 0)}"
                        th:attr="data-change=${kpi.change},data-amount-sign=${kpi.amount.signum()},data-cost=${kpi.secondary and !kpi.result}">
                         <span></span> <span class="comparison-period">vs previous period</span>
                     </p>
@@ -544,35 +545,39 @@
 
     <dialog class="expense-dialog no-print" id="expense-dialog" th:if="${canRecordExpense}"
             aria-labelledby="expense-dialog-heading">
-        <h3 id="expense-dialog-heading">Record operating expense</h3>
-        <form class="expense-form" th:action="@{/expenses}" method="post">
+        <form th:action="@{/expenses}" method="post">
             <input type="hidden" name="from" th:value="${periodStart}">
             <input type="hidden" name="to" th:value="${periodLastDay}">
-            <label>
-                Category
-                <select name="category">
-                    <option>Transport</option>
-                    <option>Labor</option>
-                    <option>Market Fees</option>
-                    <option>Utilities</option>
-                    <option>Other</option>
-                </select>
-            </label>
-            <label>
-                Amount (₱)
-                <input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required>
-            </label>
-            <label>
-                Description
-                <input name="description" maxlength="255" required>
-            </label>
-            <div class="expense-dialog-actions">
-                <button class="button" type="submit">Record</button>
-                <button class="link" type="button" onclick="this.closest('dialog').close()">Cancel</button>
+            <div class="batch-head">
+                <button type="button" aria-label="Close" onclick="this.closest('dialog').close()">&#10005;</button>
+                <h3 id="expense-dialog-heading">Record operating expenses</h3>
+                <p>Add one or more rows. Expenses are recorded with the current date and time.</p>
+            </div>
+            <div class="batch-body">
+                <div id="batchRows">
+                    <div class="batch-row">
+                        <label>Category<select name="category">
+                            <option>Transport</option><option>Ice &amp; Packaging</option><option>Fuel</option>
+                            <option>Utilities</option><option>Repairs</option><option>Supplies</option>
+                            <option>Wages / Helpers</option><option>Labor</option><option>Market Fees</option><option>Other</option>
+                        </select></label>
+                        <label>Amount (&#8369;)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" max="999999999999.99" placeholder="0.00" required autofocus></label>
+                        <label>Description<input name="description" placeholder="Optional note" maxlength="255"></label>
+                        <button type="button" data-remove hidden aria-label="Remove expense row">&#10005;</button>
+                    </div>
+                </div>
+                <button type="button" id="addBatchRow" hidden>+ Add another expense row</button>
+            </div>
+            <div class="batch-footer">
+                <output aria-live="polite"></output>
+                <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+                <button class="button" type="submit">Record expense</button>
             </div>
         </form>
     </dialog>
 
+    <link rel="stylesheet" th:href="@{/css/expense-batch.css(v=1)}">
+    <script defer th:src="@{/js/expense-batch.js(v=1)}"></script>
     <!-- Accounting disclaimer -->
     <details class="accounting-note dashboard-disclosure dashboard-disclosure--small">
         <summary>How these figures are calculated</summary>
@@ -616,14 +621,14 @@
         </form>
             <script type="application/json" th:inline="javascript" id="brief-data">{
                 "start": [[${periodStart.toString()}]], "end": [[${periodLastDay.toString()}]],
-                "revenue": [[${revenue}]], "gross": [[${gross}]], "cost": [[${cost}]],
+                "revenue": [[${revenue}]], "gross": [[${gross}]], "expenses": [[${expenses}]], "entries": [[${#lists.size(reportExpenses)}]], "result": [[${estimatedResult}]], "cost": [[${cost}]],
                 "stock": [[${currentStockKg}]], "utang": [[${outstandingUtangCount}]], "low": [[${lowStockCount}]],
                 "alerts": [[${operationalAlerts}]], "finance": [[${financialControls}]],
                 "snapshot": [[${insights}]], "forecast": [[${forecast.products}]],
                 "locations": [[${insightLocations}]], "products": [[${insightProducts}]], "prices": [[${insightPrices}]]
             }</script>
     </aside>
-    <script defer th:src="@{/js/insights.js(v=4)}"></script>
+    <script defer th:src="@{/js/insights.js(v=5)}"></script>
 </th:block>
 
 <script th:src="@{/js/figma-mobile-dashboard.js(v=3)}" defer></script>

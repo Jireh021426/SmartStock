@@ -1,0 +1,34 @@
+body:has(#expense-dialog[open]) {overflow:hidden}
+body #expense-dialog[open] {
+  position:fixed; inset:0; margin:auto; width:min(672px,100vw - 32px); max-height:88dvh;
+  padding:0; border:1px solid #e4eaf2; border-radius:16px; background:white;
+  color:#0f1b33; box-shadow:0 24px 70px #0f1b334d; overflow:hidden;
+}
+#expense-dialog::backdrop {background:#0f172a80; backdrop-filter:blur(2px)}
+body #expense-dialog form {display:flex; flex-direction:column; max-height:87dvh; padding:0; margin:0; gap:0; font:13px/1.45 "SmartStock Inter",system-ui}
+#expense-dialog :is(.batch-head,.batch-body,.batch-footer) {padding:16px 20px}
+#expense-dialog .batch-head {border-bottom:1px solid #edf1f5}
+#expense-dialog .batch-head button {float:right;border-radius:50%}
+#expense-dialog .batch-head h3 {font-size:17px!important;margin:0}
+#expense-dialog p {margin:4px 0 0;color:#5b6577;font-size:12px}
+#expense-dialog .batch-body {overflow:auto}
+#expense-dialog .batch-row {display:grid;grid-template-columns:1.2fr 1fr 1.6fr 36px;gap:8px;align-items:end;margin-bottom:12px}
+#expense-dialog .batch-row label {display:grid;min-width:0;gap:5px;font:600 12px system-ui;color:#5b6577;margin:0}
+#expense-dialog :is(select,input,button) {box-sizing:border-box;border:1px solid #e4eaf2;border-radius:10px;padding:0 10px;font:600 13px system-ui;min-width:0;height:40px;background:white;color:#0f1b33}
+#expense-dialog :is(select,input) {width:100%}
+#expense-dialog button {cursor:pointer}
+#expense-dialog [hidden] {display:none!important}
+#expense-dialog [data-remove] {color:#dc2626}
+#expense-dialog #addBatchRow {width:100%;border:2px dashed #bfdbfe;background:#eff6ff;color:#1746a2}
+#expense-dialog .batch-footer {display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#f8fafc;border-top:1px solid #edf1f5}
+#expense-dialog output {margin-right:auto;font-weight:700;color:#1746a2}
+#expense-dialog .batch-footer button[type=submit] {background:#1746a2;color:white;width:auto}
+@media(max-width:620px){
+  #expense-dialog .batch-row {grid-template-columns:1fr 1fr;background:#f8fafc;padding:8px;border-radius:10px}
+  #expense-dialog .batch-row label:last-of-type,#expense-dialog output {grid-column:1/-1;width:100%}
+  #expense-dialog :is(input,select) {font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #expense-dialog[open] {animation:batch-open .22s ease-out}
+  @keyframes batch-open {from {opacity:0;transform:translateY(8px) scale(.96)}}
+}

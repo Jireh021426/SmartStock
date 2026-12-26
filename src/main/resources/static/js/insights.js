@@ -26,7 +26,7 @@
     fifo: 'spoilage fifo expiry expired expiring expiration oldest age old lot lots waste risk spoil',
     locations: 'locations location stall stalls storage warehouse compare comparison branch branches versus vs',
     plan: 'restock reorder replenish demand forecast shortages shortfall shortage plan pricing price prices buy order',
-    cash: 'finance financial cash flow payable payables supplier suppliers invoices invoice remittance remittances verified unallocated deposits due',
+    cash: 'expense expenses finance financial cash flow payable payables supplier suppliers invoices invoice remittance remittances verified unallocated deposits due',
     sales: 'sales sold revenue turnover best top selling sellers products product',
     stock: 'stock inventory discrepancy discrepancies transfer transfers audit audits counts low available quantity',
     utang: 'utang debts debt customers credit balances',
@@ -90,7 +90,7 @@
         fifo: [age, ...lots.map(lotText), fifo],
         locations: [period, comparison || 'No location records available.'],
         plan: ['Next seven days', demand || 'Insufficient sales history for a demand forecast.', inventory, price],
-        cash: [due, finance, 'Total outstanding: ' + money(d.finance.payables) + '. Overdue invoices: ' + d.alerts.suppliers + '.'],
+        cash: ['Operating expenses: ' + money(d.expenses) + ' (' + d.entries + '). Estimated result: ' + money(d.result) + '.', due, finance, 'Total outstanding: ' + money(d.finance.payables) + '. Overdue invoices: ' + d.alerts.suppliers + '.'],
         sales: [summary, ...sales.map(([name, amount]) => name + ' · ' + money(amount))],
         stock: [inventory, ...(product ? [product.name + ' · ' + kg(product.kg)] : [])]
       };
@@ -145,7 +145,7 @@
   fab.onclick = openButton.onclick = () => show(true);
   $('#closeChat').onclick = $('#minChat').onclick = () => show(false);
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !panel.hidden && !sheet.open && !e.defaultPrevented) show(false);
+    if (e.key === 'Escape' && !panel.hidden && !document.querySelector("dialog[open]") && !e.defaultPrevented) show(false);
   });
   $('#clearChat').onclick = () => {
     pending?.abort();

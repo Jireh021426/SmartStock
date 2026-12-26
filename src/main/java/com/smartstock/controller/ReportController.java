@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import org.springframework.util.MultiValueMap;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -186,25 +187,15 @@ public class ReportController {
 
     @PostMapping("/expenses")
     public String addExpense(
-            @RequestParam String category,
-            @RequestParam BigDecimal amount,
-            @RequestParam String description,
+            @RequestParam MultiValueMap<String, String> fields,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             RedirectAttributes flash) {
 
         try {
 
-            reports.addExpense(
-                    category,
-                    amount,
-                    description
-            );
-
-            flash.addFlashAttribute(
-                    "notice",
-                    "Expense recorded"
-            );
+            int count = reports.addExpenses(fields.get("category"), fields.get("amount"), fields.get("description"));
+            flash.addFlashAttribute("notice", count == 1 ? "Expense recorded" : count + " expenses recorded");
 
         } catch (IllegalArgumentException e) {
 
