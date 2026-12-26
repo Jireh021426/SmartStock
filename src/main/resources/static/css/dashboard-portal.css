@@ -61,7 +61,7 @@
     .metric-card:nth-child(3) .dashboard-kpi-icon { color: var(--portal-blue); background: #eff6ff; }
     .metrics-grid .metric-label { font: 500 13px/1.4 "SmartStock Inter", sans-serif; color: var(--portal-muted); }
     .metrics-grid .metric-value {
-        font: 700 clamp(20px,2vw,28px)/1.2 var(--portal-display) !important;
+        font: 700 clamp(24px,2.35vw,32px)/1.3 var(--portal-display) !important;
         font-variant-numeric: tabular-nums !important;
         margin: 4px 0 !important;
         letter-spacing: -.035em;
@@ -108,7 +108,7 @@
     .portal-profit ul { padding-left: 16px; overflow-wrap: anywhere; }
     .forecast-empty { background: #eef6f8; border: 1px dashed #0b72854d; border-radius: 16px; }
     .dashboard-extra-charts { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
-    .ss-bar-mark { left: 50%; transform: translateX(-50%); border-radius: 8px 8px 0 0; background: linear-gradient(#2563eb,#1746a2); }
+    .ss-bar-mark { left: 50%; transform: translateX(-50%); border-radius: 8px 8px 0 0; background: linear-gradient(var(--portal-teal),var(--portal-blue)); }
     .ss-donut-legend { min-width: min(235px,100%); }
     .ss-donut-row { grid-template-columns: 10px minmax(0,1fr) auto; }
     .ss-donut-row span:nth-child(2) { grid-column: 2 / -1; font-weight: 700; }
@@ -158,7 +158,6 @@
 :root body.dashboard-screen > main.dashboard-page {
     gap: 20px;
     padding: 24px !important;
-    .page-title { font: 800 26px/1 "SmartStock Inter",sans-serif !important; gap: 10px; }
     .page-title::before { width: 32px; height: 4px; }
     .heading .dashboard-period { margin: 6px 0 0 42px; font-size: 12px; }
     .heading :is(select,.button,input), .dashboard-review-head .button {
@@ -175,8 +174,6 @@
         background: #eef6ff; color: var(--portal-blue); border-radius: 8px;
     }
     .metrics-grid .metric-label,.portal-note,.metric-comparison { font-size: 11px; }
-    .metrics-grid .metric-value { font: 800 22px/1.25 "SmartStock Inter",sans-serif !important; }
-    h3 { font-size: 15px !important; }
     .dashboard-review-grid { gap: 8px; }
     .dashboard-review-link { padding: 12px; border-radius: 8px; background: #f7f9fc; }
     .dashboard-review-copy strong { font-size: 12px; }
@@ -194,7 +191,7 @@
     .dashboard-breakdown.panel { padding:20px !important; }
     .dashboard-breakdown .figures > div { padding-block:10px; font-size:13px; }
     .dashboard-financial { gap:16px !important; }
-    .dashboard-financial .result-positive { color:#059669 !important; }
+    .dashboard-financial .result-positive { color:var(--portal-teal) !important; }
     .dashboard-financial .result-negative { color:#dc2626 !important; }
     .dashboard-large-disclosure h3 { font-size:13.5px !important; }
 }
@@ -205,56 +202,54 @@
     max-width:1600px !important;
     padding:32px !important;
     gap:24px 20px;
-    color:#0f172a;
+    color:var(--portal-ink);
     font-variant-numeric:tabular-nums;
     .heading {align-items:center;gap:18px 8px}
     .heading .dashboard-intro {flex:0 0 100%}
     .heading .dashboard-desktop-actions {order:1;flex:0 1 auto;margin:0;justify-content:flex-start}
     .heading .heading-actions {order:2;margin-left:auto}
-    .heading .dashboard-period {margin:5px 0 0;color:#64748b}
-    .heading .page-title {font-size:24px !important}
-    .heading .page-title::before {width:24px;height:6px;background:linear-gradient(90deg,#1d4ed8,#818cf8)}
+    .heading .dashboard-period {margin:5px 0 0;font-size:14px;color:var(--portal-muted)}
+    .heading .page-title::before {width:24px;height:6px;background:var(--portal-gradient)}
     .heading :is(select,.button),.expense-trigger {border-radius:12px;font-size:12px;font-weight:600}
-    .heading .button:not(.ghost),.expense-trigger {background:#1e40af;color:white}
-    .heading .button.ghost {background:white;color:#1e293b;border-color:#e2e8f0}
+    .heading .button:not(.ghost),.expense-trigger {background:var(--portal-blue);color:white}
+    .heading .button.ghost {background:white;color:var(--portal-ink);border-color:var(--portal-line)}
     .panel,.metrics-grid .metric-card,.dashboard-large-disclosure,.accounting-note,.dashboard-expenses {
-        border-radius:16px !important;border-color:#e2e8f0 !important;
-        box-shadow:0 1px 2px #0f172a08,0 1px 3px #0f172a0d !important;
+        border-radius:16px !important;border-color:var(--portal-line) !important;
+        box-shadow:0 1px 2px #0f1b3308,0 1px 3px #0f1b330d !important;
     }
     .panel,.metrics-grid .metric-card {padding:20px !important}
-    h3 {font-size:14px !important}
     .dashboard-breakdowns {grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:20px !important}
     .dashboard-breakdown .panel-head,.dashboard-extra-charts .panel-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-    .overview-tag {display:inline-flex !important;align-items:center;gap:5px;font:600 11px/1.5 "SmartStock Inter",sans-serif;padding:2px 8px;border-radius:6px;background:#eff6ff;color:#1e40af}
-    .stock-level {color:#475569;background:#f1f5f9}
-    .stock-level::before {content:"";width:6px;height:6px;border-radius:50%;background:#10b981}
+    .overview-tag {display:inline-flex !important;align-items:center;gap:5px;font:600 11px/1.5 "SmartStock Inter",sans-serif;padding:2px 8px;border-radius:6px;background:#eff6ff;color:var(--portal-blue)}
+    .stock-level {color:var(--portal-muted);background:var(--portal-soft)}
+    .stock-level::before {content:"";width:6px;height:6px;border-radius:50%;background:var(--portal-teal)}
     .stock-warning::before {background:#f59e0b}
-    .collected-check {color:#059669;border:1px solid;border-radius:50%;padding:0 4px;background:white}
-    .dashboard-breakdown .figures > div {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 0;border-bottom:1px solid #f1f5f9}
+    .collected-check {color:var(--portal-teal);border:1px solid;border-radius:50%;padding:0 4px;background:white}
+    .dashboard-breakdown .figures > div {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 0;border-bottom:1px solid var(--portal-soft)}
     .dashboard-breakdown .figures :is(dt,dd) {font-size:12px;margin:0}
-    .dashboard-breakdown dt {color:#64748b}
+    .dashboard-breakdown dt {color:var(--portal-muted)}
     .dashboard-breakdown dd {font-weight:700;text-align:right}
-    .dashboard-breakdown .figures > .dashboard-collected {padding:14px 10px;margin-top:20px;background:#ecfdf5;border:1px solid #d1fae5;border-radius:12px}
-    .dashboard-collected :is(dt,dd),#paidAtSale {color:#047857}
-    #paidAtSale[style]::before {content:"";display:inline-block;width:clamp(28px,4vw,80px);height:6px;vertical-align:middle;margin-right:8px;border-radius:6px;background:linear-gradient(90deg,#10b981 var(--paid),#f1f5f9 var(--paid))}
+    .dashboard-breakdown .figures > .dashboard-collected {padding:14px 10px;margin-top:20px;background:#eef6f8;border:1px solid #cde6eb;border-radius:12px}
+    .dashboard-collected :is(dt,dd),#paidAtSale {color:var(--portal-teal)}
+    #paidAtSale[style]::before {content:"";display:inline-block;width:clamp(28px,4vw,80px);height:6px;vertical-align:middle;margin-right:8px;border-radius:6px;background:linear-gradient(90deg,var(--portal-teal) var(--paid),var(--portal-soft) var(--paid))}
     .metrics-grid {gap:16px !important}
-    .metrics-grid .metric-label {font-size:12px;color:#64748b}
-    .dashboard-financial .metric-value {font-size:clamp(18px,1.6vw,24px) !important;margin-top:8px !important}
-    .dashboard-financial .metric-card:has(.result-positive) {background:linear-gradient(135deg,#ecfdf5,white) !important;border-color:#a7f3d0 !important}
-    .dashboard-financial-section > h3::before,.portal-profit h3::before {width:4px;background:#1d4ed8}
+    .metrics-grid .metric-label {font-size:13px;color:var(--portal-muted)}
+    .dashboard-financial .metric-value {font-size:clamp(22px,2.15vw,32px) !important;margin-top:8px !important}
+    .dashboard-financial .metric-card:has(.result-positive) {background:linear-gradient(135deg,#eef6f8,white) !important;border-color:#b7dce2 !important}
+    .dashboard-financial-section > h3::before,.portal-profit h3::before {width:4px;background:var(--portal-blue)}
     .dashboard-primary .dashboard-kpi-icon {width:32px !important;height:32px !important;padding:8px !important}
     .dashboard-revenue-controls {display:contents !important}
     #revenue-trend {grid-column:1/-1;order:1;min-width:0}
     &:has(.forecast-empty) #revenue-trend {grid-column:span 2}
     > .forecast-panel {order:2;grid-column:1/-1}
     > .forecast-panel:has(.forecast-empty) {grid-column:span 1}
-    .forecast-empty {background:#f8fafc;border:1px dashed #e2e8f0;text-align:center}
+    .forecast-empty {background:var(--portal-soft);border:1px dashed var(--portal-line);text-align:center}
     > .portal-profit {order:3;grid-column:span 1}
     > #sales-comparisons {order:4;gap:20px !important}
     > .portal-profit ~ #sales-comparisons {grid-column:span 2}
     .portal-profit summary {flex-wrap:wrap;font-size:12px}
-    .overview-margin:not([hidden]) {display:flex;justify-content:space-between;padding-top:16px;margin-top:20px;border-top:1px solid #f1f5f9;font-size:12px}
-    .overview-margin strong {color:#047857}
+    .overview-margin:not([hidden]) {display:flex;justify-content:space-between;padding-top:16px;margin-top:20px;border-top:1px solid var(--portal-soft);font-size:12px}
+    .overview-margin strong {color:var(--portal-teal)}
     .overview-margin.negative strong {color:#be123c}
     #productDonut {gap:12px}
     #productDonut .ss-donut-ring {width:112px;height:112px;flex:0 0 112px}
@@ -263,7 +258,7 @@
     .dashboard-controls-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
     > .dashboard-review {order:6}
     .dashboard-review-grid {gap:14px}
-    .dashboard-review-link {padding:16px;border-radius:12px;background:#f8fafc}
+    .dashboard-review-link {padding:16px;border-radius:12px;background:var(--portal-soft)}
     #aiHint {display:none !important}
 }
 :root body.dashboard-screen #aiFabBtn:not([hidden]) {
@@ -275,9 +270,9 @@
 :root body.dashboard-screen #aiFabBtn span {width:14px;height:14px;background:none}
 :root body.dashboard-screen #aiFabBtn i {position:absolute;right:-2px;top:-2px;width:8px;height:8px;background:#a5f3fc;box-shadow:0 0 0 1px white,0 0 8px #a5f3fc}
 .overview-search {position:relative}
-.overview-search input {width:208px;height:34px;padding:0 12px;border-radius:12px;border:1px solid #e2e8f0;background:#f1f5f9;font-size:12px}
-.overview-search div {position:absolute;inset:40px 0 auto;background:white;padding:8px;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 8px 25px #0f172a20;font-size:13px}
-.overview-search div a {display:block;padding:8px;color:#1e293b;text-decoration:none}
+.overview-search input {width:208px;height:34px;padding:0 12px;border-radius:12px;border:1px solid var(--portal-line);background:var(--portal-soft);font-size:12px}
+.overview-search div {position:absolute;inset:40px 0 auto;background:white;padding:8px;border:1px solid var(--portal-line);border-radius:12px;box-shadow:0 8px 25px #0f1b3320;font-size:13px}
+.overview-search div a {display:block;padding:8px;color:var(--portal-ink);text-decoration:none}
 .overview-search div a:is(:hover,:focus) {background:#eff6ff}
 @media(max-width:1279px) {
     :root body.dashboard-screen > main.dashboard-page {
@@ -287,27 +282,42 @@
         .dashboard-controls-list {grid-template-columns:1fr}
     }
 }
-.finance-symbol {display:block !important;float:right;width:16px;height:16px;color:#94a3b8}
-.dashboard-financial article:first-child .finance-symbol {color:#1d4ed8}
-.dashboard-financial article:has(.result-positive) .finance-symbol {color:#059669}
+.finance-symbol {display:block !important;float:right;width:16px;height:16px;color:var(--portal-muted)}
+.dashboard-financial article:first-child .finance-symbol {color:var(--portal-blue)}
+.dashboard-financial article:has(.result-positive) .finance-symbol {color:var(--portal-teal)}
 :root body.dashboard-screen > main.dashboard-page {
     > .dashboard-large-disclosure, > .dashboard-expenses, > .accounting-note {padding:20px !important}
     .dashboard-large-disclosure > summary h3, .accounting-note > summary {font-size:12px !important;font-weight:700}
-    .dashboard-large-disclosure .panel-meta {font-size:12px;color:#64748b}
+    .dashboard-large-disclosure .panel-meta {font-size:12px;color:var(--portal-muted)}
     .cat-list {margin-top:14px}
     .cat-meta {font-size:12px}
-    .cat-name::before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#1d4ed8;margin-right:8px}
-    .cat-value span:last-child {color:#1e40af;font-weight:700}
-    .cat-track {height:8px;background:#f1f5f9;border-radius:8px;overflow:hidden}
-    .cat-bar {height:100%;border-radius:8px;background:linear-gradient(90deg,#06b6d4,#2563eb,#7c3aed)}
+    .cat-name::before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--portal-blue);margin-right:8px}
+    .cat-value span:last-child {color:var(--portal-blue);font-weight:700}
+    .cat-track {height:8px;background:var(--portal-soft);border-radius:8px;overflow:hidden}
+    .cat-bar {height:100%;border-radius:8px;background:var(--portal-gradient)}
     #expenses {position:relative;display:block}
     #expenses .has-expense-action > summary {padding-right:145px}
     #expenses .expense-trigger {position:absolute;right:20px;top:24px;min-height:36px;height:36px;padding:0 14px}
-    #expenses .dashboard-empty {display:flex;align-items:center;gap:10px;padding:14px;margin:14px 0 0;border:1px dashed #e2e8f0;background:#f8fafc;border-radius:12px;font-size:12px;color:#64748b}
+    #expenses .dashboard-empty {display:flex;align-items:center;gap:10px;padding:14px;margin:14px 0 0;border:1px dashed var(--portal-line);background:var(--portal-soft);border-radius:12px;font-size:12px;color:var(--portal-muted)}
     #expenses .dashboard-empty small {margin-left:auto;font-size:11px}
     .accounting-note ul {gap:10px;margin:14px 0 0}
-    .accounting-note li {display:flex;align-items:flex-start;gap:10px;font-size:12px;padding:14px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0}
-    .accounting-note svg {flex:none;color:#64748b}
-    .accounting-note li:first-child svg {color:#1d4ed8}
+    .accounting-note li {display:flex;align-items:flex-start;gap:10px;font-size:12px;padding:14px;color:var(--portal-muted);background:var(--portal-soft);border:1px solid var(--portal-line)}
+    .accounting-note svg {flex:none;color:var(--portal-muted)}
+    .accounting-note li:first-child svg {color:var(--portal-blue)}
     .accounting-note li:last-child svg {color:#d97706}
+}
+
+:root body.dashboard-screen > main.dashboard-page {
+    .heading :is(.button,select), .expense-trigger {font:700 14px "SmartStock Inter",sans-serif}
+    .heading .button:not(.ghost):hover, #expenses .expense-trigger:hover {background:#12398a}
+    .dashboard-primary .metric-card:first-child .dashboard-kpi-icon {background:#eef6f8;color:var(--portal-teal)}
+    .dashboard-financial .metric-card .metric-value {font-family:var(--portal-display) !important}
+}
+:root body.dashboard-screen #expense-dialog {
+    #expense-dialog-heading {font:700 22px var(--portal-display) !important;color:var(--portal-ink)}
+    .batch-footer button[type=submit] {background:var(--portal-blue)}
+    .batch-footer button[type=submit]:hover {background:#12398a}
+    :is(.batch-icon,output,#addBatchRow) {color:var(--portal-blue)}
+    :is(label,p) {color:var(--portal-muted)}
+    :is(input,select,.batch-footer) {background:var(--portal-soft)}
 }
