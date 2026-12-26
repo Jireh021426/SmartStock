@@ -364,6 +364,9 @@
         setupNotices();
         formatPesos();
         document.querySelectorAll('main table').forEach(enhanceTable);
+        document.addEventListener('smartstock:table-added', function (event) {
+            enhanceTable(event.target);
+        });
         setupSelectSearch(document);
         document.addEventListener('smartstock:fields-added', function (event) {
             setupSelectSearch(event.target);
