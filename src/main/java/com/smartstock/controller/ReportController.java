@@ -160,7 +160,7 @@ public class ReportController {
     private static String displayPreset(String preset) {
         return switch (preset) {
             case "" -> "month";
-            case "today", "yesterday", "last7", "month", "last3months", "last6months" -> preset;
+            case "today", "yesterday", "last7", "last30", "month", "last3months", "last6months" -> preset;
             default -> "";
         };
     }

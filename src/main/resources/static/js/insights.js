@@ -139,7 +139,7 @@
     }, 450);
   }
   hint.hidden = false;
-  show(!phone.matches || location.hash === '#assistant', false);
+  show(location.hash === '#assistant', false);
   if (location.hash === '#assistant') history.replaceState(history.state, '', location.pathname + location.search);
   message(answer('hello'));
   fab.onclick = openButton.onclick = () => show(true);
