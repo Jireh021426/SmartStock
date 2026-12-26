@@ -32,3 +32,31 @@ body #expense-dialog form {display:flex; flex-direction:column; max-height:87dvh
   #expense-dialog[open] {animation:batch-open .22s ease-out}
   @keyframes batch-open {from {opacity:0;transform:translateY(8px) scale(.96)}}
 }
+#expense-dialog .batch-icon {float:left;display:grid;place-items:center;width:36px;height:36px;margin-right:12px;background:#eff6ff;border:1px solid #dbeafe;border-radius:12px;color:#1e40af}
+#expense-dialog .batch-head button {width:32px;height:32px;border:none;color:#64748b}
+#expense-dialog .batch-head p {margin-left:50px}
+#expense-dialog .batch-amount {position:relative}
+#expense-dialog .batch-amount::after {content:"\20b1";position:absolute;bottom:0;left:13px;line-height:40px;color:#94a3b8;pointer-events:none}
+#expense-dialog input[type=number] {appearance:textfield;padding-left:28px;font-variant-numeric:tabular-nums}
+#expense-dialog input::-webkit-inner-spin-button,#expense-dialog input::-webkit-outer-spin-button {appearance:none;margin:0}
+#expense-dialog :is(input,select):focus {outline:2px solid #dbeafe;border-color:#1d4ed8}
+#expense-dialog [data-remove] {border:0;color:#64748b;padding:0;width:32px}
+#expense-dialog [data-remove]:hover {background:#fff1f2;color:#e11d48}
+#expense-dialog #addBatchRow {border:1px dashed #93c5fd;background:#f5f9ff;color:#1e40af}
+#expense-dialog #addBatchRow:hover {background:#eff6ff}
+#expense-dialog .batch-footer button[type=submit] {background:#1e40af}
+#expense-dialog output {font-size:12px;font-variant-numeric:tabular-nums}
+@media(min-width:621px){
+  #expense-dialog :is(.batch-head,.batch-footer) {padding:18px 24px}
+  #expense-dialog .batch-body {padding:24px}
+  #expense-dialog .batch-row {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  #expense-dialog .batch-row:has([data-remove]:not([hidden])) {grid-template-columns:repeat(3,minmax(0,1fr)) 32px}
+  #expense-dialog .batch-row label {font-size:11px;gap:10px}
+  #expense-dialog .batch-row:not(:first-child) label {font-size:0;gap:0}
+  #expense-dialog .batch-amount::after {font-size:12px}
+  #expense-dialog :is(input,select,button) {font-size:12px;border-radius:12px}
+}
+@media(max-width:620px){
+  #expense-dialog .batch-row label {grid-column:1/-1}
+  #expense-dialog .batch-footer {justify-content:flex-end}
+}

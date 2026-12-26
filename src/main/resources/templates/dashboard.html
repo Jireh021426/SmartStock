@@ -23,7 +23,7 @@
 <link rel="stylesheet" media="screen and (max-width:767px)" th:href="@{/css/phone.css(v=2)}">
 <script defer th:src="@{/js/phone.js(v=2)}"></script>
 <div th:replace="~{fragments/navigation :: mobileHero('Dashboard', ${#temporals.format(periodStart, 'd MMM yyyy') + ' – ' + #temporals.format(periodLastDay, 'd MMM yyyy')})}"></div>
-<link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/dashboard-portal.css(v=6)}">
+<link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/dashboard-portal.css(v=7)}">
 <script defer th:src="@{/js/dashboard-overview.js(v=1)}"></script>
 <main class="dashboard-page">
 
@@ -491,7 +491,7 @@
                     <p class="metric-label" th:text="${kpi.label}"></p>
                     <p class="metric-value" th:classappend="${!kpi.result or kpi.amount.signum() == 0 ? '' : (kpi.amount.signum() > 0 ? 'result-positive' : 'result-negative')}"
                        th:text="|&#8369;${#numbers.formatDecimal(kpi.amount, 1, 'COMMA', 2, 'POINT')}|"></p>
-                    <p class="portal-note" th:if="${kpi.label == 'Operating expenses'}" th:text="|${#lists.size(reportExpenses)} entries|"></p>
+                    <p class="portal-note" th:if="${kpi.label == 'Operating expenses'}" th:text="|${#lists.size(reportExpenses)} ${#lists.size(reportExpenses) == 1 ? 'entry' : 'entries'}|"></p>
                     <p class="metric-comparison" th:if="${kpi.label != 'Operating expenses' and (kpi.change != null or kpi.amount.signum() != 0)}"
                        th:attr="data-change=${kpi.change},data-amount-sign=${kpi.amount.signum()},data-cost=${kpi.secondary and !kpi.result}">
                         <span></span> <span class="comparison-period">vs previous period</span>
@@ -501,15 +501,15 @@
         </div>
     </section>
 
-    <details class="dashboard-disclosure dashboard-large-disclosure">
+    <details open class="dashboard-disclosure dashboard-large-disclosure">
         <summary><h3>Sales by category</h3><span class="panel-meta" th:text="|${#temporals.format(periodStart, 'd MMM')} – ${#temporals.format(periodLastDay, 'd MMM')} · &#8369;${#numbers.formatDecimal(categoryTotal, 1, 'COMMA', 2, 'POINT')}|"></span></summary>
         <div class="cat-list" aria-label="Sales by category for the selected range" th:if="${!#lists.isEmpty(categorySales)}">
             <div class="cat-row" th:each="c : ${categorySales}">
                 <div class="cat-meta">
                     <span class="cat-name" th:text="${c.name}"></span>
                     <span class="cat-value">
-                        <span th:text="'₱' + ${c.total}"></span> &middot;
-                        <span th:text="${c.percent} + '%'"></span>
+                        <span th:text="|&#8369;${#numbers.formatDecimal(c.total, 1, 'COMMA', 2, 'POINT')}|"></span> &middot;
+                        <span th:text="|${#numbers.formatDecimal(c.percent, 1, 1)}%|"></span>
                     </span>
                 </div>
                 <div class="cat-track">
@@ -521,11 +521,11 @@
     </details>
 
     <section class="dashboard-expenses" id="expenses">
-        <details class="dashboard-disclosure dashboard-large-disclosure" th:classappend="${canRecordExpense} ? 'has-expense-action'">
+        <details open class="dashboard-disclosure dashboard-large-disclosure" th:classappend="${canRecordExpense} ? 'has-expense-action'">
             <summary><h3>Expenses for selected range</h3>
-                <span class="panel-meta" th:text="|${#lists.size(reportExpenses)} entries · &#8369;${#numbers.formatDecimal(expenses, 1, 'COMMA', 2, 'POINT')}|"></span>
+                <span class="panel-meta" th:text="|${#lists.size(reportExpenses)} ${#lists.size(reportExpenses) == 1 ? 'entry' : 'entries'} · &#8369;${#numbers.formatDecimal(expenses, 1, 'COMMA', 2, 'POINT')}|"></span>
             </summary>
-            <p class="dashboard-empty" th:if="${#lists.isEmpty(reportExpenses)}">No expenses recorded for this range</p>
+            <p class="dashboard-empty" th:if="${#lists.isEmpty(reportExpenses)}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 9h6m-6 4h6"/></svg><span>No expenses recorded for this range</span><small>Deducted automatically from estimated result</small></p>
             <div class="table-wrap" tabindex="0" role="region" aria-label="Expenses table" th:unless="${#lists.isEmpty(reportExpenses)}">
                 <table>
                     <thead>
@@ -541,7 +541,7 @@
                             <td th:text="${#temporals.format(e.incurredAt, 'd MMM yyyy, HH:mm')}"></td>
                             <td th:text="${e.category}"></td>
                             <td th:text="${e.description}"></td>
-                            <td class="num" th:text="'₱' + ${e.amount}"></td>
+                            <td class="num" th:text="|&#8369;${#numbers.formatDecimal(e.amount, 1, 'COMMA', 2, 'POINT')}|"></td>
                         </tr>
                     </tbody>
                 </table>
@@ -559,20 +559,20 @@
             <input type="hidden" name="to" th:value="${periodLastDay}">
             <div class="batch-head">
                 <button type="button" aria-label="Close" onclick="this.closest('dialog').close()">&#10005;</button>
-                <h3 id="expense-dialog-heading">Record operating expenses</h3>
+                <span class="batch-icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 9h6m-6 4h6"/></svg></span><h3 id="expense-dialog-heading">Record operating expenses</h3>
                 <p>Add one or more rows. Expenses are recorded with the current date and time.</p>
             </div>
             <div class="batch-body">
                 <div id="batchRows">
                     <div class="batch-row">
                         <label>Category<select name="category">
-                            <option>Transport</option><option>Ice &amp; Packaging</option><option>Fuel</option>
+                            <option>Transport</option><option>Packaging</option><option>Ice / Storage</option><option>Stall Supplies</option><option>Ice &amp; Packaging</option><option>Fuel</option>
                             <option>Utilities</option><option>Repairs</option><option>Supplies</option>
                             <option>Wages / Helpers</option><option>Labor</option><option>Market Fees</option><option>Other</option>
                         </select></label>
-                        <label>Amount (&#8369;)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" max="999999999999.99" placeholder="0.00" required autofocus></label>
+                        <label class="batch-amount">Amount (&#8369;)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" max="999999999999.99" placeholder="0.00" required autofocus></label>
                         <label>Description<input name="description" placeholder="Optional note" maxlength="255"></label>
-                        <button type="button" data-remove hidden aria-label="Remove expense row">&#10005;</button>
+                        <button type="button" data-remove hidden aria-label="Remove expense row"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>
                     </div>
                 </div>
                 <button type="button" id="addBatchRow" hidden>+ Add another expense row</button>
@@ -585,16 +585,16 @@
         </form>
     </dialog>
 
-    <link rel="stylesheet" th:href="@{/css/expense-batch.css(v=1)}">
+    <link rel="stylesheet" th:href="@{/css/expense-batch.css(v=2)}">
     <script defer th:src="@{/js/expense-batch.js(v=1)}"></script>
     <!-- Accounting disclaimer -->
-    <details class="accounting-note dashboard-disclosure dashboard-disclosure--small">
+    <details open class="accounting-note dashboard-disclosure dashboard-disclosure--small">
         <summary>How these figures are calculated</summary>
         <ul>
-            <li>Cost is the product's cost per kg at the moment of each sale.</li>
-            <li>Non-sale stock-out loss uses today's product cost, not the historical batch cost.</li>
-            <li>This is an educational estimate, not an audited profit or cash reconciliation.</li>
-            <li>A product cost of ₱0 produces misleading profit, so always enter a cost.</li>
+            <li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M7 21h10M3 7l18-2M5 7l-4 9h8zM19 6l-4 9h8z"/></svg>Cost is the product's cost per kg at the moment of each sale.</li>
+            <li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22l-9-5V7l9-5 9 5v5M3 7l9 5 9-5M12 12v10M16 16l6 6m0-6l-6 6"/></svg>Non-sale stock-out loss uses today's product cost, not the historical batch cost.</li>
+            <li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20M12 11v5m0-9v.1"/></svg>This is an educational estimate, not an audited profit or cash reconciliation.</li>
+            <li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L1 21h22zM12 10v5m0 3v.1"/></svg>A product cost of ₱0 produces misleading profit, so always enter a cost.</li>
         </ul>
     </details>
 
