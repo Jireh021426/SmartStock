@@ -269,11 +269,6 @@
 :root body.dashboard-screen #aiFabBtn:hover {transform:translateY(-2px)}
 :root body.dashboard-screen #aiFabBtn span {width:14px;height:14px;background:none}
 :root body.dashboard-screen #aiFabBtn i {position:absolute;right:-2px;top:-2px;width:8px;height:8px;background:#a5f3fc;box-shadow:0 0 0 1px white,0 0 8px #a5f3fc}
-.overview-search {position:relative}
-.overview-search input {width:208px;height:34px;padding:0 12px;border-radius:12px;border:1px solid var(--portal-line);background:var(--portal-soft);font-size:12px}
-.overview-search div {position:absolute;inset:40px 0 auto;background:white;padding:8px;border:1px solid var(--portal-line);border-radius:12px;box-shadow:0 8px 25px #0f1b3320;font-size:13px}
-.overview-search div a {display:block;padding:8px;color:var(--portal-ink);text-decoration:none}
-.overview-search div a:is(:hover,:focus) {background:#eff6ff}
 @media(max-width:1279px) {
     :root body.dashboard-screen > main.dashboard-page {
         padding:20px !important;

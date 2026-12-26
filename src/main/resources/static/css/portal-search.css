@@ -1,0 +1,5 @@
+.overview-search {position:relative}
+.overview-search input {width:208px;height:34px;padding:0 12px;border-radius:12px;border:1px solid var(--portal-line);background:var(--portal-soft);font-size:12px}
+.overview-search div {position:absolute;inset:40px 0 auto;background:white;padding:8px;border:1px solid var(--portal-line);border-radius:12px;box-shadow:0 8px 25px #0f1b3320;font-size:13px}
+.overview-search div a {display:block;padding:8px;color:var(--portal-ink);text-decoration:none}
+.overview-search div a:is(:hover,:focus) {background:#eff6ff}
