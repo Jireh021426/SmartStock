@@ -154,3 +154,50 @@
         border: 1px solid var(--portal-line);
     }
 }
+
+/* Compact desktop dashboard. Keep the shared collapsed navigation geometry. */
+:root body.dashboard-screen:has(> .ss-shell) {
+    padding-top: 54px !important;
+    --ss-bar: 54px !important;
+    &:not(.ss-sidebar-collapsed) {
+        padding-left: 200px !important;
+        > .ss-shell .ss-sidebar { width: 200px !important; background: white !important; }
+        > header.ss-shell .smart-topbar { left: 200px !important; }
+        .ss-sidebar-heading { height: 60px; padding-inline: 14px; gap: 8px; }
+        .ss-shell .ss-sidebar-heading .ss-wordmark { font-size: 15px !important; }
+        .ss-shell #ss-sidebar nav :is(a,summary) { min-height: 36px; font-size: 13px; }
+    }
+    > header.ss-shell .smart-topbar { height: 54px !important; min-height: 54px !important; }
+}
+:root body.dashboard-screen > main.dashboard-page {
+    gap: 16px;
+    padding: 20px !important;
+    .page-title { font: 800 24px/1 "SmartStock Inter",sans-serif !important; gap: 10px; }
+    .page-title::before { width: 32px; height: 4px; }
+    .heading .dashboard-period { margin: 6px 0 0 42px; font-size: 12px; }
+    .heading :is(select,.button,input), .dashboard-review-head .button {
+        min-height: 32px; height: 32px; border-radius: 8px; font-size: 12px;
+    }
+    .heading .dashboard-desktop-actions { flex-basis: 100%; justify-content: flex-end; }
+    .metrics-grid,.dashboard-charts { gap: 12px !important; }
+    .panel,.metrics-grid .metric-card {
+        padding: 16px !important; border-radius: 12px !important;
+        box-shadow: 0 1px 2px #0f1b3308 !important;
+    }
+    .dashboard-primary .dashboard-kpi-icon {
+        width: 28px !important; height: 28px !important; padding: 6px !important;
+        background: #eef6ff; color: var(--portal-blue); border-radius: 8px;
+    }
+    .metrics-grid .metric-label,.portal-note,.metric-comparison { font-size: 11px; }
+    .metrics-grid .metric-value { font: 800 21px/1.25 "SmartStock Inter",sans-serif !important; }
+    h3 { font-size: 15px !important; }
+    .dashboard-review-grid { gap: 8px; }
+    .dashboard-review-link { padding: 12px; border-radius: 8px; background: #f7f9fc; }
+    .dashboard-review-copy strong { font-size: 12px; }
+    .dashboard-review-copy small { font-size: 11px; }
+    .dashboard-review-count { min-width: 20px; height: 20px; font-size: 10px; }
+    .dashboard-revenue-controls { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+    .dashboard-controls-list { gap: 4px; }
+    .dashboard-control-link { min-height: 0; padding: 8px; }
+    .dashboard-control-link strong { font-size: 14px; }
+}

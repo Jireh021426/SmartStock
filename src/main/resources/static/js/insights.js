@@ -143,8 +143,10 @@
   if (location.hash === '#assistant') history.replaceState(history.state, '', location.pathname + location.search);
   message(answer('hello'));
   fab.onclick = openButton.onclick = () => show(true);
-  $('#minChat').onclick = () => show(false);
-  panel.onkeydown = e => { if (e.key === 'Escape' && !sheet.open) show(false); };
+  $('#closeChat').onclick = $('#minChat').onclick = () => show(false);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !panel.hidden && !sheet.open && !e.defaultPrevented) show(false);
+  });
   $('#clearChat').onclick = () => {
     pending?.abort();
     log.replaceChildren();

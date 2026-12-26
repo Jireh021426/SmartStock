@@ -23,7 +23,7 @@
 <link rel="stylesheet" media="screen and (max-width:767px)" th:href="@{/css/phone.css(v=2)}">
 <script defer th:src="@{/js/phone.js(v=2)}"></script>
 <div th:replace="~{fragments/navigation :: mobileHero('Dashboard', ${#temporals.format(periodStart, 'd MMM yyyy') + ' – ' + #temporals.format(periodLastDay, 'd MMM yyyy')})}"></div>
-<link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/dashboard-portal.css(v=2)}">
+<link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/dashboard-portal.css(v=3)}">
 <main class="dashboard-page">
 
     <div class="heading">
@@ -586,31 +586,32 @@
 
 </main>
 <th:block th:if="${nav.admin and insights != null}">
-    <link rel="stylesheet" th:href="@{/css/insights.css(v=2)}">
+    <link rel="stylesheet" th:href="@{/css/insights.css(v=3)}">
     <button type="button" id="aiFabBtn" aria-controls="aiChatPanel" hidden>
-        <span aria-hidden="true">&#10022;</span> Ask SmartStock AI <i></i>
+        <span aria-hidden="true">&#10022;</span> AI Copilot <i></i>
     </button>
     <aside id="aiChatPanel" aria-labelledby="aiTitle" th:attr="data-user=${currentUsername}" hidden>
         <div class="ai-head">
             <span aria-hidden="true">&#10022;<i></i></span>
-            <div><h2 id="aiTitle">SmartStock AI Copilot</h2><small>Stock &amp; sales &middot; Local analysis</small></div>
+            <div><h2 id="aiTitle">SmartStock AI</h2><small>Compact copilot</small></div>
             <button type="button" id="refresh-brief" title="Refresh brief" aria-label="Refresh brief">&#8635;</button>
             <button type="button" id="clearChat" title="Clear chat" aria-label="Clear chat">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>
                 </svg>
             </button>
-            <button type="button" id="minChat" title="Minimize" aria-label="Minimize">&times;</button>
+            <button type="button" id="minChat" title="Minimize" aria-label="Minimize">&mdash;</button>
+            <button type="button" id="closeChat" title="Close" aria-label="Close">&times;</button>
         </div>
         <div id="chatMessages" role="log" aria-label="Conversation" tabindex="0"></div>
         <div class="ai-chips">
-            <button type="button" data-topic="margin">Margin check</button>
-            <button type="button" data-topic="fifo">Spoilage risk</button>
-            <button type="button" data-topic="cash">Finance status</button>
-            <button type="button" data-topic="plan">Restock plan</button>
+            <button type="button" data-topic="margin">Margin</button>
+            <button type="button" data-topic="fifo">Spoilage</button>
+            <button type="button" data-topic="cash">Finance</button>
+            <button type="button" data-topic="plan">Restock</button>
         </div>
         <form id="brief-question">
-            <input id="chatInput" required maxlength="300" autocomplete="off" aria-label="Ask SmartStock AI" placeholder="Ask about margins, stock, or utang...">
+            <input id="chatInput" required maxlength="300" autocomplete="off" aria-label="Ask SmartStock AI" placeholder="Ask about stock...">
             <button type="submit" aria-label="Send message">&rarr;</button>
         </form>
             <script type="application/json" th:inline="javascript" id="brief-data">{
@@ -622,7 +623,7 @@
                 "locations": [[${insightLocations}]], "products": [[${insightProducts}]], "prices": [[${insightPrices}]]
             }</script>
     </aside>
-    <script defer th:src="@{/js/insights.js(v=3)}"></script>
+    <script defer th:src="@{/js/insights.js(v=4)}"></script>
 </th:block>
 
 <script th:src="@{/js/figma-mobile-dashboard.js(v=3)}" defer></script>
