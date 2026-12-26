@@ -7,12 +7,12 @@
 <body class="mobile-workspace"><header th:replace="~{fragments/navigation :: siteHeader}"></header><link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
 <link rel="stylesheet" media="screen and (max-width: 1099px)" th:href="@{/css/admin-dashboard-mobile.css(v=ios3)}">
 <link rel="stylesheet" media="screen and (max-width:767px)" th:href="@{/css/phone.css(v=2)}">
-<script defer th:src="@{/js/phone.js(v=3)}"></script>
+<script defer th:src="@{/js/phone.js(v=4)}"></script>
 <div th:replace="~{fragments/navigation :: mobileHero('Finance', ${#temporals.format(from, 'd MMM yyyy') + ' – ' + #temporals.format(through, 'd MMM yyyy')})}"></div>
 <link rel="stylesheet" th:href="@{/css/finance-refresh.css(v=1)}">
 <link rel="stylesheet" media="screen and (min-width:1100px)" th:href="@{/css/portal-search.css(v=1)}">
 <script defer th:src="@{/js/portal-search.js(v=1)}"></script>
-<link rel="stylesheet" th:href="@{/css/finance-overview.css(v=2)}">
+<link rel="stylesheet" th:href="@{/css/finance-overview.css(v=3)}">
 <script defer th:src="@{/js/finance-overview.js(v=1)}"></script>
 <main data-ss-finance="" class="control-workspace erp-workspace erp-finance">
 <h1>Finance</h1><p class="finance-intro">Period activity, cash balances, and verified fund allocations</p><p role="status" th:if="${notice}" th:text="${notice}"></p><p role="alert" th:if="${error}" th:text="${error}"></p>
@@ -59,7 +59,7 @@
 <label>Type<select name="kind"><option value="BANK_DEPOSIT">Bank deposit</option><option value="SUPPLIER_RESERVE">Supplier reserve</option></select></label>
 <label>Source<select name="source"><option value="CASH">Cash</option><option value="GCASH">GCash</option></select></label>
 <label>Amount (PHP)<input name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required></label><label>Date<input type="date" name="date" th:value="${today}" required></label>
-<label>Reference<input name="reference" placeholder="e.g. BDO slip #1042" maxlength="80" required></label><label class="erp-wide">Notes<textarea name="note" rows="2" placeholder="Describe the allocation" maxlength="255" required></textarea></label><div class="erp-submit"><small>Funds must belong to a verified remittance.</small><button class="btn finance-reset" type="reset">Reset</button><button type="submit" class="btn btn-primary">Record allocation</button></div></form></section>
+<label>Reference<input name="reference" placeholder="e.g. BDO slip #1042" maxlength="80" required></label><label class="erp-wide">Notes<textarea name="note" rows="1" placeholder="Describe the allocation" maxlength="255" required></textarea></label><div class="erp-submit"><small>Funds must belong to a verified remittance.</small><button class="btn finance-reset" type="reset">Reset</button><button type="submit" class="btn btn-primary"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg> Record allocation</button></div></form></section>
 <section class="panel finance-history">
 <div class="finance-head"><div><h2>Allocation history</h2><p>Recorded allocations and reserve releases.</p></div><span class="finance-badge" th:text="|${#lists.size(history)} ${#lists.size(history) == 1 ? 'record' : 'records'}|"></span></div>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table data-record-cards><thead><tr><th>Date</th><th>Type</th><th>Source</th><th>Remittance</th><th>Reference</th><th>Amount (PHP)</th><th>Employee</th><th>Notes</th><th>Release</th></tr></thead><tbody>

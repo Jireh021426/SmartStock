@@ -35,41 +35,6 @@
     .finance-empty :is(svg,strong) {display:block;margin:0 auto 6px;color:#475569}
     .finance-kind {font-size:11px;white-space:nowrap}
 }
-@media(min-width:1100px){
-    :root body:has(main.erp-finance) {background:#f4f7fb}
-    :root body main.erp-finance[data-ss-finance] {
-        max-width:1600px;margin-inline:auto;padding:32px;box-sizing:border-box;
-        h1 {font-size:24px;display:flex;align-items:center;gap:10px;margin:0}
-        h1::before {content:"";width:24px;height:6px;border-radius:8px;background:linear-gradient(90deg,#1d4ed8,#818cf8)}
-        > .panel {background:white;border-radius:16px;margin:24px 0;padding:24px;box-shadow:0 1px 3px #0f172a0d}
-        .finance-period .erp-metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
-        .finance-balances .erp-metrics {grid-template-columns:repeat(4,minmax(0,1fr))}
-        .erp-entry {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:end}
-        .erp-entry > label {grid-column:span 2}
-        .erp-entry > label:has([name=remittanceId],[name=reference]) {grid-column:span 3}
-        .erp-entry > label:has([name=kind]) {grid-column:span 3}
-        .erp-entry > .erp-wide {grid-column:span 9}
-        .erp-entry label:has([name=amount]) {position:relative}
-        .erp-entry label:has([name=amount])::before {content:"\20b1";position:absolute;left:12px;bottom:10px;color:#64748b}
-        .erp-entry input[name=amount] {appearance:textfield;padding-left:28px}
-        .erp-entry input[type=number]::-webkit-inner-spin-button {appearance:none}
-    }
-}
-@media(min-width:1420px){
-    :root body main.erp-finance[data-ss-finance] .finance-period .erp-metrics {grid-template-columns:repeat(6,minmax(0,1fr))}
-}
-@media(min-width:1100px) and (max-width:1279px){
-    :root body main.erp-finance[data-ss-finance] .erp-entry > label:nth-of-type(n) {grid-column:span 4}
-    :root body main.erp-finance[data-ss-finance] .erp-entry > label.erp-wide {grid-column:1/-1}
-}
-@media(max-width:767px){
-    :root body main.erp-finance[data-ss-finance] {
-        .control-fields :is(input:not([type=hidden]),select) {font-size:16px}
-        .finance-head form label {flex:1 1 130px}
-        .erp-metrics > div {padding:10px}
-        .erp-metrics dd {font-size:15px}
-    }
-}
 @font-face {
     font-family:"Plus Jakarta Sans";
     src:url("finance-fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
@@ -85,10 +50,9 @@
     .finance-period .erp-metrics div dd.is-zero {color:var(--sub)}
     .erp-metrics dt svg {box-sizing:content-box;padding:5px;background:white;border-radius:8px}
     .finance-balances .erp-metrics > div:nth-last-child(-n+2) dd {align-self:flex-start;padding:2px 10px;border-radius:20px;background:white}
-    #allocation-form {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
-    #allocation-form > label:nth-of-type(n) {grid-column:auto}
-    #allocation-form > label.erp-wide,#allocation-form > .ss-option-search {grid-column:1/-1}
-    #allocation-form textarea {box-sizing:border-box;width:100%;resize:vertical;padding:10px 12px;font:500 13px SSInter,system-ui}
+    #allocation-form {display:grid;grid-template-columns:minmax(0,1fr);align-items:end}
+    #allocation-form > .ss-option-search {grid-column:1/-1}
+    #allocation-form textarea {box-sizing:border-box;width:100%;resize:vertical;min-height:39px;height:39px;padding:10px 12px;font:500 13px SSInter,system-ui}
     #allocation-form select {appearance:none;padding-right:32px;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' stroke='%2364748b' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") right 12px center/14px no-repeat}
     .erp-submit small {margin-right:auto}
     .erp-submit .finance-reset {background:white;color:#475569;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font:600 12px SSInter,system-ui}
@@ -97,10 +61,92 @@
     #allocation-form[aria-busy] {opacity:.65}
     .finance-history tbody tr:hover {background:#f8fafc}
 }
-@media(max-width:1099px){
-    :root body main.erp-finance[data-ss-finance] #allocation-form {grid-template-columns:repeat(2,minmax(0,1fr))}
+
+:root body:has(main.erp-finance) {
+    background:#f4f7fb;
+    .ss-shell a.ss-nav-alert[data-unread]:not([data-unread=""])::before {background:#f43f5e}
+    ::-webkit-scrollbar {width:6px;height:6px}
+    ::-webkit-scrollbar-thumb {background:#cbd5e1;border-radius:6px}
 }
-@media(max-width:620px){
-    :root body main.erp-finance[data-ss-finance] #allocation-form {grid-template-columns:minmax(0,1fr)}
-    :root body main.erp-finance[data-ss-finance] #allocation-form textarea {font-size:16px}
+:root body main.erp-finance[data-ss-finance] {
+    max-width:1600px;margin-inline:auto;padding:24px;box-sizing:border-box;
+    font-variant-numeric:tabular-nums;
+    h1 {font-size:24px;display:flex;align-items:center;gap:10px;margin:0;letter-spacing:-.025em}
+    h1::before {content:"";width:24px;height:6px;border-radius:8px;background:linear-gradient(90deg,#1d4ed8,#818cf8)}
+    > .panel {background:white;border-radius:16px;margin:24px 0;padding:clamp(16px,2vw,24px);box-shadow:0 1px 2px #0f172a08,0 1px 3px #0f172a0d}
+    .finance-period .finance-head {align-items:end}
+    .finance-period .finance-head > div {flex:1 1 260px}
+    .finance-period .finance-head form {max-width:100%;box-sizing:border-box}
+    .finance-period .finance-head label {width:160px;max-width:100%;flex:none;font-size:11px}
+    .finance-period .finance-head :is(input[type=date],button.btn-primary) {height:34px !important;min-height:34px !important;padding-block:0 !important;box-sizing:border-box}
+    .erp-metrics {grid-template-columns:minmax(0,1fr);gap:16px}
+    .erp-metrics dt,.finance-badge {font-size:11px;font-weight:600}
+    .erp-metrics dd {font-size:20px}
+    .erp-metrics > div {transition:box-shadow .18s}
+    .erp-metrics > div:hover {box-shadow:0 4px 12px #0f172a12}
+    .erp-metrics .settled dt::after {content:"\2713";border:1px solid;border-radius:50%;padding:0 3px}
+    #allocation-form label:has([name=amount]) {position:relative}
+    #allocation-form label:has([name=amount])::before {content:"\20b1";position:absolute;left:12px;bottom:10px;color:#64748b}
+    #allocation-form input[name=amount] {appearance:textfield;padding-left:28px}
+    #allocation-form input[type=number]::-webkit-inner-spin-button {appearance:none}
+    #allocation-form textarea:focus {outline:2px solid #dbeafe;border-color:#1d4ed8}
+    #allocation-form .btn-primary {display:inline-flex;align-items:center;justify-content:center;gap:6px}
+    .finance-empty svg {box-sizing:border-box;width:40px;height:40px;padding:10px;border-radius:12px;background:#f1f5f9}
+    .finance-history .btn {background:#f1f5f9;color:#334155;border-radius:8px;font-size:11px}
+    .finance-history .btn:hover {background:#e2e8f0}
+}
+@media(min-width:640px) and (max-width:1023px){
+    :root body main.erp-finance[data-ss-finance] {
+        .erp-metrics,#allocation-form {grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+        #allocation-form .erp-wide {grid-column:1/-1}
+    }
+}
+@media(min-width:1024px){
+    :root body main.erp-finance[data-ss-finance] {
+        padding:32px;
+        .finance-period .erp-metrics {grid-template-columns:repeat(6,minmax(0,1fr)) !important;gap:clamp(8px,1vw,16px)}
+        .finance-period .erp-metrics > div:nth-child(n+7) {grid-column:span 2}
+        .finance-period .erp-metrics dd {font-size:clamp(18px,1.35vw,20px)}
+        .finance-balances .erp-metrics {grid-template-columns:repeat(4,minmax(0,1fr)) !important}
+        #allocation-form {grid-template-columns:repeat(12,minmax(0,1fr))}
+        #allocation-form > label {grid-column:span 2}
+        #allocation-form > label:has([name=remittanceId],[name=date]) {grid-column:span 3}
+        #allocation-form > label:has([name=reference]) {grid-column:span 4}
+        #allocation-form > label.erp-wide {grid-column:span 8}
+    }
+}
+@media(min-width:1100px){
+    :root body:has(main.erp-finance) {
+        padding-top:64px !important;
+        > header.ss-shell .smart-topbar {height:64px !important;min-height:64px !important;background:#ffffffd9 !important;backdrop-filter:blur(12px)}
+        &:not(.ss-sidebar-collapsed) {
+            padding-left:256px !important;
+            > header.ss-shell .smart-topbar {left:256px !important}
+            .ss-shell #ss-sidebar {width:256px !important;background:white !important;border-right:1px solid #e2e8f0}
+            .ss-sidebar-heading {height:64px}
+            .ss-nav-group:has(a.active) > a {border-left:2px solid #dbeafe}
+            #ss-sidebar a.active {color:#1e40af !important;background:#eff6ff !important}
+        }
+    }
+}
+@media(min-width:1024px) and (max-width:1400px){
+    :root body main.erp-finance[data-ss-finance] {
+        .finance-period .erp-metrics > div {padding:10px 6px}
+        .finance-period .erp-metrics dd {letter-spacing:-.045em;font-size:18px !important}
+        .finance-period .erp-metrics dt svg {padding:0}
+        #allocation-form {gap:10px}
+        #allocation-form select {padding-left:7px;padding-right:22px;background-position:right 5px center}
+    }
+}
+@media(max-width:639px){
+    :root body main.erp-finance[data-ss-finance] {
+        .finance-period .erp-metrics,.finance-balances .erp-metrics {grid-template-columns:minmax(0,1fr) !important}
+        .finance-head {align-items:flex-start}
+        .finance-period .finance-head > div {flex-basis:100%}
+        .finance-period .finance-head form {width:100%}
+        #allocation-form :is(input,select,textarea) {font-size:16px}
+    }
+}
+@media(min-width:1024px) and (max-width:1099px){
+    :root body main.erp-finance[data-ss-finance] {width:100% !important;max-width:1600px !important;box-sizing:border-box}
 }

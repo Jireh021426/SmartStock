@@ -443,19 +443,13 @@
   if (report && (filter || finance)) {
     const url = new URL(report, location.href);
     if (finance) {
-      const metrics = $('.erp-metrics',finance);
-      const performance = make('section','','phone-performance');
-      const grid = make('dl','','erp-metrics');
-      for (const key of ['gross','cost','expenses','net']) grid.append($('[data-performance=' + key + ']',metrics));
-      performance.append(make('h2','Financial performance'),grid);
-      finance.prepend(performance);
       url.searchParams.set('from',$('[name=from]',finance).value);
       url.searchParams.set('to',$('[name=through]',finance).value);
     }
     page(url).then(doc => {
       if (finance) {
         const controls = $('.dashboard-controls',doc);
-        if (controls) finance.prepend(controls);
+        if (controls) finance.append(controls);
         const expenses = $('#expenses',doc);
         if (expenses) {
           const trigger = $('.expense-trigger',expenses);
@@ -466,7 +460,7 @@
             trigger.onclick = () => dialog.showModal();
           }
           if (trigger && dialog) expenses.prepend(trigger);
-          $('.phone-performance',finance).after(expenses);
+          finance.append(expenses);
         }
       } else {
         for (const block of doc.querySelectorAll('#inventory-indicators,.forecast-panel')) $('.products-page').append(block);
