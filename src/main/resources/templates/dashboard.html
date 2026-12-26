@@ -14,7 +14,7 @@
 
 <header th:replace="~{fragments/navigation :: siteHeader}"></header>
 
-<link rel="stylesheet" th:href="@{/css/dashboard.css(v='20261213-erp')}">
+<link rel="stylesheet" th:href="@{/css/dashboard.css(v='20261226-shared-nav')}">
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <link rel="stylesheet" th:href="@{/css/dashboard-charts-reference.css(v=4)}">
@@ -23,7 +23,7 @@
 <link rel="stylesheet" media="screen and (max-width:767px)" th:href="@{/css/phone.css(v=2)}">
 <script defer th:src="@{/js/phone.js(v=2)}"></script>
 <div th:replace="~{fragments/navigation :: mobileHero('Dashboard', ${#temporals.format(periodStart, 'd MMM yyyy') + ' – ' + #temporals.format(periodLastDay, 'd MMM yyyy')})}"></div>
-<link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/dashboard-portal.css(v=4)}">
+<link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/dashboard-portal.css(v=5)}">
 <main class="dashboard-page">
 
     <div class="heading">

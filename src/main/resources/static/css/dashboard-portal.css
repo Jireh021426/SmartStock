@@ -155,20 +155,6 @@
     }
 }
 
-/* Compact desktop dashboard. Keep the shared collapsed navigation geometry. */
-:root body.dashboard-screen:has(> .ss-shell) {
-    padding-top: 58px !important;
-    --ss-bar: 58px !important;
-    &:not(.ss-sidebar-collapsed) {
-        padding-left: 210px !important;
-        > .ss-shell .ss-sidebar { width: 210px !important; background: white !important; }
-        > header.ss-shell .smart-topbar { left: 210px !important; }
-        .ss-sidebar-heading { height: 64px; padding-inline: 14px; gap: 8px; }
-        .ss-shell .ss-sidebar-heading .ss-wordmark { font-size: 15px !important; }
-        .ss-shell #ss-sidebar nav :is(a,summary) { min-height: 36px; font-size: 13px; }
-    }
-    > header.ss-shell .smart-topbar { height: 58px !important; min-height: 58px !important; }
-}
 :root body.dashboard-screen > main.dashboard-page {
     gap: 20px;
     padding: 24px !important;

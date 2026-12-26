@@ -245,22 +245,6 @@ body > main.dashboard-page .forecast-panel {
     --ss-blue: #1746a2; --ss-field-border: #b6c4d5;
     background: var(--bg);
 }
-body.dashboard-screen > header.ss-shell .smart-topbar { border-bottom: 1px solid var(--line); }
-body.dashboard-screen .ss-sidebar { background: #fff; border-right: 1px solid var(--line); }
-body.dashboard-screen .ss-wordmark { color: #14213d; }
-body.dashboard-screen .ss-shell .ss-wordmark span { color: #0b7285; background: none; }
-body.dashboard-screen .ss-shell .ss-sidebar nav a { min-height: 44px; }
-body.dashboard-screen .ss-shell .ss-sidebar nav a:is(.active, :hover, :focus-visible) { background: #eaf1ff; color: #1746a2; }
-body.dashboard-screen .ss-nav-group > summary { min-height: 44px; }
-body.dashboard-screen .ss-shell :is(.ss-menu-toggle, .ss-drawer-close) { width: 44px; height: 44px; }
-body.dashboard-screen .ss-shell :is(.topbar-profile summary, .topbar-account) { min-height: 44px; }
-body.dashboard-screen .ss-shell .ss-sidebar nav a::before {
-    content: ''; width: 18px; height: 18px; flex: 0 0 18px; background: currentColor;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7'%3E%3Crect x='4' y='4' width='16' height='16' rx='3'/%3E%3Cpath d='M8 9h8M8 14h8'/%3E%3C/svg%3E") center/contain no-repeat;
-}
-body.dashboard-screen .ss-shell .ss-sidebar nav a[href$='/dashboard']::before {
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7'%3E%3Crect x='3' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E");
-}
 body.dashboard-screen > main.dashboard-page {
     width: 100%; height: auto; min-width: 0;
     padding: 28px clamp(16px, 2.5vw, 36px) 40px; margin: 0 auto;
