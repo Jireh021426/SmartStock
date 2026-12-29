@@ -68,6 +68,12 @@ public class Customer {
         return customerType == CustomerType.INDEPENDENT_STALL;
     }
 
+    public String getStallOwnership() {
+        if (name.startsWith("[Own] ")) return "own";
+        if (name.startsWith("[Other] ")) return "other";
+        return "";
+    }
+
     public Long getId() { return id; }
     public String getName() { return name; }
     public String getPhone() { return phone; }

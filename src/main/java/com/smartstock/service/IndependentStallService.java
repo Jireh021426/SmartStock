@@ -82,7 +82,7 @@ public class IndependentStallService {
         if (customers.existsByPhone(phone)) {
             throw new IllegalArgumentException("Contact / account identifier already exists");
         }
-        customers.save(new Customer(form.getName(), phone, CustomerType.INDEPENDENT_STALL));
+        customers.save(new Customer(form.accountName(), phone, CustomerType.INDEPENDENT_STALL));
     }
 
     @Transactional
@@ -129,7 +129,7 @@ public class IndependentStallService {
         if (!stall.getPhone().equals(newPhone) && customers.existsByPhone(newPhone)) {
             throw new IllegalArgumentException("Contact / account identifier is already in use");
         }
-        stall.updateProfile(form.getName(), newPhone);
+        stall.updateProfile(form.accountName(), newPhone);
         // Flush within this transaction so a concurrent unique-ID conflict is
         // caught by the controller; original transactions and debt are untouched.
         customers.saveAndFlush(stall);

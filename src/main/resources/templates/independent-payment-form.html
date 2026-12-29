@@ -16,7 +16,8 @@
 <main class="form-page">
 <div class="topbar"><div><a class="back-link" th:href="@{/independent-stalls}">← Independent Stalls</a><h2 class="page-title">Collect Independent-Stall Payment</h2><p class="page-sub">Reduce the outstanding balance without recording another sale.</p></div></div>
 <div class="panel"><p class="error-msg" th:if="${error}" th:text="${error}"></p>
-<form class="nova-form" th:object="${stallPaymentForm}" th:action="@{/independent-stalls/payments/save}" method="post">
+<form th:fragment="entry" class="nova-form" th:object="${stallPaymentForm}" th:action="@{/independent-stalls/payments/save}" method="post">
+<input type="hidden" name="origin" th:value="${group}">
 <input type="hidden" th:field="*{requestId}">
 <div class="form-grid">
 <label>Independent Stall<select data-option-search="customers" th:field="*{customerId}" required><option value="">Choose independent stall</option><option th:each="s : ${stalls}" th:value="${s.id}" th:text="${s.name + ' — Outstanding ₱' + s.balance}"></option></select><small class="error-text" th:if="${#fields.hasErrors('customerId')}" th:errors="*{customerId}"></small></label>

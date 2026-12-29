@@ -353,7 +353,7 @@ public class SecurityConfig {
 
                 // Independent stall deliveries and collections are company-managed.
                 // Cashiers cannot mutate these accounts or bypass remittance rules.
-                .requestMatchers("/independent-stalls", "/independent-stalls/**")
+                .requestMatchers("/own-stalls", "/other-stalls", "/independent-stalls", "/independent-stalls/**")
                 .hasAnyRole("ADMIN", "MANAGER")
 
                 // Customer and credit information

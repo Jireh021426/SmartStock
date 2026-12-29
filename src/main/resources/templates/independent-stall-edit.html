@@ -24,7 +24,9 @@
     <form class="nova-form" th:object="${stallForm}"
           th:action="@{/independent-stalls/{id}/update(id=${stallId})}" method="post">
       <div class="form-grid">
-        <label>Stall Name
+        <label>Ownership<select th:field="*{ownership}" th:if="${group == null}"><option value="">Unclassified</option><option value="own">Own</option><option value="other">Other</option></select>
+ <input th:if="${group != null}" type="hidden" th:field="*{ownership}"><span th:if="${group != null}" th:text="${label}"></span></label>
+ <label>Stall Name
           <input th:field="*{name}" maxlength="255" required placeholder="e.g. Marife Stall">
           <small class="error-text" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></small>
         </label>

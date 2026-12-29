@@ -181,6 +181,8 @@
                 <a th:if="${nav.admin or nav.manager}" th:href="@{/finance}"><span>Finance</span></a>
                 <a th:if="${nav.admin or nav.manager}" th:href="@{/supplier-payables}"><span>Supplier Payables</span></a>
                 <a th:if="${nav.admin or nav.manager}" th:href="@{/independent-stalls}"><span>Independent Stalls</span></a>
+                <a th:if="${nav.manager and !nav.admin}" th:href="@{/own-stalls}"><span>Own Stalls</span></a>
+                <a th:if="${nav.manager and !nav.admin}" th:href="@{/other-stalls}"><span>Other Stalls</span></a>
                 <a th:if="${nav.canViewRemittances or auditorRemittanceReview}"
                    th:href="@{/remittances}">
                     <span>Remittances</span>
@@ -200,6 +202,8 @@
                    th:href="@{/employees}">
                     <span>Employees</span>
                 </a>
+                <a th:if="${nav.admin}" th:href="@{/own-stalls}"><span>Own Stalls</span></a>
+                <a th:if="${nav.admin}" th:href="@{/other-stalls}"><span>Other Stalls</span></a>
 
             </details>
         </nav>

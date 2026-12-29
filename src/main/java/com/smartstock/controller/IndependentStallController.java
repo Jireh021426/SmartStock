@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/independent-stalls")
+
 public class IndependentStallController {
     private final IndependentStallService service;
     private final ProductService products;
@@ -29,7 +29,34 @@ public class IndependentStallController {
         this.locations = locations;
     }
 
-    @GetMapping
+    @GetMapping("/own-stalls")
+    public String own(Model model) { return accounts(model, "own", "Own"); }
+
+    @GetMapping("/other-stalls")
+    public String other(Model model) { return accounts(model, "other", "Other"); }
+
+    private String accounts(Model model, String group, String label) {
+        loadDeliveryOptions(model);
+        var accounts = service.stalls().stream()
+                .filter(s -> group.equals(s.getStallOwnership())).toList();
+        model.addAttribute("stalls", accounts);
+        model.addAttribute("outstanding", accounts.stream().map(Customer::getBalance)
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add));
+        model.addAttribute("deliveries", service.deliveries().stream()
+                .filter(d -> group.equals(d.getCustomer().getStallOwnership())).toList());
+        model.addAttribute("collections", service.collections().stream()
+                .filter(c -> group.equals(c.getCustomer().getStallOwnership())).toList());
+        var form = new IndependentStallForm();
+        form.setOwnership(group);
+        model.addAttribute("stallForm", form);
+        model.addAttribute("deliveryForm", new IndependentDeliveryForm());
+        model.addAttribute("stallPaymentForm", new IndependentPaymentForm());
+        model.addAttribute("group", group);
+        model.addAttribute("label", label);
+        return "stalls";
+    }
+
+    @GetMapping("/independent-stalls")
     public String index(Model model) {
         model.addAttribute("stalls", service.stalls());
         model.addAttribute("deliveries", service.deliveries());
@@ -38,7 +65,7 @@ public class IndependentStallController {
         return "independent-stalls";
     }
 
-    @PostMapping("/{id}/remove")
+    @PostMapping("/independent-stalls/{id}/remove")
     public String removeStall(@PathVariable Long id, RedirectAttributes flash) {
         try {
             service.removeStall(id);
@@ -51,27 +78,36 @@ public class IndependentStallController {
         return "redirect:/independent-stalls";
     }
 
-    @GetMapping("/new")
+    private String back(String origin) {
+        return switch (origin) {
+            case "own" -> "redirect:/own-stalls";
+            case "other" -> "redirect:/other-stalls";
+            default -> "redirect:/independent-stalls";
+        };
+    }
+
+    @GetMapping("/independent-stalls/new")
     public String newStall(Model model) {
         model.addAttribute("stallForm", new IndependentStallForm());
         return "independent-stall-form";
     }
 
-    @PostMapping("/save")
+    @PostMapping("/independent-stalls/save")
     public String saveStall(@Valid @ModelAttribute("stallForm") IndependentStallForm form,
-                           BindingResult errors, Model model, RedirectAttributes flash) {
+                           BindingResult errors, Model model, RedirectAttributes flash,
+                              @RequestParam(defaultValue = "") String origin) {
         if (errors.hasErrors()) return "independent-stall-form";
         try {
             service.register(form);
             flash.addFlashAttribute("notice", "Independent stall registered");
-            return "redirect:/independent-stalls";
+            return back(origin);
         } catch (IllegalArgumentException | DataIntegrityViolationException ex) {
             model.addAttribute("error", "Unable to register stall. Check the contact identifier is unique.");
             return "independent-stall-form";
         }
     }
 
-    @GetMapping("/{id}/edit")
+    @GetMapping("/independent-stalls/{id}/edit")
     public String editStall(@PathVariable Long id, Model model) {
         Customer stall;
         try {
@@ -80,7 +116,9 @@ public class IndependentStallController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Independent stall not found");
         }
         IndependentStallForm form = new IndependentStallForm();
-        form.setName(stall.getName());
+        form.setOwnership(stall.getStallOwnership());
+        form.setName(stall.getStallOwnership().isEmpty() ? stall.getName()
+                : stall.getName().substring(stall.getName().indexOf(' ') + 1));
         form.setPhone(stall.getPhone());
         model.addAttribute("stallId", stall.getId());
         model.addAttribute("balance", stall.getBalance());
@@ -88,10 +126,11 @@ public class IndependentStallController {
         return "independent-stall-edit";
     }
 
-    @PostMapping("/{id}/update")
+    @PostMapping("/independent-stalls/{id}/update")
     public String updateStall(@PathVariable Long id,
                               @Valid @ModelAttribute("stallForm") IndependentStallForm form,
-                              BindingResult errors, Model model, RedirectAttributes flash) {
+                              BindingResult errors, Model model, RedirectAttributes flash,
+                              @RequestParam(defaultValue = "") String origin) {
         Customer stall;
         try {
             stall = service.stall(id);
@@ -106,7 +145,7 @@ public class IndependentStallController {
         try {
             service.updateStall(id, form);
             flash.addFlashAttribute("notice", "Independent stall information updated");
-            return "redirect:/independent-stalls";
+            return back(origin);
         } catch (IllegalArgumentException ex) {
             model.addAttribute("error", ex.getMessage());
         } catch (DataIntegrityViolationException ex) {
@@ -115,16 +154,17 @@ public class IndependentStallController {
         return "independent-stall-edit";
     }
 
-    @GetMapping("/deliveries/new")
+    @GetMapping("/independent-stalls/deliveries/new")
     public String newDelivery(Model model) {
         model.addAttribute("deliveryForm", new IndependentDeliveryForm());
         loadDeliveryOptions(model);
         return "independent-delivery-form";
     }
 
-    @PostMapping("/deliveries/save")
+    @PostMapping("/independent-stalls/deliveries/save")
     public String saveDelivery(@Valid @ModelAttribute("deliveryForm") IndependentDeliveryForm form,
-                               BindingResult errors, Model model, RedirectAttributes flash) {
+                               BindingResult errors, Model model, RedirectAttributes flash,
+                              @RequestParam(defaultValue = "") String origin) {
         if (errors.hasErrors()) {
             loadDeliveryOptions(model);
             return "independent-delivery-form";
@@ -132,7 +172,7 @@ public class IndependentStallController {
         try {
             Sale sale = service.recordDelivery(form);
             flash.addFlashAttribute("notice", "Credit delivery recorded: " + sale.getDeliveryReference());
-            return "redirect:/independent-stalls";
+            return back(origin);
         } catch (IllegalArgumentException | IllegalStateException ex) {
             model.addAttribute("error", ex.getMessage());
         } catch (DataIntegrityViolationException ex) {
@@ -142,16 +182,17 @@ public class IndependentStallController {
         return "independent-delivery-form";
     }
 
-    @GetMapping("/payments/new")
+    @GetMapping("/independent-stalls/payments/new")
     public String newPayment(Model model) {
         model.addAttribute("stallPaymentForm", new IndependentPaymentForm());
         model.addAttribute("stalls", service.stalls());
         return "independent-payment-form";
     }
 
-    @PostMapping("/payments/save")
+    @PostMapping("/independent-stalls/payments/save")
     public String savePayment(@Valid @ModelAttribute("stallPaymentForm") IndependentPaymentForm form,
-                              BindingResult errors, Model model, RedirectAttributes flash) {
+                              BindingResult errors, Model model, RedirectAttributes flash,
+                              @RequestParam(defaultValue = "") String origin) {
         if (errors.hasErrors()) {
             model.addAttribute("stalls", service.stalls());
             return "independent-payment-form";
@@ -159,7 +200,7 @@ public class IndependentStallController {
         try {
             service.recordPayment(form);
             flash.addFlashAttribute("notice", "Payment recorded. Outstanding balance updated.");
-            return "redirect:/independent-stalls";
+            return back(origin);
         } catch (IllegalArgumentException | IllegalStateException ex) {
             model.addAttribute("error", ex.getMessage());
         } catch (DataIntegrityViolationException ex) {

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stalls · SmartStock</title>
+<link rel="stylesheet" th:href="@{/css/style.css}">
+<link rel="stylesheet" th:href="@{/css/forms.css}">
+<link rel="stylesheet" th:href="@{/css/customers.css}">
+<style>
+.stall-head,.stall-actions,.stall-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stall-head h1{font-size:clamp(28px,3vw,36px);margin:0;color:#0f1b33}
+.stall-head p{max-width:720px;color:#5b6577;font-size:14px}
+.erp-independent-stalls .panel{padding:24px;border:1px solid #e3e9f0;border-radius:16px;background:white}
+.erp-independent-stalls .erp-metrics{background:#eef6f8;border-radius:12px;padding:20px}
+.erp-independent-stalls .erp-metrics dd{color:#0b7285;font-size:30px}
+.erp-independent-stalls .table-wrap{overflow:auto;border:1px solid #e3e9f0;border-radius:12px}
+.erp-independent-stalls table{min-width:760px}
+.stall-dialog{width:min(600px,94vw);max-height:90dvh;border:0;border-radius:16px;padding:24px;color:#0f1b33;margin:auto}
+.stall-dialog::backdrop{background:#0f1b3373}
+.stall-dialog .nova-form{padding:0;box-shadow:none;border:none}
+.stall-dialog :is(input,select){max-width:100%;min-width:0}
+@media(max-width:767px){.stall-dialog .form-grid{grid-template-columns:1fr}.erp-independent-stalls .panel{padding:14px}}
+</style></head>
+<body>
+<header th:replace="~{fragments/navigation :: siteHeader}"></header>
+
+    <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
+<link rel="stylesheet" th:href="@{/css/erp-workspaces.css(v=1)}">
+<link rel="stylesheet" th:href="@{/css/finance-refresh.css(v=1)}">
+<main data-ss-finance="" class="customers-page erp-workspace erp-independent-stalls">
+  <div class="stall-head">
+    <div><h1 th:text="|${label} Stalls|"></h1>
+    <p>Full-delivery credit accounts. Chickens leave company inventory when delivered. Collections only reduce debt.</p></div>
+    <div class="stall-actions">
+      <button class="btn btn-ghost" data-open="stallModal" th:text="|+ Add ${label} Stall|"></button>
+      <button class="btn btn-primary" data-open="deliveryModal">+ Credit Delivery</button>
+      <button class="btn btn-ghost" data-open="paymentModal">+ Collect Payment</button>
+    </div>
+  </div>
+  <a th:href="@{/independent-stalls}">All accounts · Edit a stall to assign ownership</a>
+  <p role="alert" th:if="${error}" th:text="${error}"></p>
+  <p class="notice" th:if="${notice}" th:text="${notice}"></p>
+  <section class="panel erp-balance" aria-label="Outstanding credit"><dl class="erp-metrics erp-metrics-single">
+    <div><dt>Outstanding [[${group}]]-stall credit</dt><dd th:text="'₱' + ${#numbers.formatDecimal(outstanding, 1, 'COMMA', 2, 'POINT')}"></dd></div>
+</dl></section>
+  <div class="panel">
+    <div class="panel-head"><h3>[[${label}]] Stall Accounts</h3></div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table><thead><tr><th>Stall</th><th>Contact / ID</th><th>Unpaid Balance</th><th>Actions</th></tr></thead>
+    <tbody>
+      <tr th:each="s : ${stalls}">
+        <td th:text="${s.name}"></td>
+        <td th:text="${s.phone}"></td>
+        <td class="erp-numeric" th:text="'₱' + ${#numbers.formatDecimal(s.balance, 1, 'COMMA', 2, 'POINT')}"></td>
+        <td><div style="display:flex;justify-content:flex-end;gap:8px;align-items:center;flex-wrap:wrap"><a class="btn btn-ghost" th:href="@{/independent-stalls/{id}/edit(id=${s.id})}">View / Edit</a>
+          <button class="btn btn-ghost" data-open="deliveryModal" th:data-id="${s.id}">Credit Delivery</button>
+          <button class="btn btn-ghost" data-open="paymentModal" th:data-id="${s.id}">Collect</button>
+          <form method="post" th:action="@{/independent-stalls/{id}/remove(id=${s.id})}" style="display:inline-block" onsubmit="return confirm('Remove this independent stall? This cannot be undone.');">
+            <button class="btn btn-ghost" style="color:#b91c1c;border:1px solid #fecaca;background:#fff;min-height:44px" type="submit">Remove</button>
+          </form></div></td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(stalls)}"><td colspan="4">Register a stall to begin.</td></tr>
+    </tbody></table></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Credit Deliveries</h3></div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table><thead><tr><th>Business Date</th><th>Entered At</th><th>DR / Reference</th><th>[[${label}]] Stall</th><th>Source</th><th>Product</th><th>Weight</th><th>Price/kg</th><th>Charge</th><th>Receipt</th></tr></thead>
+    <tbody>
+      <tr th:each="d : ${deliveries}">
+        <td th:text="${d.businessDate}"></td>
+        <td th:text="${#temporals.format(d.soldAt, 'yyyy-MM-dd HH:mm')}"></td>
+        <td th:text="${d.deliveryReference}"></td>
+        <td th:text="${d.customer.name}"></td>
+        <td th:text="${d.location.name}"></td>
+        <td th:text="${d.productName}"></td>
+        <td class="erp-numeric" th:text="${#numbers.formatDecimal(d.weightKg, 1, 'COMMA', 3, 'POINT')} + ' kg'"></td>
+        <td class="erp-numeric" th:text="'₱' + ${#numbers.formatDecimal(d.pricePerKg, 1, 'COMMA', 2, 'POINT')}"></td>
+        <td class="erp-numeric" th:text="'₱' + ${#numbers.formatDecimal(d.total, 1, 'COMMA', 2, 'POINT')}"></td>
+        <td><a th:href="@{/sales/{id}(id=${d.id})}">View</a></td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(deliveries)}"><td colspan="10">No deliveries recorded.</td></tr>
+    </tbody></table></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Collections (not new sales)</h3></div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable records"><table><thead><tr><th>Business Date</th><th>Entered At</th><th>Stall</th><th>Method</th><th>Amount</th></tr></thead>
+    <tbody>
+      <tr th:each="c : ${collections}"><td th:text="${c.businessDate}"></td><td th:text="${#temporals.format(c.paidAt,'yyyy-MM-dd HH:mm')}"></td><td th:text="${c.customer.name}"></td><td th:text="${c.method}"></td><td class="erp-numeric" th:text="'₱' + ${#numbers.formatDecimal(c.amount, 1, 'COMMA', 2, 'POINT')}"></td></tr>
+      <tr th:if="${#lists.isEmpty(collections)}"><td colspan="5">No collections recorded.</td></tr>
+    </tbody></table></div>
+  </div>
+</main>
+<dialog class="stall-dialog" id="stallModal">
+<header><h2>Add [[${label}]] Stall</h2><button type="button" class="btn btn-ghost" data-close>Cancel</button></header>
+<div th:replace="~{independent-stall-form :: entry}"></div>
+</dialog>
+<dialog class="stall-dialog" id="deliveryModal">
+<header><h2>Credit Delivery for [[${label}]] Stall</h2><button type="button" class="btn btn-ghost" data-close>Cancel</button></header>
+<div th:replace="~{independent-delivery-form :: entry}"></div>
+</dialog>
+<dialog class="stall-dialog" id="paymentModal">
+<header><h2>Collect Payment for [[${label}]] Stall</h2><button type="button" class="btn btn-ghost" data-close>Cancel</button></header>
+<div th:replace="~{independent-payment-form :: entry}"></div>
+</dialog>
+<script>
+const delivery = document.querySelector('#deliveryModal form');
+const charge = document.createElement('output');
+delivery.querySelector('.form-grid').append(charge);
+delivery.addEventListener('input', () => {
+  const total = delivery.elements.weightKg.valueAsNumber * delivery.elements.pricePerKg.valueAsNumber;
+  charge.textContent = Number.isFinite(total)
+    ? 'Estimated charge ' + total.toLocaleString('en-PH', {style:'currency', currency:'PHP'}) : '';
+});
+delivery.addEventListener('reset', () => charge.textContent = '');
+document.querySelectorAll('[data-open]').forEach(button => {
+  button.addEventListener('click', () => {
+    const dialog = document.getElementById(button.dataset.open);
+    const form = dialog.querySelector('form');
+    form.reset();
+    const account = form.elements.namedItem('customerId');
+    if (account) account.value = button.dataset.id || '';
+    dialog.showModal();
+  });
+});
+document.querySelectorAll('.stall-dialog [data-close]').forEach(button =>
+  button.addEventListener('click', () => button.closest('dialog').close()));
+</script></body></html>

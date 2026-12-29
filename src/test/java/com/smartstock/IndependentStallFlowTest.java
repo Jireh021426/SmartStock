@@ -57,6 +57,24 @@ class IndependentStallFlowTest {
     Long locationId;
     LocalDate businessDate;
 
+    @Test
+    void ownershipViewsSeparateAccounts() throws Exception {
+        String key = UUID.randomUUID().toString();
+        for (String group : java.util.List.of("own", "other")) {
+            mvc.perform(post("/independent-stalls/save").with(user("admin").roles("ADMIN")).with(csrf())
+                    .param("name", group + key).param("phone", group + "-" + key)
+                    .param("ownership", group).param("origin", group))
+                    .andExpect(redirectedUrl("/" + group + "-stalls"));
+        }
+        for (String group : java.util.List.of("own", "other")) {
+            String route = "/" + group + "-stalls";
+            mvc.perform(get(route).with(user("admin").roles("ADMIN")))
+                    .andExpect(status().isOk()).andExpect(content().string(containsString(group + key)))
+                    .andExpect(content().string(org.hamcrest.Matchers.not(containsString(
+                            (group.equals("own") ? "other" : "own") + key))));
+            mvc.perform(get(route).with(user("cashier").roles("CASHIER"))).andExpect(status().isForbidden());
+        }
+    }
     @BeforeEach
     void setup() {
         String key = UUID.randomUUID().toString().substring(0, 12);
