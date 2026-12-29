@@ -15,6 +15,14 @@ import java.time.LocalDate;
 public interface StockMovementRepository
         extends JpaRepository<StockMovement, Long> {
 
+    @Query("""
+            select m from StockMovement m join fetch m.location join fetch m.product
+            where m.businessDate = :day and m.batch is not null and m.supplier is not null
+                  and m.type = com.smartstock.model.MovementType.STOCK_IN
+            order by m.batch.id desc, m.id
+            """)
+    List<StockMovement> deliveriesForDay(LocalDate day);
+
     // Existing method retained for ReportService.
     List<StockMovement> findAllByOrderByRecordedAtDescIdDesc();
 

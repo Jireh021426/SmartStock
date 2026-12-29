@@ -15,6 +15,10 @@ import java.util.List;
 import java.util.UUID;
 
 public class BatchDeliveryForm {
+    private boolean workflow;
+    public boolean isWorkflow() { return workflow; }
+    public void setWorkflow(boolean workflow) { this.workflow = workflow; }
+
     @NotNull(message = "A submission ID is required")
     private UUID requestId = UUID.randomUUID();
 

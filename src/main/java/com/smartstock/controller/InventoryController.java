@@ -168,7 +168,8 @@ public class InventoryController {
     public String saveBatchDelivery(
             @Valid @ModelAttribute("batchDelivery") BatchDeliveryForm form,
             BindingResult result,
-            Model model, Authentication authentication) {
+            Model model, Authentication authentication,
+            org.springframework.web.servlet.mvc.support.RedirectAttributes redirect) {
         validateBatchFields(form, result);
         if (!result.hasErrors()) {
             try {
@@ -177,6 +178,10 @@ public class InventoryController {
                     return "redirect:/inventory-loss";
                 }
                 inventory.recordBatchDelivery(form, authentication.getName());
+                if (form.isWorkflow()) {
+                    redirect.addFlashAttribute("deliverySaved", true);
+                    return "redirect:/inventory/new";
+                }
                 return "redirect:/inventory";
             } catch (IllegalArgumentException | IllegalStateException ex) {
                 model.addAttribute("error", ex.getMessage());
@@ -193,6 +198,11 @@ public class InventoryController {
         }
         model.addAttribute("stockIn", form.getType() != MovementType.STOCK_OUT);
         loadFormOptions(model);
+        if (form.getType() != MovementType.STOCK_OUT) {
+            LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Manila"));
+            model.addAttribute("workflowDay", today);
+            model.addAttribute("deliveryLines", inventory.dailyDeliveries(today));
+        }
         return "batch-delivery-form";
     }
 

@@ -92,6 +92,11 @@ public class InventoryService {
     }
 
     @Transactional(readOnly = true)
+    public java.util.List<StockMovement> dailyDeliveries(LocalDate day) {
+        return movements.deliveriesForDay(day);
+    }
+
+    @Transactional(readOnly = true)
     public Map<Long, BigDecimal> locationStock(Long locationId) {
         Map<Long, BigDecimal> balances = new LinkedHashMap<>();
         locationInventories.findByLocationId(locationId).forEach(

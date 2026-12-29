@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title th:text="${stockIn ? 'SmartStock | New Delivery' : 'SmartStock | Batch Stock Out'}">SmartStock | Stock Movement</title>
+    <title th:text="${stockIn ? 'SmartStock | Inventory' : 'SmartStock | Batch Stock Out'}">SmartStock | Stock Movement</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/batch-delivery.css}">
     <script defer th:src="@{/js/batch-delivery.js(v=20261211-auto)}"></script>
@@ -15,18 +15,57 @@
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <link rel="stylesheet" th:href="@{/css/batch-reference.css(v=2)}">
 <link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/delivery-portal.css(v=2)}">
+<link th:if="${stockIn}" rel="stylesheet" th:href="@{/css/stock-flow.css(v=1)}">
+<script th:if="${stockIn}" defer th:src="@{/js/stock-flow.js(v=1)}"></script>
 <main class="batch-delivery-page" th:classappend="${stockIn ? 'stock-in' : 'stock-out'}">
     <div class="batch-heading">
-        <h1 th:text="${stockIn ? 'New Delivery' : 'Batch Stock Out'}">Stock Movement</h1>
-        <p hidden class="delivery-intro" th:text="${stockIn ? 'Record incoming supplier deliveries or stock movements.' : 'Record outgoing stock and the reason for each movement.'}"></p>
+        <h1 th:text="${stockIn ? 'Inventory' : 'Batch Stock Out'}">Stock Movement</h1>
+        <p hidden class="delivery-intro" th:text="${stockIn ? 'Stock in &rarr; Distribution &rarr; Remaining' : 'Record outgoing stock and the reason for each movement.'}"></p>
         <nav class="batch-modes" aria-label="Movement type">
             <a th:href="@{/inventory/new}" th:aria-current="${stockIn ? 'page' : null}">Stock In</a>
             <a th:href="@{/inventory/new(type='STOCK_OUT')}" th:aria-current="${stockIn ? null : 'page'}">Stock Out</a>
         </nav>
     </div>
 
+    <section th:if="${stockIn}" id="flow" th:data-saved="${deliverySaved}" th:data-day="${workflowDay}" th:data-user="${currentUsername}">
+        <header><nav aria-label="Inventory steps">
+            <button aria-pressed="true">Stock in</button><button aria-disabled="true">Distribution</button><button aria-disabled="true">Remaining</button>
+        </nav><strong id="phase">Stock in pending</strong></header>
+        <p id="flowNotice" role="status"></p>
+        <div id="receive">
+            <div class="steps"><b>1 &nbsp; Stock in</b> &rarr; <b>2 &nbsp; Distribution</b> &rarr; <b>3 &nbsp; Remaining</b></div>
+            <div class="meters"><div>Total received<strong id="received"></strong></div><div>Active supplier<strong id="vendor"></strong></div><div>Cost value in<strong id="valueIn"></strong></div></div>
+            <div id="completed" hidden><strong id="finishedAt"></strong><button id="reopen">Reopen stock in</button><button class="primary" id="continueFlow">Go to Distribution &rarr;</button></div>
+            <div id="entrySlot"></div>
+            <div class="line"><h2>Today&rsquo;s deliveries <small th:text="${workflowDay}"></small></h2><button id="finishFlow" class="primary" disabled>Finish stock in</button></div>
+            <div id="batches">
+                <div class="line" th:each="m : ${deliveryLines}" th:data-batch="${m.batch.id}" th:data-kg="${m.weightKg}" th:data-cost="${m.totalPurchaseCost}">
+                    <b th:text="${m.supplierNameAtDelivery}"></b><span th:text="|#${m.batch.id} &middot; ${#temporals.format(m.recordedAt,'HH:mm')} &middot; ${m.location.name}|"></span>
+                    <span th:text="${m.product.name}"></span><strong th:text="|${m.weightKg} kg|"></strong>
+                </div>
+                <p th:if="${#lists.isEmpty(deliveryLines)}">No deliveries recorded today.</p>
+            </div>
+            <a th:href="@{/inventory}">Stock history &rarr;</a>
+        </div>
+        <div id="allocation" hidden>
+            <p>Plans and counts are saved on this device for today. Only a sender can dispatch stock in <a th:href="@{/transfers}">Transfers</a>.</p>
+            <div class="meters"><div id="firstMetric"></div><div id="secondMetric"></div></div>
+            <form id="split">
+                <h2 id="splitTitle">Divide &amp; distribute stock</h2>
+                <div class="fields">
+                    <label>Product<select id="flowProduct" required><option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option></select></label>
+                    <label><span id="locationTitle">Source location</span><select id="flowLocation" required><option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}"></option></select></label>
+                    <label><span id="weightTitle">Own stall (kg)</span><input type="number" id="ownKg" min="0" step="0.001" placeholder="0.000"></label>
+                    <label id="otherField">Other stalls (kg)<input type="number" id="otherKg" min="0" step="0.001" placeholder="0.000"></label>
+                </div>
+                <div class="line"><span id="balance" aria-live="polite"></span><button type="button" id="prefill">Use computed weight</button><button class="primary" id="saveSplit">Save distribution plan</button></div>
+            </form>
+            <h2 id="listTitle"></h2><div id="flowList"></div>
+        </div>
+    </section>
     <form id="batchDeliveryForm" th:object="${batchDelivery}" th:action="@{/inventory/batch-delivery}" method="post"
           th:attr="data-cost-url=@{/inventory/purchase-suggestion},data-stock-url=@{/inventory/location-stock}">
+        <input th:if="${stockIn}" type="hidden" name="workflow" value="true">
         <input type="hidden" th:field="*{requestId}">
         <p class="batch-error" role="alert" th:errors="*{requestId}"></p>
         <input type="hidden" name="type" th:value="${stockIn ? 'STOCK_IN' : 'STOCK_OUT'}">

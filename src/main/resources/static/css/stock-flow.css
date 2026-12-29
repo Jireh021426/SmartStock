@@ -1,0 +1,45 @@
+#flow {
+    min-width:0; background:white; border:1px solid #e4eaf2; border-radius:16px;
+    padding:clamp(12px,1.5vw,20px); font:500 13px/1.5 "SmartStock Inter",system-ui,sans-serif;
+    color:#0f1b33; box-shadow:0 2px 5px #0f1b3305;
+    & [hidden] {display:none!important}
+    > header,.line,.steps,#completed,nav {display:flex; align-items:center; flex-wrap:wrap; gap:10px}
+    > header,.line {justify-content:space-between; border-bottom:1px solid #e4eaf2; padding:12px 0}
+    > header {padding-top:0}
+    nav {padding:6px; background:#f4f6fa; border:1px solid #e4eaf2; border-radius:14px; gap:5px}
+    & button:not(#batchDeliveryForm button),#split :is(input,select) {
+        background:white; border:1px solid #e4eaf2; color:#1746a2; padding:9px 14px;
+        font:700 13px/1.4 "SmartStock Inter",system-ui,sans-serif; border-radius:10px;
+        min-height:40px; cursor:pointer; max-width:100%
+    }
+    & button:is(.primary,[aria-pressed=true]):not(#batchDeliveryForm button) {background:#1746a2;color:white;box-shadow:0 2px 8px #1746a231}
+    & button:is(:disabled,[aria-disabled=true]) {opacity:.55;cursor:not-allowed}
+    & button[aria-disabled=true]::before {content:"\1F512  ";font-size:11px}
+    #phase,#flowNotice:not(:empty),.steps b,#completed {padding:8px 12px;border-radius:10px;background:#eef6ff;color:#1746a2}
+    &:has(#completed[hidden]) #phase {background:#fffbeb;color:#a85507}
+    #completed {background:#ecfdf5;color:#047857}
+    .steps,.meters,#split,#completed,#batches {margin:16px 0}
+    .meters,.fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+    .meters > div,#split {background:#f7f9fc;border:1px solid #e4eaf2;border-radius:12px;padding:14px}
+    .meters > div,label,small {color:#5b6577;font-size:12px}
+    .meters strong {display:block;font-size:20px;color:#0f1b33;overflow-wrap:anywhere}
+    .meters > div:last-child strong {color:#1746a2}
+    #split :is(input,select) {width:100%;display:block;margin-top:5px;color:#0f1b33}
+    #split .line {border:0;padding-bottom:0}
+    #split #saveSplit {background:#0b7285;color:white}
+    & h2 {font-size:16px;font-weight:800;margin:10px 0}
+    & a {font-weight:700;color:#1746a2}
+    #entrySlot,#batchDeliveryForm,.batch-workspace,.batch-entry {min-width:0;max-width:100%}
+    #entrySlot {overflow-x:auto}
+    @media(max-width:700px) {
+        .steps {display:none}
+        nav {width:100%;padding:3px;gap:2px}
+        nav button:not(#batchDeliveryForm button) {flex:1;padding:6px 2px;font-size:11px}
+        & button[aria-disabled=true]::before {display:none}
+        #split :is(input,select) {font-size:16px}
+    }
+}
+@media(prefers-reduced-motion:no-preference) {
+    #flow .line {animation:stock-row .25s ease both}
+    @keyframes stock-row {from {opacity:0;transform:translateY(5px)}}
+}
