@@ -267,3 +267,70 @@
     :root body:is(#admin-dashboard,.dashboard-screen) .ios-wallet dl { grid-template-columns:minmax(0,1fr); }
     :root body:is(#admin-dashboard,.dashboard-screen) .ios-wallet dl div { display:flex; justify-content:space-between; align-items:center; }
 }
+
+/* Compact phone dashboard and shared tab bar */
+:root body:is(#admin-dashboard,#stock-catalog,.dashboard-screen,.mobile-workspace) {
+    .admin-hero:has(.phone-picker) {
+        display:grid!important; grid-template-columns:minmax(0,1fr) auto;
+        align-items:center; column-gap:6px; padding-block:16px;
+    }
+    .admin-hero:has(.phone-picker) h1 { margin:0; font-size:clamp(22px,7vw,30px); letter-spacing:-.035em; }
+    .phone-dates { grid-column:1; text-align:left; line-height:1.35; min-height:26px; }
+    .phone-picker {
+        grid-column:2; grid-row:1/3; width:clamp(115px,34vw,146px); min-height:44px;
+        background:var(--paper); color:var(--copy); border:1px solid var(--edge);
+        border-radius:10px; padding:0 5px; font:600 14px system-ui;
+    }
+    .ios-wallet { border-radius:20px!important; padding:20px!important; box-shadow:0 10px 24px #1746a238!important; }
+    .ios-wallet :is(dt,small,span) { color:#dceaff!important; }
+    .ios-wallet :is(dd,strong) { color:white!important; }
+    .admin-actions a { border-radius:16px!important; color:var(--copy)!important; font-weight:700; }
+    .admin-actions a:nth-child(4) svg { background:#ebf3ff; stroke:#1746a2; }
+    .dashboard-recent { border-radius:20px!important; }
+    .dashboard-sale-avatar { border-radius:12px; background:#ebf3ff; color:#1746a2; }
+    .dashboard-sale-list li:nth-child(2) .dashboard-sale-avatar { background:#e6f4f1; color:#0b7285; }
+    .dashboard-sale-list li:nth-child(3) .dashboard-sale-avatar { background:#f5eeff; color:#7134ad; }
+    .phone-loading {
+        height:168px; color:transparent!important;
+        background:linear-gradient(var(--soft-card),var(--soft-card)) 0 10px/36px 36px,
+            linear-gradient(var(--soft-card),var(--soft-card)) 48px 14px/32% 12px,
+            linear-gradient(var(--soft-card),var(--soft-card)) right 20px/21% 14px;
+        background-repeat:no-repeat;
+    }
+    .phone-loading::after { content:''; display:block; height:56px; background:inherit; transform:translateY(36px); }
+    .ss-bottom-nav { isolation:isolate; }
+    .ss-bottom-nav::before {
+        content:''; position:absolute; left:0; top:6px; height:54px; z-index:-1;
+        width:var(--pill-width,0px); transform:translateX(var(--pill-x,0px));
+        border-radius:14px; background:color-mix(in srgb,var(--accent) 10%,var(--paper));
+    }
+    .ss-bottom-nav .phone-selected { color:var(--accent)!important; font-weight:700; background:transparent!important; }
+    #aiFabBtn:not([hidden]),.ios-assistant {
+        width:auto!important; min-height:44px; padding:0 14px; border-radius:32px;
+        box-shadow:0 8px 20px #2563eb55; white-space:nowrap;
+    }
+    .stock-search:has(.phone-field) { position:relative; }
+    .phone-search,.phone-heart {
+        display:grid; place-items:center; min-width:44px; height:44px; padding:0;
+        background:var(--paper); color:var(--accent); border:1px solid var(--edge);
+        border-radius:12px; margin-left:auto; font:700 26px system-ui;
+    }
+    .phone-field { position:absolute!important; top:0; left:0; width:calc(100% - 52px); transform-origin:right; }
+    .phone-field:not(.expanded) { visibility:hidden; transform:scaleX(.05); opacity:0; }
+    .phone-heart { border:0; font-size:23px; color:#94a3b8; background:transparent; }
+    .phone-heart[aria-pressed=true] { color:#f43f5e; }
+    .stock-item { touch-action:pan-y pinch-zoom; }
+}
+@media (prefers-reduced-motion:no-preference) {
+    .ss-bottom-nav::before { transition:transform .32s cubic-bezier(.32,.72,0,1); }
+    .phone-field { transition:transform .3s ease,opacity .2s; }
+    .phone-heart[aria-pressed=true],.phone-settings button:active::after { animation:phone-pop .45s ease; }
+    .dashboard-sale-list li,.stock-item { animation:phone-enter .35s ease; }
+    .stock-item { transition:transform .18s ease-out; }
+    .phone-loading,.ios-assistant::after,#aiFabBtn i { animation:phone-pulse 1s infinite alternate; }
+    .admin-actions a:active { transform:scale(.95); }
+}
+@keyframes phone-pop { 30% { transform:scale(1.4,.8) } 65% { transform:scale(.9,1.2) } }
+@keyframes phone-enter { from { opacity:0; translate:0 4px } }
+@keyframes phone-pulse { to { opacity:.4 } }
+:root body#stock-catalog .phone-search svg { position:static; width:21px; height:21px; }

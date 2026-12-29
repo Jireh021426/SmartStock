@@ -288,6 +288,10 @@
   const ai = $('#aiFabBtn, .ios-assistant');
   if (ai) {
     ai.setAttribute('aria-label','Ask SmartStock AI');
+    if (ai.id === 'aiFabBtn') {
+      const label = [...ai.childNodes].find(node => node.nodeType === 3 && node.textContent.trim());
+      if (label) label.textContent = ' Ask SmartStock AI ';
+    }
     if (ai.matches('a')) ai.textContent = '\u2726 Ask SmartStock AI';
   }
   const shortcuts = make('div','','phone-shortcuts');
@@ -358,6 +362,20 @@
       body.append(form);
     } catch { if (id === version) body.replaceChildren(make('p','Could not load entry form.'),full); }
   }
+  const tabs = [...document.querySelectorAll('.ss-bottom-nav > :is(a,button)')];
+  const selected = tabs.find(tab => tab.classList.contains('active'));
+  function highlight(tab) {
+    if (!tab) return;
+    const bar = tab.parentElement;
+    bar.style.setProperty('--pill-x',tab.offsetLeft+'px');
+    bar.style.setProperty('--pill-width',tab.offsetWidth+'px');
+    for (const el of tabs) el.classList.toggle('phone-selected',el === tab);
+  }
+  highlight(selected);
+  window.addEventListener("resize",() => highlight(selected));
+  for (const tab of tabs) tab.addEventListener('click',() => highlight(tab));
+  $('.ss-nav-drawer').addEventListener('close',() => highlight(selected));
+  window.addEventListener('pageshow',() => highlight(selected));
   const wallet = $('.ios-wallet');
   if (wallet) {
     const date = $('.admin-hero p');
@@ -370,7 +388,27 @@
     const collapsed = $('#dashboard-range-error').hidden;
     toggle.setAttribute('aria-expanded',String(!collapsed));
     dates.classList.toggle('phone-collapsed',collapsed);
+    toggle.textContent = date.textContent;
     date.replaceWith(toggle);
+    const preset = $('#quickRange');
+    const picker = make('select','','phone-picker');
+    picker.setAttribute('aria-label','Dashboard period');
+    for (const option of preset.options) picker.add(new Option(option.text,option.value));
+    picker.value = preset.value;
+    picker.onchange = () => {
+      if (!picker.value && dates.classList.contains('phone-collapsed')) toggle.click();
+      preset.value = picker.value;
+      preset.dispatchEvent(new Event('change',{bubbles:true}));
+      if (picker.value) preset.form.requestSubmit();
+    };
+    preset.addEventListener('change',() => picker.value = preset.value);
+    toggle.after(picker);
+    const recent = $('.dashboard-recent-status');
+    if (recent) {
+      const loading = () => recent.classList.toggle('phone-loading',recent.textContent.startsWith('Loading'));
+      new MutationObserver(loading).observe(recent,{childList:true});
+      loading();
+    }
     const alerts = $('.dashboard-stock-alerts');
     const snapshot = $('#brief-data');
     if (snapshot && alerts) {
@@ -412,6 +450,24 @@
   const filter = $('.stock-filters');
   if (filter) {
     $('.admin-hero h1').textContent = 'Stock';
+    const search = $('#stock-search');
+    const field = search.closest('label');
+    const expand = button('',() => {
+      const expanded = field.classList.toggle('expanded');
+      expand.setAttribute('aria-expanded',String(expanded));
+      if (expanded) search.focus();
+      else {
+        search.value = '';
+        search.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+    },'phone-search');
+    expand.append($('svg',field).cloneNode(true));
+    expand.setAttribute('aria-label','Toggle product search');
+    expand.setAttribute('aria-controls',search.id);
+    expand.setAttribute('aria-expanded',String(Boolean(search.value)));
+    field.classList.add('phone-field');
+    field.classList.toggle('expanded',Boolean(search.value));
+    field.before(expand);
     const stock = $('.stock-actions');
     if (stock) {
       for (const action of stock.querySelectorAll('a[href*="/inventory/new"]')) {
@@ -424,6 +480,28 @@
     [...filter.children].forEach((el,i) => el.textContent = ['All','Whole','Parts','Low'][i]);
     if (location.hash === '#low') $('[data-filter=low]',filter).click();
     for (const item of document.querySelectorAll('.stock-item')) {
+      const sku = item.dataset.sku;
+      const heart = button('\u2665',() => {
+        const saved = new Set(read('favorites',[]));
+        if (!saved.delete(sku)) saved.add(sku);
+        if (write('favorites',[...saved])) heart.setAttribute('aria-pressed',String(saved.has(sku)));
+      },'phone-heart');
+      heart.setAttribute('aria-label','Favorite ' + item.dataset.product);
+      heart.setAttribute('aria-pressed',String(read('favorites',[]).includes(sku)));
+      $('.stock-line',item).append(heart);
+      let start;
+      item.addEventListener('pointerdown',e => {
+        if (!e.target.closest('button,a,summary,input,select')) start = e.clientX;
+      });
+      item.addEventListener('pointermove',e => {
+        if (start == null) return;
+        const shift = Math.max(-16,Math.min(16,(e.clientX-start)*.2));
+        item.style.transform = 'translateX('+shift+'px) rotate('+shift/4+'deg)';
+      });
+      for (const event of ['pointerup','pointerleave','pointercancel']) item.addEventListener(event,() => {
+        start = null;
+        item.style.transform = '';
+      });
       const move = $('a[href*="/inventory/new"]',item);
       if (!move) continue;
       const adjust = button('Adjust stock',() => {
