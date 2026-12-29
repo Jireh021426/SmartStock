@@ -15,7 +15,7 @@
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <link rel="stylesheet" th:href="@{/css/batch-reference.css(v=2)}">
 <link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/delivery-portal.css(v=2)}">
-<link th:if="${stockIn}" rel="stylesheet" th:href="@{/css/stock-flow.css(v=1)}">
+<link th:if="${stockIn}" rel="stylesheet" th:href="@{/css/stock-flow.css(v=2)}">
 <script th:if="${stockIn}" defer th:src="@{/js/stock-flow.js(v=1)}"></script>
 <main class="batch-delivery-page" th:classappend="${stockIn ? 'stock-in' : 'stock-out'}">
     <div class="batch-heading">

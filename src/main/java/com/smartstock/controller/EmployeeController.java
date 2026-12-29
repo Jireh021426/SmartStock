@@ -92,6 +92,14 @@ public class EmployeeController {
         return returnUrl(page, size, q);
     }
 
+    @GetMapping(value = "/portal-preview", produces = "text/html;charset=UTF-8")
+    public ResponseEntity<org.springframework.core.io.Resource> portalPreview() {
+        return ResponseEntity.ok()
+                .header("Content-Security-Policy", "connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
+                .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
+                .body(new org.springframework.core.io.ClassPathResource("admin-preview.html"));
+    }
+
     @GetMapping
     public String employees(
             @RequestParam(defaultValue = "0") int page,

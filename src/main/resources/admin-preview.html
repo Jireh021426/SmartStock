@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartStock | Admin preview</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand: #1746A2;
+            --brand-dark: #12398A;
+            --navy: #0F1B33;
+            --light-blue: #E6EFFF;
+            --teal: #0B7285;
+            --white: #FFFFFF;
+            --page: #F4F7FA;
+            --text-sec: #5B6577;
+            --nav-inactive: #44506A;
+            --border: #E3E9F0;
+            --input-border: #CFD8E3;
+            --table-divider: #EDF1F5;
+            --soft-teal: #EEF6F8;
+            --off-white: #FAFCFE;
+            --positive: #047857;
+            --positive-bg: #ECFDF5;
+            --negative-bg: #FFF1F2;
+            --info: #1E40AF;
+            --info-bg: #EFF6FF;
+            --gradient-brand: linear-gradient(90deg, #00BCD4, #1746A2, #6200EA);
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-display: 'Space Grotesk', 'Inter', sans-serif;
+            --sidebar-w: 248px;
+            --header-h: 72px;
+            --radius-card: 16px;
+            --radius-control: 10px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            background: var(--page);
+            color: var(--navy);
+            font-family: var(--font-sans);
+            font-size: 15px;
+            -webkit-font-smoothing: antialiased;
+        }
+        button { cursor: pointer; font-family: inherit; }
+        .hidden { display: none !important; }
+
+        /* Sidebar with subtle 28px grid */
+        .sidebar {
+            width: var(--sidebar-w);
+            background:
+                linear-gradient(90deg, rgba(227,233,240,0.35) 1px, transparent 1px) 0 0 / 28px 28px,
+                linear-gradient(0deg, rgba(227,233,240,0.35) 1px, transparent 1px) 0 0 / 28px 28px,
+                #FFFFFF;
+            border-right: 1px solid var(--border);
+            position: fixed; inset: 0 auto 0 0;
+            display: flex; flex-direction: column;
+            z-index: 30;
+        }
+        .brand-row {
+            height: var(--header-h);
+            padding: 0 20px;
+            display: flex; align-items: center; gap: 12px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(255,255,255,0.9);
+        }
+        .brand-mark {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: var(--brand); color: #fff;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .brand-name { font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1; }
+        .brand-sub { font-size: 10px; letter-spacing: 0.14em; font-weight: 700; color: var(--text-sec); margin-top: 4px; }
+
+        .nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+        .nav-item {
+            width: 100%; min-height: 40px; padding: 0 12px;
+            border-radius: 10px; border: none; background: transparent;
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 14px; font-weight: 600; color: var(--nav-inactive);
+            margin-bottom: 4px;
+        }
+        .nav-item:hover { background: #F7F9FC; }
+        .nav-item.active { background: var(--light-blue); color: var(--brand); font-weight: 700; }
+        .nav-left { display: flex; align-items: center; gap: 12px; }
+        .nav-chev { color: #8A94A6; font-size: 13px; }
+        .submenu { padding-left: 34px; margin: 2px 0 8px; }
+        .submenu button {
+            width: 100%; min-height: 38px; border: none; background: transparent;
+            text-align: left; font-size: 13px; color: var(--text-sec); border-radius: 8px; padding: 0 10px;
+        }
+        .submenu button:hover { background: #F7F9FC; color: var(--navy); }
+
+        .audit-box {
+            margin: 12px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: var(--soft-teal);
+            border: 1px solid #D9E8EC;
+        }
+        .audit-box .t { font-size: 11px; font-weight: 800; color: var(--teal); letter-spacing: 0.04em; }
+        .audit-box .s { font-size: 12px; color: var(--text-sec); margin-top: 4px; }
+
+        /* Main */
+        .main { margin-left: var(--sidebar-w); min-height: 100vh; display: flex; flex-direction: column; }
+        .topbar {
+            height: var(--header-h);
+            background: var(--white);
+            border-bottom: 1px solid var(--border);
+            padding: 0 32px;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 20;
+        }
+        .top-left { display: flex; align-items: center; gap: 14px; }
+        .icon-btn {
+            width: 40px; height: 40px; border-radius: 10px;
+            border: 1px solid var(--border); background: #F7F9FC; color: var(--text-sec);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .top-title { font-size: 15px; font-weight: 700; }
+        .top-right { display: flex; align-items: center; gap: 12px; }
+        .quick-search {
+            height: 40px; width: 260px; padding: 0 14px;
+            border-radius: 10px; border: 1px solid var(--border);
+            background: #F7F9FC; font-size: 13px;
+        }
+        .quick-search:focus { outline: 2px solid var(--brand); background: #fff; }
+        .bell-wrap { position: relative; }
+        .badge-red {
+            position: absolute; top: -4px; right: -4px;
+            min-width: 20px; height: 20px; padding: 0 4px;
+            border-radius: 999px; background: #EF4444; color: #fff;
+            font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+            border: 2px solid #fff;
+        }
+        .profile-chip {
+            height: 40px; padding: 0 12px 0 6px;
+            border-radius: 10px; border: 1px solid var(--border); background: #F7F9FC;
+            display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700;
+        }
+        .avatar {
+            width: 28px; height: 28px; border-radius: 8px; background: var(--teal); color: #fff;
+            font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+        }
+
+        /* Workspace */
+        .workspace { padding: 32px 40px 48px; display: flex; flex-direction: column; gap: 24px; max-width: 1600px; }
+
+        .page-head { display: flex; flex-direction: column; gap: 8px; }
+        .page-title-row { display: flex; align-items: center; gap: 12px; }
+        .title-dash { width: 40px; height: 6px; border-radius: 999px; background: var(--gradient-brand); }
+        .page-title { font-family: var(--font-display); font-size: 36px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+        .page-sub { font-size: 13px; color: var(--text-sec); margin-left: 52px; }
+
+        .actions-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+        .actions-left, .actions-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .btn {
+            min-height: 44px; padding: 0 18px; border-radius: var(--radius-control);
+            font-size: 13px; font-weight: 700; border: 1px solid transparent;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-primary { background: var(--brand); color: #fff; }
+        .btn-primary:hover { background: var(--brand-dark); }
+        .btn-outline { background: #fff; border-color: var(--border); color: var(--navy); }
+        .btn-outline:hover { background: #F7F9FC; }
+        .btn-sm { min-height: 36px; padding: 0 14px; font-size: 12px; border-radius: 8px; }
+        select.control {
+            height: 44px; padding: 0 14px; border-radius: var(--radius-control);
+            border: 1px solid var(--border); background: #fff; font-size: 13px; font-weight: 600;
+        }
+
+        .card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-card);
+            padding: 22px;
+            box-shadow: 0 1px 2px rgba(15,27,51,0.03);
+        }
+        .card-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px;
+        }
+        .card-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+        .pill {
+            padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 700;
+            background: var(--light-blue); color: var(--brand);
+        }
+        .pill-teal { background: var(--soft-teal); color: var(--teal); }
+
+        .rows { display: flex; flex-direction: column; }
+        .row {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 13px 0; border-bottom: 1px solid var(--table-divider);
+            font-size: 13.5px;
+        }
+        .row:last-child { border-bottom: none; }
+        .row .k { color: var(--text-sec); }
+        .row .v { font-weight: 700; color: var(--navy); }
+
+        .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+        .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
+
+        .section-head { display: flex; align-items: center; gap: 10px; }
+        .section-bar { width: 4px; height: 18px; border-radius: 2px; background: var(--brand); }
+        .section-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+
+        .kpi-card {
+            background: #fff; border: 1px solid var(--border); border-radius: var(--radius-card);
+            padding: 20px;
+        }
+        .kpi-icon {
+            width: 36px; height: 36px; border-radius: 10px; background: var(--light-blue); color: var(--brand);
+            display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
+            font-size: 13px; font-weight: 700;
+        }
+        .kpi-label { font-size: 12.5px; color: var(--text-sec); }
+        .kpi-value { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-top: 4px; }
+        .kpi-note { font-size: 11.5px; color: var(--text-sec); margin-top: 6px; }
+        .kpi-primary { color: var(--brand); }
+        .kpi-slate { color: var(--text-sec); }
+        .kpi-teal { color: var(--teal); }
+
+        .progress-track { height: 6px; border-radius: 999px; background: #EAF0F8; overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 999px; background: var(--teal); }
+        .progress-gradient { height: 8px; border-radius: 999px; background: var(--gradient-brand); }
+
+        .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+        .info-tile {
+            background: #F7F9FC; border: 1px solid var(--table-divider);
+            border-radius: 12px; padding: 13px 14px; font-size: 12.5px; color: var(--text-sec);
+            display: flex; align-items: flex-start; gap: 10px;
+        }
+        .info-icon {
+            width: 22px; height: 22px; border-radius: 6px; flex: none;
+            display: flex; align-items: center; justify-content: center;
+            background: #fff; border: 1px solid var(--border); color: var(--brand);
+            font-size: 11px; font-weight: 800;
+        }
+
+        .empty-row {
+            background: #F7F9FC; border: 1px solid var(--table-divider);
+            border-radius: 12px; padding: 14px 16px; margin-top: 12px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            font-size: 12.5px; color: var(--text-sec);
+        }
+        .empty-row .right-note { color: #B45309; font-weight: 700; font-size: 11.5px; }
+
+        .chev { color: #8A94A6; font-size: 12px; }
+
+        .controls-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+        .control-tile {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            background: #F7F9FC; border: 1px solid var(--border);
+            border-radius: 12px; padding: 14px 16px;
+            font-size: 12.5px;
+        }
+        .control-tile .label { color: var(--text-sec); }
+        .control-tile .value { font-weight: 800; color: var(--navy); font-size: 15px; margin-top: 4px; }
+
+        .attention-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+        .attention-tile {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            background: #F7F9FC; border: 1px solid var(--border);
+            border-radius: 12px; padding: 16px;
+        }
+        .attention-tile.full { grid-column: span 2; }
+        .att-left { display: flex; align-items: center; gap: 14px; }
+        .att-icon {
+            width: 36px; height: 36px; border-radius: 10px; background: #fff;
+            border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+            color: var(--brand); font-weight: 800; font-size: 12px;
+        }
+        .att-title { font-size: 13px; font-weight: 800; }
+        .att-sub { font-size: 11.5px; color: var(--text-sec); margin-top: 2px; }
+        .att-count {
+            min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 800;
+        }
+        .att-count.blue { background: var(--brand); color: #fff; }
+        .att-count.amber { background: #FEF3C7; color: #92400E; }
+        .att-count.teal { background: #CCFBF1; color: #115E59; }
+        .att-count.red { background: #FFE4E6; color: #9F1239; }
+        .att-count.purple { background: #F3E8FF; color: #6B21A8; }
+
+        .side-panel { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-card); padding: 22px; }
+        .forecast-box {
+            background: #F1F7FA; border-radius: 14px; padding: 22px; margin-top: 14px;
+        }
+        .forecast-icon {
+            width: 38px; height: 38px; border-radius: 10px; background: #fff;
+            border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+            margin-bottom: 14px; color: var(--brand); font-size: 15px;
+        }
+
+        .chart-wrap { margin-top: 16px; }
+        .chart-svg { width: 100%; height: 230px; display: block; }
+
+        .donut-wrap { display: flex; align-items: center; gap: 22px; margin-top: 16px; }
+        .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .legend-box {
+            flex: 1; background: #F7F9FC; border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+        }
+
+        .ai-fab {
+            position: fixed; right: 20px; bottom: 20px; z-index: 50;
+            height: 44px; padding: 0 18px 0 10px; border-radius: 999px; border: none;
+            background: linear-gradient(90deg, #0EA5E9, #2563EB 52%, #7C3AED);
+            color: #fff; font-size: 12.5px; font-weight: 700;
+            display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 10px 28px rgba(37,99,235,0.42);
+        }
+
+        /* Stock tabs */
+        .stock-tabs-track {
+            display: inline-flex; align-items: center; gap: 6px; padding: 6px;
+            background: #F4F6FA; border: 1px solid var(--border); border-radius: 14px;
+        }
+        .stock-pill-tab {
+            appearance: none; border: none; cursor: pointer;
+            font-family: var(--font-sans); font-size: 13.5px; font-weight: 700; line-height: 1;
+            padding: 10px 18px; border-radius: 10px; color: var(--text-sec); background: transparent;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .stock-pill-tab:hover { color: var(--navy); background: var(--light-blue); }
+        .stock-pill-tab.active { background: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(23,70,162,0.25); }
+        .stock-pill-tab.locked { opacity: 0.55; background: #EEF2F7; color: #7C8799; }
+        .stock-pill-tab.locked.active { background: var(--brand); color: #fff; opacity: 0.85; }
+
+        .modal-hidden { pointer-events: none; }
+        .modal-hidden .modal-backdrop { opacity: 0; }
+        .modal-hidden .modal-panel { transform: scale(0.96) translateY(8px); opacity: 0; }
+        .modal-backdrop { transition: opacity 0.2s ease; }
+        .modal-panel { transition: transform 0.22s cubic-bezier(.32,.72,0,1), opacity 0.2s ease; }
+
+        #toast { transition: opacity 0.2s ease; }
+
+        @media (max-width: 1099px) {
+            .grid-3 { grid-template-columns: 1fr 1fr; }
+            .grid-4 { grid-template-columns: 1fr 1fr; }
+            .grid-2 { grid-template-columns: 1fr; }
+            .controls-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 767px) {
+            .sidebar { transform: translateX(-100%); }
+            .main { margin-left: 0; }
+            .workspace { padding: 20px 16px 40px; }
+            .grid-3, .grid-4, .grid-2, .controls-grid, .attention-grid, .info-grid { grid-template-columns: 1fr; }
+            .attention-tile.full { grid-column: span 1; }
+            .page-title { font-size: 28px; }
+            .page-sub { margin-left: 0; }
+            .topbar { padding: 0 16px; }
+            .quick-search { display: none; }
+        }
+    
+        .demo {background:#fff3cd;color:#783f04;padding:10px 16px;font-size:13px;text-align:center}
+        .demo a {color:inherit;font-weight:700}
+        .modal-hidden {visibility:hidden}
+        .control {max-width:100%;min-width:0;border:1px solid var(--border);border-radius:10px;padding:8px}
+        .sidebar {overflow:auto}
+        body.toggled .sidebar {transform:translateX(-100%)}
+        body.toggled .main {margin-left:0}
+        @media(max-width:767px){
+            body.toggled .sidebar {transform:none;top:72px}
+            .stock-tabs-track,.card-head,.donut-wrap,.top-right {flex-wrap:wrap}
+            .exp-row > div,.si-row,#remContent div[style*="grid-template-columns"] {grid-template-columns:1fr!important}
+            .profile-chip {display:none}
+            .card,.kpi-card,.side-panel {min-width:0;padding:16px}
+            .kpi-value {overflow-wrap:anywhere}
+        }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="brand-row">
+        <div class="brand-mark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+                <path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/>
+            </svg>
+        </div>
+        <div>
+            <div class="brand-name">SmartStock</div>
+            <div class="brand-sub">ADMIN PORTAL</div>
+        </div>
+    </div>
+
+    <nav class="nav">
+        <button class="nav-item active" data-nav="dashboard" onclick="switchView('dashboard', this)">
+            <span class="nav-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                Dashboard
+            </span>
+        </button>
+
+        <button class="nav-item" onclick="toggleGroup('invGroup')">
+            <span class="nav-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                Inventory
+            </span>
+            <span class="nav-chev">›</span>
+        </button>
+        <div id="invGroup" class="submenu hidden">
+            <button data-nav="inventory" onclick="switchView('inventory', this)">Stock In/Out</button>
+            <button onclick="switchView('inventory', this); switchStockTab('remaining')">Remaining</button>
+        </div>
+
+        <button class="nav-item" onclick="toggleGroup('salesGroup')">
+            <span class="nav-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l6-6 4 4 7-7"/></svg>
+                Sales
+            </span>
+            <span class="nav-chev">›</span>
+        </button>
+        <div id="salesGroup" class="submenu hidden">
+            <button onclick="openSaleModal()">New Sale</button>
+        </div>
+
+        <button class="nav-item" onclick="toggleGroup('finGroup')">
+            <span class="nav-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>
+                Finance
+            </span>
+            <span class="nav-chev">›</span>
+        </button>
+        <div id="finGroup" class="submenu hidden">
+            <button onclick="openExpenseModal()">Operating Expenses</button>
+        </div>
+
+        <button class="nav-item" onclick="toggleGroup('adminGroup')">
+            <span class="nav-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8z"/></svg>
+                Admin
+            </span>
+            <span class="nav-chev">›</span>
+        </button>
+        <div id="adminGroup" class="submenu hidden">
+            <button data-nav="attendance" onclick="switchView('attendance', this)">Employees</button>
+        </div>
+    </nav>
+
+    <div class="audit-box">
+        <div class="t">AUDIT STATUS</div>
+        <div class="s">0 pending stock audits</div>
+    </div>
+</aside>
+
+<div class="main">
+    <div class="demo">Admin preview · Sample data only · Changes reset on refresh. <a href="../dashboard">Return to live dashboard</a></div>
+    <header class="topbar">
+        <div class="top-left">
+            <button class="icon-btn" aria-label="Toggle sidebar" onclick="document.body.classList.toggle('toggled')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+            </button>
+            <span class="top-title" id="topBarTitle">Dashboard</span>
+        </div>
+        <div class="top-right">
+            <input class="quick-search" type="search" placeholder="Quick search...">
+            <div class="bell-wrap">
+                <button class="icon-btn" aria-label="Notifications">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 17h5l-1.4-1.4A2 2 0 0118 14.16V11a6 6 0 00-4-5.66V5a2 2 0 10-4 0v.34C7.67 6.16 6 8.39 6 11v3.16c0 .54-.21 1.06-.6 1.44L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                </button>
+                <span class="badge-red">60</span>
+            </div>
+            <button class="profile-chip">
+                <span class="avatar">A</span>
+                admin
+                <span style="color:#8A94A6;font-size:12px;">⌄</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ================= DASHBOARD ================= -->
+    <main id="view-dashboard" class="workspace view-panel">
+
+        <div class="page-head">
+            <div class="page-title-row">
+                <span class="title-dash"></span>
+                <h1 class="page-title">Dashboard</h1>
+            </div>
+            <p class="page-sub" id="dashPeriodLabel">1 Dec 2026 – 29 Dec 2026 · Operational Overview</p>
+        </div>
+
+        <div class="actions-row">
+            <div class="actions-left">
+                <button class="btn btn-primary" onclick="openSaleModal()">New Sale</button>
+                <button class="btn btn-outline" onclick="switchView('inventory', document.querySelector('[data-nav=inventory]'))">Stock In/Out</button>
+                <button class="btn btn-outline">Review Counts</button>
+                <button class="btn btn-outline">Remittances</button>
+            </div>
+            <div class="actions-right">
+                <select class="control">
+                    <option>This month</option>
+                    <option>Last 7 days</option>
+                    <option>Today</option>
+                </select>
+                <button class="btn btn-primary">View</button>
+                <button class="btn btn-outline">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                    Export
+                </button>
+            </div>
+        </div>
+
+        <!-- 3 summary cards -->
+        <section class="grid-3">
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Sales breakdown</h2>
+                    <span class="pill">All Channels</span>
+                </div>
+                <div class="rows">
+                    <div class="row"><span class="k">Cash sales</span><span class="v" id="sbCash">₱0.00</span></div>
+                    <div class="row"><span class="k">GCash sales</span><span class="v" id="sbGcash">₱0.00</span></div>
+                    <div class="row"><span class="k">Utang sales</span><span class="v" id="sbUtang">₱0.00</span></div>
+                    <div class="row">
+                        <span class="k">Paid at sale</span>
+                        <span style="display:flex;align-items:center;gap:10px;flex:1;max-width:150px;justify-content:flex-end;">
+                            <span class="progress-track" style="width:100px;"><span id="sbPaidBar" class="progress-fill" style="display:block;width:100%;"></span></span>
+                            <span class="v" id="sbPaidPct" style="color:var(--teal);">100%</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Collections breakdown</h2>
+                    <span style="width:22px;height:22px;border-radius:999px;border:1px solid #BFE5E9;color:var(--teal);display:flex;align-items:center;justify-content:center;font-size:11px;">✓</span>
+                </div>
+                <div class="rows">
+                    <div class="row"><span class="k">Cash collected</span><span class="v" id="colCash">₱0.00</span></div>
+                    <div class="row"><span class="k">GCash collected</span><span class="v" id="colGcash">₱0.00</span></div>
+                    <div style="margin-top:8px;padding:13px 16px;border-radius:12px;background:var(--soft-teal);color:var(--teal);display:flex;justify-content:space-between;font-weight:800;">
+                        <span>Total collected</span>
+                        <span id="colTotal">₱0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Inventory indicators</h2>
+                    <span class="pill-teal pill" id="lowStockBadge">• 0 low-stock</span>
+                </div>
+                <div class="rows">
+                    <div class="row"><span class="k">Current stock</span><span class="v" id="invStockKg">0 kg</span></div>
+                    <div class="row"><span class="k">Current stock value</span><span class="v" id="invStockVal">₱0.00</span></div>
+                    <div class="row"><span class="k">Non-sale stock out</span><span class="v">0 kg</span></div>
+                    <div class="row"><span class="k">Estimated stock cost loss</span><span class="v">₱0.00</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Financial performance -->
+        <section style="display:flex;flex-direction:column;gap:14px;">
+            <div class="section-head">
+                <span class="section-bar"></span>
+                <h2 class="section-title">Financial performance</h2>
+            </div>
+            <div class="grid-4">
+                <div class="kpi-card">
+                    <div class="kpi-label">Gross profit</div>
+                    <div class="kpi-value kpi-primary" id="finGrossProfit">₱0.00</div>
+                    <div class="kpi-note">New</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Cost of goods sold</div>
+                    <div class="kpi-value kpi-slate" id="finCogs">₱0.00</div>
+                    <div class="kpi-note">New</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Operating expenses</div>
+                    <div class="kpi-value kpi-slate" id="finOpex">₱0.00</div>
+                    <div class="kpi-note" id="finOpexEntries">0 entries</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Estimated result</div>
+                    <div class="kpi-value kpi-teal" id="finEstResult">₱0.00</div>
+                    <div class="kpi-note">New</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sales by category -->
+        <section class="card">
+            <div class="card-head">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="chev">⌄</span>
+                    <h2 class="card-title" style="font-size:15px;">Sales by category</h2>
+                </div>
+                <span style="font-size:12px;color:var(--text-sec);" id="salesCatMeta">1 Dec – 29 Dec · ₱0.00</span>
+            </div>
+            <div id="salesByCategoryList" style="display:flex;flex-direction:column;gap:14px;"></div>
+        </section>
+
+        <!-- Expenses for selected range -->
+        <section class="card">
+            <div class="card-head">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="chev">⌄</span>
+                    <h2 class="card-title" style="font-size:15px;">Expenses for selected range</h2>
+                </div>
+                <div style="display:flex;align-items:center;gap:14px;">
+                    <span style="font-size:12px;color:var(--text-sec);" id="expensesSummary">0 entries · ₱0.00</span>
+                    <button class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add expense</button>
+                </div>
+            </div>
+            <div id="expensesBody">
+                <div class="empty-row">
+                    <span style="display:flex;align-items:center;gap:10px;">
+                        <span class="info-icon">🧾</span>
+                        No expenses recorded for this range
+                    </span>
+                    <span class="right-note">Deducted automatically from estimated result</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- How these figures are calculated -->
+        <section class="card">
+            <div class="card-head">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="chev">⌄</span>
+                    <h2 class="card-title" style="font-size:15px;">How these figures are calculated</h2>
+                </div>
+            </div>
+            <div class="info-grid">
+                <div class="info-tile"><span class="info-icon">⚖</span> Cost is the product's cost per kg at the moment of each sale.</div>
+                <div class="info-tile"><span class="info-icon">📦</span> Non-sale stock-out loss uses today's product cost, not the historical batch cost.</div>
+                <div class="info-tile"><span class="info-icon">ⓘ</span> This is an educational estimate, not an audited profit or cash reconciliation.</div>
+                <div class="info-tile"><span class="info-icon">⚠</span> A product cost of ₱0 produces misleading profit, so always enter a cost.</div>
+            </div>
+        </section>
+
+        <!-- 4 KPI cards -->
+        <section class="grid-4">
+            <div class="kpi-card">
+                <div class="kpi-icon">↗</div>
+                <div class="kpi-label">Total revenue</div>
+                <div class="kpi-value" id="kpiTotalRevenue">₱0.00</div>
+                <div class="kpi-note">New</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon">▤</div>
+                <div class="kpi-label">Total collected</div>
+                <div class="kpi-value" id="kpiTotalCollected">₱0.00</div>
+                <div class="kpi-note">New</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon">◈</div>
+                <div class="kpi-label">Current stock</div>
+                <div class="kpi-value" id="kpiStockKg">0 kg</div>
+                <div class="kpi-note">0 low-stock products</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon">₱</div>
+                <div class="kpi-label">Stock value</div>
+                <div class="kpi-value" id="kpiStockValue">₱0.00</div>
+                <div class="kpi-note">Valued at cost per kg</div>
+            </div>
+        </section>
+
+        <!-- Daily trend + Next 7 days -->
+        <section class="grid-2">
+            <div class="card">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title" style="font-size:18px;">Daily sales trend</h2>
+                        <p style="font-size:12px;color:var(--text-sec);margin-top:4px;">Daily revenue · 1 Dec 2026 – 29 Dec 2026</p>
+                    </div>
+                    <span class="pill" id="trendPeakPill">Peak: — | Total: ₱0.00</span>
+                </div>
+                <div class="chart-wrap">
+                    <svg class="chart-svg" id="trendChart" viewBox="0 0 800 230" preserveAspectRatio="none"></svg>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:12px;border-top:1px solid var(--table-divider);font-size:12.5px;color:var(--text-sec);">
+                    <span class="chev">›</span>
+                    Daily breakdown
+                    <span style="margin-left:6px;color:var(--navy);font-weight:700;" id="trendTotalLabel">₱0.00</span>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <div class="card-head">
+                    <h2 class="card-title" style="font-size:18px;">Next 7 days</h2>
+                    <span style="font-size:12px;color:var(--text-sec);">30 Dec – 5 Jan 2027</span>
+                </div>
+                <div class="forecast-box">
+                    <div class="forecast-icon">🛒</div>
+                    <div style="font-size:14px;font-weight:800;">Insufficient sales history for a forecast</div>
+                    <p style="font-size:12.5px;color:var(--text-sec);margin-top:8px;line-height:1.5;">
+                        A product needs sales on at least eight days spanning at least two weeks in the last four weeks.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3 cards: Gross profit / Sales by location / Sales by product -->
+        <section class="grid-3">
+            <div class="card">
+                <div class="section-head" style="margin-bottom:14px;">
+                    <span class="section-bar"></span>
+                    <h2 class="card-title" style="font-size:18px;">Gross profit by location and product</h2>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    <button style="border:1px solid var(--border);background:#F7F9FC;border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;">
+                        <span>By sales location</span>
+                        <span style="color:var(--brand);">PHP <span id="gpByLocation">0.00</span> ›</span>
+                    </button>
+                    <button style="border:1px solid var(--border);background:#F7F9FC;border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;">
+                        <span>By product</span>
+                        <span style="color:var(--brand);">PHP <span id="gpByProduct">0.00</span> ›</span>
+                    </button>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin-top:20px;font-size:12.5px;">
+                    <span style="color:var(--text-sec);">Net margin</span>
+                    <span style="font-weight:800;color:var(--teal);" id="netMarginPct">0.00%</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title" style="font-size:18px;">Sales by location</h2>
+                    <span class="pill">1 location</span>
+                </div>
+                <div style="display:flex;gap:12px;height:210px;margin-top:10px;">
+                    <div style="display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--text-sec);padding-bottom:24px;">
+                        <span>₱11K</span><span>₱8.2K</span><span>₱5.5K</span><span>₱2.7K</span><span>₱0</span>
+                    </div>
+                    <div style="flex:1;position:relative;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--border);padding-bottom:24px;">
+                        <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;">
+                            <div style="border-top:1px solid var(--table-divider);"></div>
+                            <div style="border-top:1px solid var(--table-divider);"></div>
+                            <div style="border-top:1px solid var(--table-divider);"></div>
+                            <div style="border-top:1px solid var(--table-divider);"></div>
+                            <div style="border-top:1px solid var(--table-divider);"></div>
+                        </div>
+                        <div style="width:44px;height:100%;border-radius:8px 8px 0 0;background:linear-gradient(180deg,#0B7285,#1746A2);position:relative;z-index:2;"></div>
+                    </div>
+                </div>
+                <div style="text-align:center;font-size:12px;color:var(--text-sec);margin-top:6px;">Aljun Stall</div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--table-divider);font-size:12.5px;color:var(--text-sec);">
+                    <span class="chev">›</span> Location breakdown
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title" style="font-size:18px;">Sales by product</h2>
+                </div>
+                <div class="donut-wrap">
+                    <div style="position:relative;width:120px;height:120px;flex:none;">
+                        <svg viewBox="0 0 100 100" style="width:100%;height:100%;transform:rotate(-90deg);">
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#EAF0F8" stroke-width="12"/>
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#1746A2" stroke-width="12" stroke-dasharray="251.3" stroke-dashoffset="0"/>
+                        </svg>
+                        <div class="donut-center">
+                            <span style="font-size:10.5px;color:var(--text-sec);">Total</span>
+                            <span style="font-size:20px;font-weight:800;" id="donutTotal">₱0</span>
+                        </div>
+                    </div>
+                    <div class="legend-box">
+                        <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;">
+                            <span style="width:10px;height:10px;border-radius:999px;background:var(--brand);"></span>
+                            Whole Chicken
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px;">
+                            <span style="font-weight:700;" id="wholeChickenAmount">₱0.00</span>
+                            <span style="color:var(--text-sec);">100.0%</span>
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--table-divider);font-size:12.5px;color:var(--text-sec);">
+                    <span class="chev">›</span> Product breakdown
+                </div>
+            </div>
+        </section>
+
+        <!-- Financial controls -->
+        <section class="card">
+            <div class="card-head">
+                <h2 class="card-title" style="font-size:18px;">Financial controls</h2>
+            </div>
+            <div class="controls-grid">
+                <div class="control-tile">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <span class="att-icon">🧾</span>
+                        <div>
+                            <div class="label">Outstanding supplier payables</div>
+                            <div class="value">₱30,000.00</div>
+                        </div>
+                    </div>
+                    <span style="color:var(--brand);">›</span>
+                </div>
+                <div class="control-tile">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <span class="att-icon" style="color:var(--teal);">🏦</span>
+                        <div>
+                            <div class="label">Recorded bank deposits</div>
+                            <div class="value">₱0.00</div>
+                        </div>
+                    </div>
+                    <span style="color:var(--teal);">›</span>
+                </div>
+                <div class="control-tile">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <span class="att-icon" style="color:#B45309;">🕒</span>
+                        <div>
+                            <div class="label">Overdue supplier obligations</div>
+                            <div class="value">0</div>
+                        </div>
+                    </div>
+                    <span style="color:#B45309;">›</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Needs Attention -->
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title" style="font-size:18px;">Needs Attention</h2>
+                    <p style="font-size:12.5px;color:var(--text-sec);margin-top:4px;">Review outstanding operational records across all dates.</p>
+                </div>
+                <button class="btn btn-outline btn-sm">Investigate exceptions</button>
+            </div>
+
+            <div class="attention-grid">
+                <div class="attention-tile">
+                    <div class="att-left">
+                        <span class="att-icon">▤</span>
+                        <div>
+                            <div class="att-title">Submitted remittances</div>
+                            <div class="att-sub">Awaiting verification</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span class="att-count blue">1</span>
+                        <span class="chev">›</span>
+                    </div>
+                </div>
+
+                <div class="attention-tile">
+                    <div class="att-left">
+                        <span class="att-icon" style="color:#B45309;">🔔</span>
+                        <div>
+                            <div class="att-title">Flagged remittances</div>
+                            <div class="att-sub">Review reported differences</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span class="att-count amber">0</span>
+                        <span class="chev">›</span>
+                    </div>
+                </div>
+
+                <div class="attention-tile">
+                    <div class="att-left">
+                        <span class="att-icon" style="color:var(--teal);">🚚</span>
+                        <div>
+                            <div class="att-title">Dispatched transfers</div>
+                            <div class="att-sub">Awaiting receipt confirmation</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span class="att-count teal">0</span>
+                        <span class="chev">›</span>
+                    </div>
+                </div>
+
+                <div class="attention-tile">
+                    <div class="att-left">
+                        <span class="att-icon" style="color:#BE123C;">⇄</span>
+                        <div>
+                            <div class="att-title">Transfer discrepancies</div>
+                            <div class="att-sub">Review stock differences</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span class="att-count red">0</span>
+                        <span class="chev">›</span>
+                    </div>
+                </div>
+
+                <div class="attention-tile full">
+                    <div class="att-left">
+                        <span class="att-icon" style="color:#6B21A8;">📋</span>
+                        <div>
+                            <div class="att-title">Pending physical audits</div>
+                            <div class="att-sub">Review submitted stock counts</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span class="att-count purple">0</span>
+                        <span class="chev">›</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= INVENTORY ================= -->
+    <main id="view-inventory" class="workspace view-panel hidden">
+        <div class="page-head">
+            <div class="page-title-row">
+                <span class="title-dash"></span>
+                <h1 class="page-title">Inventory</h1>
+            </div>
+            <p class="page-sub">Stock in → Distribution → Remaining</p>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;">
+            <span id="workflowStatusPill" style="height:36px;padding:0 12px;border-radius:10px;background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;">
+                <span style="width:8px;height:8px;border-radius:999px;background:#D97706;"></span>
+                Stock in pending
+            </span>
+        </div>
+
+        <section class="card" style="padding:0;overflow:hidden;">
+            <div style="padding:16px 22px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;">
+                <div class="stock-tabs-track">
+                    <button type="button" id="tabBtn-stockin" class="stock-pill-tab active" onclick="switchStockTab('stockin', this)">Stock in</button>
+                    <button type="button" id="tabBtn-distribution" class="stock-pill-tab locked" onclick="switchStockTab('distribution', this)"><span class="lock-icon">🔒</span> Distribution</button>
+                    <button type="button" id="tabBtn-remaining" class="stock-pill-tab locked" onclick="switchStockTab('remaining', this)"><span class="lock-icon">🔒</span> Remaining</button>
+                </div>
+                <span id="stockTabHint" style="font-size:12px;color:var(--text-sec);">Record incoming deliveries</span>
+            </div>
+
+            <div style="padding:22px;">
+                <!-- Stock in pane -->
+                <div id="stockin-pane" class="stock-tab-pane">
+                    <div class="grid-3" style="margin-bottom:18px;">
+                        <div style="border:1px solid var(--border);background:#F7F9FC;border-radius:12px;padding:14px;">
+                            <div style="font-size:11px;color:var(--text-sec);">Total received</div>
+                            <div id="siTotalKg" style="font-size:20px;font-weight:800;margin-top:4px;">0.000 kg</div>
+                        </div>
+                        <div style="border:1px solid var(--border);background:#F7F9FC;border-radius:12px;padding:14px;">
+                            <div style="font-size:11px;color:var(--text-sec);">Active supplier</div>
+                            <div id="siActiveSupplier" style="font-size:16px;font-weight:800;margin-top:4px;">—</div>
+                        </div>
+                        <div style="border:1px solid var(--border);background:#F7F9FC;border-radius:12px;padding:14px;">
+                            <div style="font-size:11px;color:var(--text-sec);">Cost value in</div>
+                            <div id="siTotalCost" style="font-size:20px;font-weight:800;color:var(--brand);margin-top:4px;">₱0.00</div>
+                        </div>
+                    </div>
+
+                    <div id="siFormCard" style="border:1px solid var(--border);background:#FAFCFE;border-radius:12px;padding:16px;margin-bottom:18px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                            <h2 style="font-size:16px;font-weight:800;">Record stock in</h2>
+                            <button type="button" onclick="addSiRow()" class="btn btn-outline btn-sm">+ Add product</button>
+                        </div>
+                        <div style="margin-bottom:12px;">
+                            <label style="display:block;font-size:11.5px;font-weight:600;color:var(--text-sec);margin-bottom:6px;">Supplier</label>
+                            <select id="siSupplier" class="control" style="width:280px;"></select>
+                        </div>
+                        <div id="siRows" style="display:flex;flex-direction:column;gap:8px;"></div>
+                        <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                            <span id="siFormPreview" style="font-size:12px;color:var(--text-sec);">0 products · 0.000 kg</span>
+                            <div style="display:flex;gap:8px;">
+                                <button type="button" onclick="recordStockIn()" class="btn btn-outline btn-sm">+ Add delivery</button>
+                                <button type="button" id="finishStockInBtn" onclick="finishStockIn()" disabled class="btn btn-primary btn-sm" style="opacity:.4;">Finish stock in</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="siCompletedBanner" class="hidden" style="border:1px solid #A7F3D0;background:#ECFDF5;border-radius:12px;padding:16px;margin-bottom:18px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                            <div>
+                                <div style="font-size:14px;font-weight:800;color:#065F46;">Stock in finished</div>
+                                <div id="siCompletedMeta" style="font-size:12px;color:#047857;margin-top:4px;"></div>
+                            </div>
+                            <div style="display:flex;gap:8px;">
+                                <button type="button" onclick="reopenStockIn()" class="btn btn-outline btn-sm">Reopen stock in</button>
+                                <button type="button" onclick="switchStockTab('distribution')" class="btn btn-primary btn-sm">Go to Distribution →</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+                        <div style="padding:12px 16px;border-bottom:1px solid var(--border);background:#F7F9FC;display:flex;justify-content:space-between;">
+                            <h2 style="font-size:14px;font-weight:800;">Today's deliveries</h2>
+                            <span id="siBatchCount" style="font-size:12px;color:var(--text-sec);">0 batches</span>
+                        </div>
+                        <div id="stockinList"></div>
+                    </div>
+                </div>
+
+                <!-- Distribution pane -->
+                <div id="distribution-pane" class="stock-tab-pane hidden">
+                    <div id="distLockedCard" class="hidden" style="border:1px solid #FDE68A;background:#FEF3C7;border-radius:12px;padding:22px;text-align:center;">
+                        <div style="font-size:14px;font-weight:800;color:#92400E;">Distribution is locked</div>
+                        <p style="font-size:12.5px;color:#92400E;margin-top:6px;">Finish the Stock in step first.</p>
+                        <button type="button" onclick="switchStockTab('stockin')" class="btn btn-primary btn-sm" style="margin-top:12px;">Go to Stock in</button>
+                    </div>
+                    <div id="distContent">
+                        <div class="grid-2" style="margin-bottom:16px;">
+                            <div style="border:1px solid var(--border);background:#F7F9FC;border-radius:12px;padding:14px;">
+                                <div style="font-size:11px;color:var(--text-sec);">Distributed to own stall</div>
+                                <div id="distOwnTotal" style="font-size:20px;font-weight:800;color:var(--brand);margin-top:4px;">0.000 kg</div>
+                            </div>
+                            <div style="border:1px solid var(--border);background:#F7F9FC;border-radius:12px;padding:14px;">
+                                <div style="font-size:11px;color:var(--text-sec);">Distributed to other stalls</div>
+                                <div id="distOtherTotal" style="font-size:20px;font-weight:800;color:var(--teal);margin-top:4px;">0.000 kg</div>
+                            </div>
+                        </div>
+                        <div style="border:1px solid var(--border);background:#FAFCFE;border-radius:12px;padding:16px;margin-bottom:16px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px;flex-wrap:wrap;">
+                                <h2 style="font-size:16px;font-weight:800;">Divide &amp; distribute stock</h2>
+                                <select id="distProduct" onchange="updateDistProduct()" class="control" style="height:38px;"></select>
+                            </div>
+                            <div style="border:1px solid var(--border);background:#fff;border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                                <div>
+                                    <div style="font-size:11.5px;color:var(--text-sec);">Total stock available</div>
+                                    <div id="distAvailable" style="font-size:22px;font-weight:800;margin-top:4px;">0.000 kg</div>
+                                </div>
+                                <span class="pill">On hand</span>
+                            </div>
+                            <div class="grid-2" style="margin-bottom:12px;">
+                                <div>
+                                    <label style="display:block;font-size:11.5px;font-weight:600;color:var(--text-sec);margin-bottom:6px;">Own stall (Aljun Stall)</label>
+                                    <input id="distOwn" type="number" step="0.001" min="0" placeholder="0.000" class="control" style="width:100%;">
+                                </div>
+                                <div>
+                                    <label style="display:block;font-size:11.5px;font-weight:600;color:var(--text-sec);margin-bottom:6px;">Other stalls</label>
+                                    <input id="distOther" type="number" step="0.001" min="0" placeholder="0.000" class="control" style="width:100%;">
+                                </div>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                                <span style="font-size:12px;color:var(--text-sec);">Unallocated after this split: <strong id="distUnallocated" style="color:var(--navy);">0.000 kg</strong></span>
+                                <button type="button" onclick="confirmDistribution()" class="btn btn-sm" style="background:var(--teal);color:#fff;">Confirm distribution</button>
+                            </div>
+                        </div>
+                        <div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+                            <div style="padding:12px 16px;border-bottom:1px solid var(--border);background:#F7F9FC;display:flex;justify-content:space-between;">
+                                <h2 style="font-size:14px;font-weight:800;">Today's distributions</h2>
+                                <span id="distCount" style="font-size:12px;color:var(--text-sec);">0 transfers</span>
+                            </div>
+                            <div id="distributionList"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Remaining pane -->
+                <div id="remaining-pane" class="stock-tab-pane hidden">
+                    <div id="remLockedCard" class="hidden" style="border:1px solid #FDE68A;background:#FEF3C7;border-radius:12px;padding:22px;text-align:center;">
+                        <div style="font-size:14px;font-weight:800;color:#92400E;">Remaining is locked</div>
+                        <p style="font-size:12.5px;color:#92400E;margin-top:6px;">Finish Stock in first.</p>
+                        <button type="button" onclick="switchStockTab('stockin')" class="btn btn-primary btn-sm" style="margin-top:12px;">Go to Stock in</button>
+                    </div>
+                    <div id="remContent">
+                        <div style="border:1px solid var(--border);background:#FAFCFE;border-radius:12px;padding:16px;margin-bottom:16px;">
+                            <h2 style="font-size:16px;font-weight:800;margin-bottom:12px;">List remaining stocks of the day</h2>
+                            <div style="display:grid;grid-template-columns:1.2fr 1.2fr .8fr auto;gap:10px;align-items:end;">
+                                <div>
+                                    <label style="display:block;font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:4px;">Product</label>
+                                    <select id="remProduct" class="control" style="width:100%;"></select>
+                                </div>
+                                <div>
+                                    <label style="display:block;font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:4px;">Stall / Location</label>
+                                    <select id="remLocation" class="control" style="width:100%;">
+                                        <option>Aljun Stall (Own)</option>
+                                        <option>Other Stall</option>
+                                        <option>Main Storage</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="display:block;font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:4px;">Remaining (kg)</label>
+                                    <input id="remKg" type="number" step="0.001" min="0" placeholder="0.000" class="control" style="width:100%;">
+                                </div>
+                                <button type="button" onclick="addRemainingEntry()" class="btn btn-primary btn-sm">+ Add remaining</button>
+                            </div>
+                            <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--text-sec);">
+                                <span>Computed Whole Chicken remaining: <strong id="remComputedWhole" style="color:var(--navy);">0.000 kg</strong></span>
+                                <button type="button" onclick="prefillComputedWhole()" class="btn btn-outline btn-sm">Use computed for Whole Chicken</button>
+                            </div>
+                        </div>
+                        <div class="grid-2" style="margin-bottom:16px;">
+                            <div style="border:1px solid var(--border);background:#F7F9FC;border-radius:12px;padding:14px;">
+                                <div style="font-size:11px;color:var(--text-sec);">Total listed remaining</div>
+                                <div id="remTotalKg" style="font-size:22px;font-weight:800;margin-top:4px;">0.000 kg</div>
+                            </div>
+                            <div style="border:1px solid var(--border);background:#F7F9FC;border-radius:12px;padding:14px;">
+                                <div style="font-size:11px;color:var(--text-sec);">Listed entries</div>
+                                <div id="remEntryCount" style="font-size:22px;font-weight:800;margin-top:4px;">0</div>
+                            </div>
+                        </div>
+                        <div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+                            <div style="padding:12px 16px;border-bottom:1px solid var(--border);background:#F7F9FC;display:flex;justify-content:space-between;">
+                                <h2 style="font-size:14px;font-weight:800;">Remaining stock list</h2>
+                                <span style="font-size:12px;color:var(--text-sec);">Manually listed</span>
+                            </div>
+                            <div id="remainingList"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= ATTENDANCE ================= -->
+    <main id="view-attendance" class="workspace view-panel hidden">
+        <div class="page-head">
+            <div class="page-title-row">
+                <span class="title-dash"></span>
+                <h1 class="page-title">Employees</h1>
+            </div>
+            <p class="page-sub">Attendance today</p>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;">
+            <div id="employeesList"></div>
+        </div>
+    </main>
+</div>
+
+<!-- ============ BATCH EXPENSE MODAL ============ -->
+<div id="expenseModal" class="modal-hidden" style="position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;">
+    <div onclick="closeExpenseModal()" class="modal-backdrop" style="position:absolute;inset:0;background:rgba(15,27,51,.45);backdrop-filter:blur(2px);"></div>
+    <div class="modal-panel" style="position:relative;width:100%;max-width:540px;max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:16px;border:1px solid var(--border);overflow:hidden;box-shadow:0 24px 70px rgba(15,27,51,.32);">
+        <div style="padding:18px 22px 14px;border-bottom:1px solid var(--table-divider);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+                <h3 style="font-size:18px;font-weight:800;">Record operating expense</h3>
+                <p style="font-size:12px;color:var(--text-sec);margin-top:4px;">Add one or more expenses in a batch for this period.</p>
+            </div>
+            <button onclick="closeExpenseModal()" class="icon-btn" style="width:36px;height:36px;">✕</button>
+        </div>
+        <div style="padding:16px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;background:#F8FAFC;">
+            <div id="expenseRows" style="display:flex;flex-direction:column;gap:12px;"></div>
+            <button type="button" onclick="addExpenseRow()" class="btn btn-outline btn-sm" style="width:100%;border-style:dashed;">+ Add another expense row</button>
+        </div>
+        <div style="padding:14px 22px;border-top:1px solid var(--table-divider);background:#fff;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;background:var(--light-blue);border:1px solid #CFE0FF;margin-bottom:12px;">
+                <div>
+                    <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--brand);letter-spacing:.04em;">Batch total</div>
+                    <div id="batchMeta" style="font-size:11.5px;color:var(--text-sec);">1 item</div>
+                </div>
+                <div id="batchTotal" style="font-size:20px;font-weight:800;color:var(--brand);">₱0.00</div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" onclick="closeExpenseModal()" class="btn btn-outline btn-sm">Cancel</button>
+                <button type="button" id="recordBatchBtn" onclick="handleRecordBatch()" class="btn btn-primary btn-sm">Record batch</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ NEW SALE MODAL ============ -->
+<div id="saleModal" class="modal-hidden" style="position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;">
+    <div onclick="closeSaleModal()" class="modal-backdrop" style="position:absolute;inset:0;background:rgba(15,27,51,.45);backdrop-filter:blur(2px);"></div>
+    <div class="modal-panel" style="position:relative;width:100%;max-width:440px;background:#fff;border-radius:16px;border:1px solid var(--border);overflow:hidden;box-shadow:0 24px 70px rgba(15,27,51,.32);">
+        <div style="padding:18px 22px 14px;border-bottom:1px solid var(--table-divider);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+                <h3 style="font-size:18px;font-weight:800;">New Sale</h3>
+                <p style="font-size:12px;color:var(--text-sec);margin-top:4px;">Record walk-in sale</p>
+            </div>
+            <button onclick="closeSaleModal()" class="icon-btn" style="width:36px;height:36px;">✕</button>
+        </div>
+        <div style="padding:18px 22px;display:flex;flex-direction:column;gap:12px;background:#F8FAFC;">
+            <div>
+                <label style="display:block;font-size:12px;font-weight:600;color:var(--text-sec);margin-bottom:6px;">Product</label>
+                <select id="saleProduct" class="control" style="width:100%;"></select>
+            </div>
+            <div>
+                <label style="display:block;font-size:12px;font-weight:600;color:var(--text-sec);margin-bottom:6px;">Weight (kg)</label>
+                <input id="saleKg" type="number" step="0.001" value="1.000" class="control" style="width:100%;">
+            </div>
+            <div>
+                <label style="display:block;font-size:12px;font-weight:600;color:var(--text-sec);margin-bottom:6px;">Unit price (₱/kg)</label>
+                <input id="salePrice" type="number" step="0.01" value="180.00" class="control" style="width:100%;">
+            </div>
+            <div>
+                <label style="display:block;font-size:12px;font-weight:600;color:var(--text-sec);margin-bottom:6px;">Payment</label>
+                <select id="salePayment" class="control" style="width:100%;">
+                    <option>Cash</option>
+                    <option>GCash</option>
+                    <option>Utang</option>
+                </select>
+            </div>
+        </div>
+        <div style="padding:14px 22px;border-top:1px solid var(--table-divider);display:flex;justify-content:flex-end;gap:10px;">
+            <button type="button" onclick="closeSaleModal()" class="btn btn-outline btn-sm">Cancel</button>
+            <button type="button" onclick="submitSale()" class="btn btn-primary btn-sm">Record sale</button>
+        </div>
+    </div>
+</div>
+
+<button type="button" class="ai-fab" onclick="showToast('AI Copilot: ask about margins, stock, or remittances')">
+    <span style="width:24px;height:24px;border-radius:999px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:11px;">✦</span>
+    AI Copilot
+</button>
+
+<div id="toast" style="position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:80;padding:10px 18px;border-radius:999px;background:rgba(0,0,0,.85);color:#fff;font-size:12.5px;font-weight:600;opacity:0;pointer-events:none;white-space:nowrap;"></div>
+
+<script>
+let products = [];
+let suppliers = [];
+let currentStockTab = 'stockin';
+let stockInFinished = false;
+const CATEGORIES = ['Transport', 'Ice', 'Packaging', 'Fuel', 'Utilities', 'Helper / Labor', 'Repairs', 'Other'];
+
+const peso = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const kgFmt = n => Number(n).toLocaleString('en-PH', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' kg';
+
+const catalog = [
+    {id:1,name:'Whole Chicken',available_kg:0,cost:135},
+    {id:2,name:'Feet',available_kg:0,cost:60}
+];
+const staff = [{id:1,name:'Demo employee',role:'Cashier',location:'Aljun Stall',status:'absent'}];
+const batches = [], distributions = [], remaining = [], expenses = [], sales = [];
+const sum = (items, key) => items.reduce((total,item) => total + item[key],0);
+const time = () => new Date().toLocaleTimeString('en-PH');
+let finishedAt = '', sequence = 0;
+
+// Isolated sample data. No requests or persistent writes.
+async function api(url, {body,method} = {}) {
+    const product = catalog.find(p => p.id === body?.product_id);
+    if (url === '/api/products') return catalog;
+    if (url === '/api/suppliers') return [{name:'Demo supplier'}];
+    if (url === '/api/employees') return staff;
+    if (url === '/api/employees/1/clock') {
+        staff[0]['time_'+body.action] = time();
+        staff[0].status = body.action === 'in' ? 'present' : 'completed';
+        return;
+    }
+    if (url === '/api/inventory/stock-in/finish') { finishedAt = time(); return; }
+    if (url === '/api/inventory/stock-in/reopen') { finishedAt = ''; return; }
+    if (url === '/api/inventory/stock-in') {
+        if (body) {
+            const items = body.items.map(item => {
+                const p = catalog.find(p => p.id === item.product_id);
+                p.available_kg += item.kg;
+                return {product:p.name, kg:item.kg, cost:item.kg*p.cost};
+            });
+            batches.unshift({items, supplier:body.supplier,ref:++sequence,time:time(),total_kg:sum(items,'kg'),cost:sum(items,'cost')});
+        }
+        return {batches,finishedAt,stockInFinished:!!finishedAt,totalKg:sum(batches,'total_kg'),
+            totalCost:sum(batches,'cost'),activeSupplier:batches[0]?.supplier};
+    }
+    if (url === '/api/inventory/distributions') {
+        if (body) {
+            const weight = body.own_kg + body.other_kg;
+            if (body.own_kg < 0 || body.other_kg < 0 || weight > product.available_kg) throw Error('Check available stock');
+            product.available_kg = +(product.available_kg-weight).toFixed(3);
+            distributions.unshift({...body,product_name:product.name,ref:++sequence,time:time()});
+        }
+        return {distributions,ownTotal:sum(distributions,'own_kg'),otherTotal:sum(distributions,'other_kg')};
+    }
+    if (url === '/api/inventory/remaining') {
+        if (body) remaining.unshift({...body,product_name:product.name,ref:++sequence,id:sequence,time:time()});
+        return {entries:remaining,totalKg:sum(remaining,'kg'),computedWholeKg:catalog[0].available_kg};
+    }
+    if (method === 'DELETE') {
+        const index = remaining.findIndex(r => r.id === Number(url.split('/').pop()));
+        if (index >= 0) remaining.splice(index,1);
+        return;
+    }
+    if (url === '/api/expenses/batch') { expenses.push(...body.items); return; }
+    if (url === '/api/sales') {
+        if (body.unit_price <= 0) throw Error('Enter a positive price');
+        sales.push({name:product.name,method:body.payment_method,amount:body.weight_kg*body.unit_price,cost:body.weight_kg*product.cost});
+        return;
+    }
+    if (url !== '/api/dashboard') throw Error('Unknown preview action');
+    const totalRevenue = sum(sales,'amount'), cogs = sum(sales,'cost'), grossProfit = totalRevenue-cogs;
+    const operatingExpenses = sum(expenses,'amount'), estimatedResult = grossProfit-operatingExpenses;
+    const by = method => sum(sales.filter(s => s.method === method),'amount');
+    const cash = by('Cash'), gcash = by('GCash'), utang = by('Utang');
+    const groups = catalog.map(p => {
+        const amount = sum(sales.filter(s => s.name === p.name),'amount');
+        return {name:p.name,amount,pct:totalRevenue ? amount*100/totalRevenue : 0};
+    }).filter(g => g.amount);
+    document.getElementById('expensesBody').textContent = expenses.map(e => e.category+' '+peso(e.amount)).join(' · ') || 'No expenses recorded for this range';
+    return {period:{label:'1 Dec 2026 – 29 Dec 2026'},totalRevenue,
+        salesBreakdown:{cash,gcash,utang,paidAtSalePct:totalRevenue ? Math.round((cash+gcash)*100/totalRevenue) : 0},
+        collections:{cash,gcash,total:cash+gcash},
+        inventoryIndicators:{currentStockKg:sum(catalog,'available_kg'),currentStockValue:catalog.reduce((n,p)=>n+p.cost*p.available_kg,0),lowStockCount:0},
+        financialPerformance:{grossProfit,cogs,operatingExpenses,estimatedResult,expenseEntries:expenses.length},
+        salesByCategory:groups,salesByProduct:groups,peak:{amount:totalRevenue,dateLabel:totalRevenue?'29 Dec':'—'},
+        dailySalesTrend:Array.from({length:29},(_,i)=>({date:'2026-12-'+String(i+1).padStart(2,'0'),amount:i===28?totalRevenue:0})),
+        grossProfitByLocation:[{profit:grossProfit}],grossProfitByProduct:[{profit:grossProfit}],
+        netMarginPct:totalRevenue?estimatedResult*100/totalRevenue:0,workflow:{stockInFinished:!!finishedAt}};
+}
+
+function toggleGroup(id) {
+    document.getElementById(id).classList.toggle('hidden');
+}
+
+function switchView(view, btn) {
+    if (innerWidth < 768) document.body.classList.remove('toggled');
+    window.scrollTo(0,0);
+    ['dashboard', 'inventory', 'attendance'].forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.classList.toggle('hidden', v !== view);
+    });
+
+    document.querySelectorAll('[data-nav]').forEach(b => {
+        b.classList.remove('active');
+        b.style.background = '';
+        b.style.color = '';
+        b.style.fontWeight = '';
+    });
+    const active = btn || document.querySelector(`[data-nav="${view}"]`);
+    if (active) {
+        active.classList.add('active');
+        active.style.background = 'var(--light-blue)';
+        active.style.color = 'var(--brand)';
+        active.style.fontWeight = '700';
+    }
+
+    const titles = { dashboard: 'Dashboard', inventory: 'Inventory', attendance: 'Employees' };
+    document.getElementById('topBarTitle').textContent = titles[view] || 'Dashboard';
+
+    if (view === 'dashboard') loadDashboard();
+    if (view === 'inventory') loadInventory();
+    if (view === 'attendance') loadEmployees();
+}
+
+// ================= DASHBOARD =================
+async function loadDashboard() {
+    const d = await api('/api/dashboard');
+
+    document.getElementById('dashPeriodLabel').textContent = `${d.period.label} · Operational Overview`;
+
+    document.getElementById('sbCash').textContent = peso(d.salesBreakdown.cash);
+    document.getElementById('sbGcash').textContent = peso(d.salesBreakdown.gcash);
+    document.getElementById('sbUtang').textContent = peso(d.salesBreakdown.utang);
+    document.getElementById('sbPaidPct').textContent = `${d.salesBreakdown.paidAtSalePct}%`;
+    document.getElementById('sbPaidBar').style.width = `${d.salesBreakdown.paidAtSalePct}%`;
+
+    document.getElementById('colCash').textContent = peso(d.collections.cash);
+    document.getElementById('colGcash').textContent = peso(d.collections.gcash);
+    document.getElementById('colTotal').textContent = peso(d.collections.total);
+
+    document.getElementById('invStockKg').textContent = kgFmt(d.inventoryIndicators.currentStockKg);
+    document.getElementById('invStockVal').textContent = peso(d.inventoryIndicators.currentStockValue);
+    document.getElementById('lowStockBadge').textContent = `• ${d.inventoryIndicators.lowStockCount} low-stock`;
+
+    document.getElementById('finGrossProfit').textContent = peso(d.financialPerformance.grossProfit);
+    document.getElementById('finCogs').textContent = peso(d.financialPerformance.cogs);
+    document.getElementById('finOpex').textContent = peso(d.financialPerformance.operatingExpenses);
+    document.getElementById('finOpexEntries').textContent = `${d.financialPerformance.expenseEntries} entries`;
+    document.getElementById('finEstResult').textContent = peso(d.financialPerformance.estimatedResult);
+
+    document.getElementById('kpiTotalRevenue').textContent = peso(d.totalRevenue);
+    document.getElementById('kpiTotalCollected').textContent = peso(d.collections.total);
+    document.getElementById('kpiStockKg').textContent = kgFmt(d.inventoryIndicators.currentStockKg);
+    document.getElementById('kpiStockValue').textContent = peso(d.inventoryIndicators.currentStockValue);
+
+    document.getElementById('salesCatMeta').textContent = `1 Dec – 29 Dec · ${peso(d.totalRevenue)}`;
+
+    const catList = document.getElementById('salesByCategoryList');
+    if (!d.salesByCategory.length) {
+        catList.innerHTML = `<p style="font-size:12.5px;color:var(--text-sec);">No sales recorded.</p>`;
+    } else {
+        catList.innerHTML = d.salesByCategory.map(c => `
+            <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <span style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;">
+                        <span style="width:8px;height:8px;border-radius:999px;background:var(--brand);"></span>
+                        ${c.name}
+                    </span>
+                    <span style="font-size:12.5px;font-weight:700;">${peso(c.amount)} · ${c.pct.toFixed(1)}%</span>
+                </div>
+                <div class="progress-gradient" style="width:${c.pct}%"></div>
+            </div>
+        `).join('');
+    }
+
+    document.getElementById('expensesSummary').textContent = `${d.financialPerformance.expenseEntries} entries · ${peso(d.financialPerformance.operatingExpenses)}`;
+
+    // Trend
+    document.getElementById('trendPeakPill').textContent = `Peak: ${d.peak.dateLabel} | Total: ${peso(d.totalRevenue)}`;
+    document.getElementById('trendTotalLabel').textContent = peso(d.totalRevenue);
+    renderTrendChart(d.dailySalesTrend, d.peak);
+
+    document.getElementById('gpByLocation').textContent = d.grossProfitByLocation[0] ? d.grossProfitByLocation[0].profit.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00';
+    document.getElementById('gpByProduct').textContent = d.grossProfitByProduct[0] ? d.grossProfitByProduct[0].profit.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00';
+    document.getElementById('netMarginPct').textContent = `${d.netMarginPct.toFixed(2)}%`;
+
+    document.getElementById('donutTotal').textContent = '₱' + Math.round(d.totalRevenue / 1000) + 'K';
+    document.getElementById('wholeChickenAmount').textContent = peso(d.salesByProduct[0] ? d.salesByProduct[0].amount : 0);
+
+    stockInFinished = d.workflow.stockInFinished;
+}
+
+function renderTrendChart(series, peak) {
+    const svg = document.getElementById('trendChart');
+    if (!svg) return;
+    const W = 800, H = 230, padL = 46, padR = 16, padT = 18, padB = 32;
+    const innerW = W - padL - padR, innerH = H - padT - padB;
+    const maxVal = Math.max(10000, ...series.map(p => p.amount));
+    const n = series.length;
+
+    const x = i => padL + (innerW * i) / Math.max(1, n - 1);
+    const y = v => padT + innerH - (innerH * v) / maxVal;
+
+    const points = series.map((p, i) => `${x(i)},${y(p.amount)}`).join(' ');
+
+    let grid = '';
+    [10000, 7500, 5000, 2500, 0].forEach(v => {
+        const yy = y(v);
+        grid += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="#EDF1F5" stroke-width="1"/>`;
+        grid += `<text x="${padL - 8}" y="${yy + 4}" text-anchor="end" font-size="10" fill="#5B6577">₱${v === 0 ? '0' : (v / 1000) + 'K'}</text>`;
+    });
+
+    let xLabels = '';
+    const labelIdxs = [1, 4, 7, 10, 13, 16, 19, 22, 25, 28];
+    labelIdxs.forEach(i => {
+        if (i >= n) return;
+        const d = new Date(series[i].date + 'T00:00:00');
+        const label = d.toLocaleDateString('en-PH', { day: 'numeric', month: 'short' });
+        xLabels += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#5B6577">${label}</text>`;
+    });
+
+    const peakIdx = series.findIndex(p => p.amount === peak.amount && p.amount > 0);
+    let peakDot = '';
+    if (peakIdx >= 0) {
+        const px = x(peakIdx), py = y(series[peakIdx].amount);
+        peakDot = `
+            <circle cx="${px}" cy="${py}" r="4" fill="#fff" stroke="#1746A2" stroke-width="2"/>
+            <text x="${px}" y="${py - 10}" text-anchor="middle" font-size="10" font-weight="700" fill="#1746A2">₱${Math.round(series[peakIdx].amount / 1000)}K</text>
+        `;
+    }
+
+    svg.innerHTML = `
+        ${grid}
+        <polyline points="${points}" fill="none" stroke="#1746A2" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        ${peakDot}
+        ${xLabels}
+    `;
+}
+
+// ================= INVENTORY =================
+async function loadInventory() {
+    const [p, s] = await Promise.all([api('/api/products'), api('/api/suppliers')]);
+    products = p;
+    suppliers = s;
+
+    populateSupplierSelect();
+    populateProductSelects();
+    await refreshStockIn();
+    await refreshDistributions();
+    await refreshRemaining();
+    updateTabLocks();
+    updateDistProduct();
+}
+
+function populateSupplierSelect() {
+    const sel = document.getElementById('siSupplier');
+    if (!sel) return;
+    sel.innerHTML = suppliers.map(s => `<option>${s.name}</option>`).join('');
+}
+
+function populateProductSelects() {
+    const opts = products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    const distSel = document.getElementById('distProduct');
+    const remSel = document.getElementById('remProduct');
+    const saleSel = document.getElementById('saleProduct');
+
+    if (distSel) {
+        distSel.innerHTML = opts;
+        const whole = products.find(p => p.name === 'Whole Chicken');
+        if (whole) distSel.value = String(whole.id);
+        updateDistProduct();
+    }
+    if (remSel) remSel.innerHTML = opts;
+    if (saleSel) saleSel.innerHTML = opts;
+
+    const rows = document.getElementById('siRows');
+    if (rows && rows.children.length === 0) {
+        addSiRow('Whole Chicken', '');
+        addSiRow('Feet', '');
+    }
+}
+
+function switchStockTab(tab, btn) {
+    if ((tab === 'distribution' || tab === 'remaining') && !stockInFinished) {
+        showToast('Finish the Stock in step first before proceeding');
+        return;
+    }
+    currentStockTab = tab;
+    document.querySelectorAll('.stock-pill-tab').forEach(b => b.classList.remove('active'));
+    const target = btn || document.getElementById('tabBtn-' + tab);
+    if (target) target.classList.add('active');
+
+    document.querySelectorAll('.stock-tab-pane').forEach(p => p.classList.add('hidden'));
+    const pane = document.getElementById(tab + '-pane');
+    if (pane) pane.classList.remove('hidden');
+
+    const hints = {
+        stockin: 'Record incoming deliveries',
+        distribution: 'Divide stock to own and other stalls',
+        remaining: 'List remaining stocks of the day'
+    };
+    document.getElementById('stockTabHint').textContent = hints[tab] || '';
+
+    if (tab === 'distribution') refreshDistributions();
+    if (tab === 'remaining') refreshRemaining();
+}
+
+function updateTabLocks() {
+    const distBtn = document.getElementById('tabBtn-distribution');
+    const remBtn = document.getElementById('tabBtn-remaining');
+    [distBtn, remBtn].forEach(btn => {
+        if (!btn) return;
+        const lock = btn.querySelector('.lock-icon');
+        if (stockInFinished) {
+            btn.classList.remove('locked');
+            if (lock) lock.classList.add('hidden');
+        } else {
+            btn.classList.add('locked');
+            if (lock) lock.classList.remove('hidden');
+        }
+    });
+
+    const pill = document.getElementById('workflowStatusPill');
+    if (stockInFinished) {
+        pill.style.background = '#ECFDF5';
+        pill.style.color = '#047857';
+        pill.style.borderColor = '#A7F3D0';
+        pill.innerHTML = '<span style="width:8px;height:8px;border-radius:999px;background:#10B981;"></span> Stock in finished · Distribution unlocked';
+    } else {
+        pill.style.background = '#FEF3C7';
+        pill.style.color = '#92400E';
+        pill.style.borderColor = '#FDE68A';
+        pill.innerHTML = '<span style="width:8px;height:8px;border-radius:999px;background:#D97706;"></span> Stock in pending';
+    }
+}
+
+async function refreshStockIn() {
+    const data = await api('/api/inventory/stock-in');
+    stockInFinished = data.stockInFinished;
+
+    document.getElementById('siTotalKg').textContent = kgFmt(data.totalKg);
+    document.getElementById('siTotalCost').textContent = peso(data.totalCost);
+    document.getElementById('siActiveSupplier').textContent = data.activeSupplier || '—';
+    document.getElementById('siBatchCount').textContent = `${data.batches.length} batch${data.batches.length === 1 ? '' : 'es'}`;
+
+    const list = document.getElementById('stockinList');
+    if (!data.batches.length) {
+        list.innerHTML = `<div style="padding:20px;text-align:center;font-size:12.5px;color:var(--text-sec);">No deliveries recorded yet today.</div>`;
+    } else {
+        list.innerHTML = data.batches.map(b => `
+            <div style="padding:14px 16px;border-bottom:1px solid var(--table-divider);">
+                <div style="display:flex;justify-content:space-between;gap:8px;">
+                    <div>
+                        <div style="font-size:13.5px;font-weight:700;">${b.supplier} <span style="font-size:11px;font-family:monospace;color:var(--text-sec);">${b.ref}</span></div>
+                        <div style="font-size:11.5px;color:var(--text-sec);">${b.time}</div>
+                    </div>
+                    <div style="font-size:13px;font-weight:800;">${kgFmt(b.total_kg)}</div>
+                </div>
+                <div style="margin-top:8px;padding-left:8px;border-left:2px solid var(--border);">
+                    ${b.items.map(i => `<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0;"><span style="color:var(--text-sec);">${i.product}</span><span style="font-weight:700;">${kgFmt(i.kg)}</span></div>`).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    const formCard = document.getElementById('siFormCard');
+    const banner = document.getElementById('siCompletedBanner');
+    const finishBtn = document.getElementById('finishStockInBtn');
+
+    if (stockInFinished) {
+        formCard.classList.add('hidden');
+        banner.classList.remove('hidden');
+        document.getElementById('siCompletedMeta').textContent = `Finished at ${data.finishedAt || ''} · ${data.batches.length} batch${data.batches.length === 1 ? '' : 'es'}`;
+    } else {
+        formCard.classList.remove('hidden');
+        banner.classList.add('hidden');
+        finishBtn.disabled = data.batches.length === 0;
+        finishBtn.style.opacity = data.batches.length === 0 ? '.4' : '1';
+    }
+
+    updateTabLocks();
+    updateDistProduct();
+}
+
+function addSiRow(defaultProduct = 'Whole Chicken', defaultKg = '') {
+    const rows = document.getElementById('siRows');
+    const row = document.createElement('div');
+    row.className = 'si-row';
+    row.style.display = 'grid';
+    row.style.gridTemplateColumns = '1.6fr 1fr auto';
+    row.style.gap = '10px';
+    row.style.alignItems = 'end';
+
+    const opts = products.map(p => `<option value="${p.id}" ${p.name === defaultProduct ? 'selected' : ''}>${p.name}</option>`).join('');
+    row.innerHTML = `
+        <div>
+            <label style="display:block;font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:4px;">Product</label>
+            <select class="si-product control" style="width:100%;height:40px;">${opts}</select>
+        </div>
+        <div>
+            <label style="display:block;font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:4px;">Weight received (kg)</label>
+            <input type="number" step="0.001" min="0" value="${defaultKg}" placeholder="0.000" class="si-kg control" style="width:100%;height:40px;">
+        </div>
+        <button type="button" onclick="removeSiRow(this)" class="btn btn-sm" style="background:#FFF1F2;color:#BE123C;border:1px solid #FECDD3;">Remove</button>
+    `;
+    rows.appendChild(row);
+    row.querySelectorAll('input').forEach(inp => inp.addEventListener('input', updateSiPreview));
+    updateSiPreview();
+}
+
+function removeSiRow(btn) {
+    const rows = document.querySelectorAll('#siRows .si-row');
+    if (rows.length <= 1) {
+        btn.closest('.si-row').querySelector('.si-kg').value = '';
+        updateSiPreview();
+        return;
+    }
+    btn.closest('.si-row').remove();
+    updateSiPreview();
+}
+
+function collectSiItems() {
+    const rows = document.querySelectorAll('#siRows .si-row');
+    const items = [];
+    rows.forEach(row => {
+        const product_id = Number(row.querySelector('.si-product').value);
+        const kg = parseFloat(row.querySelector('.si-kg').value) || 0;
+        if (kg > 0) items.push({ product_id, kg });
+    });
+    return items;
+}
+
+function updateSiPreview() {
+    const items = collectSiItems();
+    const totalKg = items.reduce((s, i) => s + i.kg, 0);
+    document.getElementById('siFormPreview').textContent = `${items.length} product${items.length === 1 ? '' : 's'} · ${kgFmt(totalKg)}`;
+}
+
+async function recordStockIn() {
+    const supplier = document.getElementById('siSupplier').value;
+    const items = collectSiItems();
+    if (!items.length) return showToast('Add at least one product with weight');
+    try {
+        await api('/api/inventory/stock-in', { method: 'POST', body: { supplier, items } });
+        document.getElementById('siRows').innerHTML = '';
+        addSiRow('Whole Chicken', '');
+        addSiRow('Feet', '');
+        await refreshStockIn();
+        showToast(`Delivery added from ${supplier}`);
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+async function finishStockIn() {
+    try {
+        await api('/api/inventory/stock-in/finish', { method: 'POST' });
+        await refreshStockIn();
+        showToast('Stock in finished. Distribution is now unlocked.');
+        switchStockTab('distribution');
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+async function reopenStockIn() {
+    await api('/api/inventory/stock-in/reopen', { method: 'POST' });
+    await refreshStockIn();
+    switchStockTab('stockin');
+    showToast('Stock in reopened');
+}
+
+// Distribution
+async function refreshDistributions() {
+    const data = await api('/api/inventory/distributions');
+    document.getElementById('distOwnTotal').textContent = kgFmt(data.ownTotal);
+    document.getElementById('distOtherTotal').textContent = kgFmt(data.otherTotal);
+    document.getElementById('distCount').textContent = `${data.distributions.length} transfer${data.distributions.length === 1 ? '' : 's'}`;
+
+    const list = document.getElementById('distributionList');
+    if (!data.distributions.length) {
+        list.innerHTML = `<div style="padding:20px;text-align:center;font-size:12.5px;color:var(--text-sec);">No distributions recorded yet today.</div>`;
+    } else {
+        list.innerHTML = data.distributions.map(d => `
+            <div style="padding:14px 16px;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--table-divider);">
+                <div>
+                    <div style="font-size:13.5px;font-weight:700;">${d.product_name}</div>
+                    <div style="font-size:11.5px;color:var(--text-sec);">${d.ref} · ${d.time}</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:12.5px;font-weight:700;color:var(--brand);">Own: ${kgFmt(d.own_kg)}</div>
+                    <div style="font-size:12.5px;font-weight:700;color:var(--teal);">Other: ${kgFmt(d.other_kg)}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+function updateDistProduct() {
+    const sel = document.getElementById('distProduct');
+    if (!sel) return;
+    const prod = products.find(p => p.id === Number(sel.value));
+    const avail = prod ? prod.available_kg : 0;
+    document.getElementById('distAvailable').textContent = kgFmt(avail);
+    updateDistUnallocated();
+}
+
+function updateDistUnallocated() {
+    const sel = document.getElementById('distProduct');
+    const prod = products.find(p => p.id === Number(sel.value));
+    const avail = prod ? prod.available_kg : 0;
+    const own = parseFloat(document.getElementById('distOwn').value) || 0;
+    const other = parseFloat(document.getElementById('distOther').value) || 0;
+    document.getElementById('distUnallocated').textContent = kgFmt(Math.max(0, avail - own - other));
+}
+
+async function confirmDistribution() {
+    const product_id = Number(document.getElementById('distProduct').value);
+    const own_kg = parseFloat(document.getElementById('distOwn').value) || 0;
+    const other_kg = parseFloat(document.getElementById('distOther').value) || 0;
+    if (own_kg <= 0 && other_kg <= 0) return showToast('Enter weight for own or other stall');
+    try {
+        await api('/api/inventory/distributions', { method: 'POST', body: { product_id, own_kg, other_kg } });
+        document.getElementById('distOwn').value = '';
+        document.getElementById('distOther').value = '';
+        await loadInventory();
+        showToast('Distribution confirmed');
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+// Remaining
+async function refreshRemaining() {
+    const data = await api('/api/inventory/remaining');
+    document.getElementById('remComputedWhole').textContent = kgFmt(data.computedWholeKg);
+    document.getElementById('remTotalKg').textContent = kgFmt(data.totalKg);
+    document.getElementById('remEntryCount').textContent = String(data.entries.length);
+
+    const list = document.getElementById('remainingList');
+    if (!data.entries.length) {
+        list.innerHTML = `<div style="padding:20px;text-align:center;font-size:12.5px;color:var(--text-sec);">No remaining stocks listed yet. Use the form above to add entries.</div>`;
+    } else {
+        list.innerHTML = data.entries.map(r => `
+            <div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--table-divider);">
+                <div>
+                    <div style="font-size:13.5px;font-weight:700;">${r.product_name}</div>
+                    <div style="font-size:11.5px;color:var(--text-sec);">${r.location} · ${r.ref} · ${r.time}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <span style="font-size:14px;font-weight:800;">${kgFmt(r.kg)}</span>
+                    <button type="button" onclick="deleteRemaining(${r.id})" class="btn btn-sm" style="background:#FFF1F2;color:#BE123C;border:1px solid #FECDD3;">Remove</button>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+async function addRemainingEntry() {
+    const product_id = Number(document.getElementById('remProduct').value);
+    const location = document.getElementById('remLocation').value;
+    const kg = parseFloat(document.getElementById('remKg').value) || 0;
+    if (kg <= 0) return showToast('Enter remaining weight in kg');
+    try {
+        await api('/api/inventory/remaining', { method: 'POST', body: { product_id, location, kg } });
+        document.getElementById('remKg').value = '';
+        await refreshRemaining();
+        showToast('Remaining entry listed');
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+async function deleteRemaining(id) {
+    await api(`/api/inventory/remaining/${id}`, { method: 'DELETE' });
+    await refreshRemaining();
+    showToast('Remaining entry removed');
+}
+
+function prefillComputedWhole() {
+    const whole = products.find(p => p.name === 'Whole Chicken');
+    if (!whole) return;
+    document.getElementById('remProduct').value = String(whole.id);
+    document.getElementById('remLocation').value = 'Main Storage';
+    document.getElementById('remKg').value = whole.available_kg.toFixed(3);
+    showToast('Computed Whole Chicken remaining filled in');
+}
+
+// ================= EXPENSE MODAL =================
+function openExpenseModal() {
+    document.getElementById('expenseRows').innerHTML = '';
+    addExpenseRow();
+    document.getElementById('expenseModal').classList.remove('modal-hidden');
+}
+function closeExpenseModal() {
+    document.getElementById('expenseModal').classList.add('modal-hidden');
+}
+
+function addExpenseRow() {
+    const container = document.getElementById('expenseRows');
+    const row = document.createElement('div');
+    row.className = 'exp-row';
+    row.style.cssText = 'background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;';
+    row.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--text-sec);">Expense item</span>
+            <button type="button" onclick="removeExpenseRow(this)" style="width:28px;height:28px;border-radius:8px;border:none;background:#FFF1F2;color:#BE123C;font-weight:700;">✕</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1.2fr .8fr 1.2fr;gap:10px;">
+            <div>
+                <label style="display:block;font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:4px;">Category</label>
+                <select class="exp-category control" style="width:100%;height:38px;">${CATEGORIES.map(c => `<option>${c}</option>`).join('')}</select>
+            </div>
+            <div>
+                <label style="display:block;font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:4px;">Amount (₱)</label>
+                <input type="number" step="0.01" placeholder="0.00" class="exp-amount control" style="width:100%;height:38px;">
+            </div>
+            <div>
+                <label style="display:block;font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:4px;">Description</label>
+                <input type="text" placeholder="Optional note" class="exp-desc control" style="width:100%;height:38px;">
+            </div>
+        </div>
+    `;
+    container.appendChild(row);
+    row.querySelectorAll('input').forEach(inp => inp.addEventListener('input', updateBatchSummary));
+    updateBatchSummary();
+}
+
+function removeExpenseRow(btn) {
+    const rows = document.querySelectorAll('#expenseRows .exp-row');
+    if (rows.length <= 1) {
+        const r = btn.closest('.exp-row');
+        r.querySelector('.exp-amount').value = '';
+        r.querySelector('.exp-desc').value = '';
+        updateBatchSummary();
+        return;
+    }
+    btn.closest('.exp-row').remove();
+    updateBatchSummary();
+}
+
+function collectBatchRows() {
+    const rows = document.querySelectorAll('#expenseRows .exp-row');
+    const items = [];
+    rows.forEach(row => {
+        const category = row.querySelector('.exp-category').value;
+        const amount = parseFloat(row.querySelector('.exp-amount').value) || 0;
+        const description = row.querySelector('.exp-desc').value.trim();
+        if (amount > 0) items.push({ category, amount, description });
+    });
+    return items;
+}
+
+function updateBatchSummary() {
+    const items = collectBatchRows();
+    const total = items.reduce((s, i) => s + i.amount, 0);
+    document.getElementById('batchTotal').textContent = peso(total);
+    document.getElementById('batchMeta').textContent = `${items.length} item${items.length === 1 ? '' : 's'} ready`;
+}
+
+async function handleRecordBatch() {
+    const items = collectBatchRows();
+    if (!items.length) return showToast('Enter at least one expense with an amount');
+    const btn = document.getElementById('recordBatchBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+    try {
+        await api('/api/expenses/batch', { method: 'POST', body: { items } });
+        closeExpenseModal();
+        await loadDashboard();
+        showToast('Expense batch recorded');
+    } catch (err) {
+        showToast(err.message);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Record batch';
+    }
+}
+
+// ================= SALE MODAL =================
+function openSaleModal() {
+    if (!products.length) {
+        api('/api/products').then(p => { products = p; populateProductSelects(); });
+    }
+    document.getElementById('saleModal').classList.remove('modal-hidden');
+}
+function closeSaleModal() {
+    document.getElementById('saleModal').classList.add('modal-hidden');
+}
+
+async function submitSale() {
+    const product_id = Number(document.getElementById('saleProduct').value);
+    const weight_kg = parseFloat(document.getElementById('saleKg').value) || 0;
+    const unit_price = parseFloat(document.getElementById('salePrice').value) || 0;
+    const payment_method = document.getElementById('salePayment').value;
+    if (weight_kg <= 0) return showToast('Enter valid weight');
+    try {
+        await api('/api/sales', { method: 'POST', body: { product_id, weight_kg, unit_price, payment_method } });
+        closeSaleModal();
+        await loadDashboard();
+        showToast('Sale recorded');
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+// ================= EMPLOYEES =================
+async function loadEmployees() {
+    const employees = await api('/api/employees');
+    const list = document.getElementById('employeesList');
+    list.innerHTML = employees.map(e => {
+        const badge = e.status === 'present' ? 'background:#ECFDF5;color:#047857' :
+            e.status === 'late' ? 'background:#FEF3C7;color:#92400E' :
+            e.status === 'absent' ? 'background:#FFF1F2;color:#BE123C' :
+            'background:#F3E8FF;color:#6B21A8';
+        return `
+            <div style="padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--table-divider);">
+                <div>
+                    <div style="font-size:14px;font-weight:700;">${e.name}</div>
+                    <div style="font-size:11.5px;color:var(--text-sec);">${e.role} · ${e.location} · In ${e.time_in || '—'} · Out ${e.time_out || '—'}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;${badge}">${e.status}</span>
+                    ${!e.time_in ? `<button onclick="clockEmp(${e.id}, 'in')" class="btn btn-primary btn-sm">Clock In</button>` : ''}
+                    ${e.time_in && !e.time_out ? `<button onclick="clockEmp(${e.id}, 'out')" class="btn btn-sm" style="background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;">Clock Out</button>` : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function clockEmp(id, action) {
+    await api(`/api/employees/${id}/clock`, { method: 'POST', body: { action } });
+    await loadEmployees();
+    showToast(`Employee clocked ${action}`);
+}
+
+// ================= TOAST =================
+let toastTimer;
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.opacity = '1';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2200);
+}
+
+// ================= INIT =================
+document.addEventListener('DOMContentLoaded', () => {
+    loadDashboard();
+    Promise.all([api('/api/products'), api('/api/suppliers')]).then(([p, s]) => {
+        products = p; suppliers = s;
+        populateSupplierSelect();
+        populateProductSelects();
+    });
+});
+
+document.addEventListener('input', e => {
+    if (e.target && (e.target.id === 'distOwn' || e.target.id === 'distOther')) updateDistUnallocated();
+});
+</script>
+</body>
+</html>
