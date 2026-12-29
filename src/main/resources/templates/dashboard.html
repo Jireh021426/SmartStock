@@ -18,16 +18,13 @@
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
 <link rel="stylesheet" th:href="@{/css/dashboard-charts-reference.css(v=4)}">
-<link rel="stylesheet" media="screen and (max-width: 1099px)"
-      th:href="@{/css/admin-dashboard-mobile.css(v=ios4)}">
 <link rel="stylesheet" media="screen and (max-width:767px)" th:href="@{/css/phone.css(v=3)}">
-<script defer th:src="@{/js/phone.js(v=5)}"></script>
-<div th:replace="~{fragments/navigation :: mobileHero('Dashboard', ${#temporals.format(periodStart, 'd MMM yyyy') + ' – ' + #temporals.format(periodLastDay, 'd MMM yyyy')})}"></div>
-<link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/dashboard-portal.css(v=10)}">
+<script defer th:src="@{/js/phone.js(v=6)}"></script>
+<link rel="stylesheet" media="screen" th:href="@{/css/dashboard-portal.css(v=11)}">
 <script defer th:src="@{/js/dashboard-overview.js(v=2)}"></script>
 <link rel="stylesheet" media="screen and (min-width:1100px)" th:href="@{/css/portal-search.css(v=1)}">
 <script defer th:src="@{/js/portal-search.js(v=1)}"></script>
-<main class="dashboard-page">
+<main class="dashboard-page" id="portal-workspace">
 
     <div class="heading">
         <div class="dashboard-intro">
@@ -175,6 +172,7 @@
                     <p class="metric-label" th:text="${kpi.label == 'Total sales' ? 'Total revenue' : 'Total collected'}"></p>
                     <p class="metric-value" th:classappend="${!kpi.result or kpi.amount.signum() == 0 ? '' : (kpi.amount.signum() > 0 ? 'result-positive' : 'result-negative')}"
                        th:text="|&#8369;${#numbers.formatDecimal(kpi.amount, 1, 'COMMA', 2, 'POINT')}|"></p>
+                    <p class="portal-note" th:if="${kpi.change == null and kpi.amount.signum() == 0}">New</p>
                     <p class="metric-comparison" th:if="${kpi.change != null or kpi.amount.signum() != 0}"
                        th:attr="data-change=${kpi.change},data-amount-sign=${kpi.amount.signum()},data-cost=${kpi.secondary and !kpi.result}">
                         <span></span> <span class="comparison-period">vs previous period</span>
@@ -317,7 +315,7 @@
     </section>
     </div>
 
-    <section class="panel portal-profit" th:if="${locationGrossProfit != null and !#lists.isEmpty(locationGrossProfit)}">
+    <section class="panel portal-profit" th:if="${locationGrossProfit != null}">
         <h3>Gross profit by location and product</h3>
         <details><summary>By sales location<strong hidden class="portal-profit-total" th:text="|PHP ${#numbers.formatDecimal(gross, 1, 'COMMA', 2, 'POINT')}|"></strong></summary>
             <ul><li th:each="r : ${locationGrossProfit}" th:text="|${r.key} / PHP ${r.value}|"></li></ul>
@@ -325,7 +323,7 @@
         <details><summary>By product<strong hidden class="portal-profit-total" th:text="|PHP ${#numbers.formatDecimal(gross, 1, 'COMMA', 2, 'POINT')}|"></strong></summary>
             <ul><li th:each="r : ${productGrossProfit}" th:text="|${r.key} / PHP ${r.value}|"></li></ul>
         </details>
-        <div hidden class="overview-margin" th:attr="data-result=${estimatedResult},data-sales=${revenue}">Net margin <strong></strong></div>
+        <div hidden class="overview-margin" th:attr="data-result=${estimatedResult},data-sales=${revenue}">Net margin <strong>—</strong></div>
     </section>
     <section class="panel forecast-panel" th:if="${forecast != null}" aria-label="Next 7 days forecast">
         <div class="forecast-header">
@@ -429,8 +427,8 @@
                 </div>
                 <div>
                     <dt>Paid at sale</dt>
-                    <dd id="paidAtSale"
-                        th:attr="data-cash=${cashSales},data-gcash=${gcashSales},data-credit=${creditSales}">—</dd>
+                    <dd id="paidAtSale" style="--paid:0%"
+                        th:attr="data-cash=${cashSales},data-gcash=${gcashSales},data-credit=${creditSales}">0%</dd>
                 </div>
             </dl>
         </div>
@@ -494,6 +492,7 @@
                     <p class="metric-value" th:classappend="${!kpi.result or kpi.amount.signum() == 0 ? '' : (kpi.amount.signum() > 0 ? 'result-positive' : 'result-negative')}"
                        th:text="|&#8369;${#numbers.formatDecimal(kpi.amount, 1, 'COMMA', 2, 'POINT')}|"></p>
                     <p class="portal-note" th:if="${kpi.label == 'Operating expenses'}" th:text="|${#lists.size(reportExpenses)} ${#lists.size(reportExpenses) == 1 ? 'entry' : 'entries'}|"></p>
+                    <p class="portal-note" th:if="${kpi.label != 'Operating expenses' and kpi.change == null and kpi.amount.signum() == 0}">New</p>
                     <p class="metric-comparison" th:if="${kpi.label != 'Operating expenses' and (kpi.change != null or kpi.amount.signum() != 0)}"
                        th:attr="data-change=${kpi.change},data-amount-sign=${kpi.amount.signum()},data-cost=${kpi.secondary and !kpi.result}">
                         <span></span> <span class="comparison-period">vs previous period</span>

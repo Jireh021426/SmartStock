@@ -37,13 +37,56 @@
         .steps {display:none}
         nav {width:100%;padding:3px;gap:2px}
         nav button:not(#batchDeliveryForm button) {flex:1;padding:6px 2px;font-size:11px}
-        nav button[aria-disabled=true] {background:#eef2f7;color:#44506a}
-    nav button:not([aria-pressed=true],[aria-disabled=true]):hover {background:#e6efff;color:#0f1b33}
-    & button[aria-disabled=true]::before {display:none}
+        & button[aria-disabled=true]::before {display:none}
         #split :is(input,select) {font-size:16px}
     }
 }
 @media(prefers-reduced-motion:no-preference) {
     #flow .line {animation:stock-row .25s ease both}
     @keyframes stock-row {from {opacity:0;transform:translateY(5px)}}
+}
+:root body#delivery-portal main.stock-in {
+    max-width:1600px !important;padding:32px 40px 48px !important;
+    .delivery-intro {margin:0 0 0 52px;font-size:13px;color:#5b6577}
+    #flow {padding:22px;box-shadow:0 1px 2px #0f1b3308}
+    #flow > header {
+        background:white;position:static;height:auto;min-height:0;box-shadow:none;
+        padding:16px 22px;margin:-22px -22px 22px;border-radius:16px 16px 0 0;
+        display:flex;justify-content:space-between;border-bottom:1px solid #e3e9f0
+    }
+    #flow nav {margin:0;padding:6px;gap:6px;display:flex;flex-wrap:wrap;background:#f4f6fa}
+    #flow nav button {padding:10px 18px;min-height:0;font:700 13.5px/1 "SmartStock Inter",sans-serif;border:0}
+    #flow nav button:not([aria-pressed=true]) {background:transparent;color:#5b6577}
+    #flow nav button[aria-disabled=true] {background:#eef2f7;color:#7c8799}
+    #flow .steps {display:none}
+    #flow .meters {margin:0 0 18px;gap:24px}
+    #valueIn {color:#1746a2}
+    #flow .meters > div {font-size:11px}
+    #flow .meters strong {font-size:20px;font-weight:800;margin-top:4px}
+    #flow #vendor {font-size:16px}
+    #entrySlot {border:1px solid #e3e9f0;border-radius:12px;padding:16px;background:#fafcfe;margin-bottom:18px}
+    #entrySlot:empty,#entrySlot:has(form[hidden]) {display:none}
+    #entrySlot .batch-workspace {display:block}
+    #entrySlot .batch-entry {gap:12px}
+    #entrySlot .panel {border:0;background:transparent;box-shadow:none;padding:0 !important}
+    #entrySlot .panel h2::before {display:none}
+    #entrySlot .panel h2 {font:800 16px "SmartStock Inter",sans-serif !important}
+    #entrySlot .batch-summary {position:static;margin-top:14px;border-top:1px solid #e3e9f0;padding-top:12px !important}
+    #entrySlot .batch-summary :is(h2,.delivery-note) {display:none !important}
+    #entrySlot :is(.batch-totals,.batch-actions) {display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+    #entrySlot .batch-totals > div {display:flex;gap:8px;padding:0;background:none;border:0}
+    #entrySlot .batch-totals :is(dt,dd) {font-size:13px !important;margin:0}
+    #entrySlot .batch-actions {justify-content:flex-end}
+    #entrySlot .batch-actions .btn {width:auto;min-height:36px;height:36px;border-radius:8px}
+    @media(max-width:767px) {
+        padding:20px 16px 40px !important;
+        .delivery-intro {margin:0}
+        #flow .meters {grid-template-columns:1fr;gap:10px}
+        #flow nav button {padding:8px 4px;font-size:11px}
+    }
+}
+:root body#delivery-portal #flow #entrySlot {
+    .batch-workspace .panel {background:transparent !important;border:0 !important;box-shadow:none !important}
+    .batch-summary .batch-actions {flex-direction:row !important;display:flex !important;justify-content:flex-end !important}
+    .batch-summary .batch-actions > * {flex:0 0 auto}
 }

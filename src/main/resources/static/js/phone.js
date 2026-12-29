@@ -153,7 +153,7 @@
     return script;
   }
   if (pos) {
-    const quickSale = $('.admin-actions a:first-child');
+    const quickSale = $('#portal-workspace .dashboard-desktop-actions a[href$="/sales/new"]') || $('.admin-actions a:first-child');
     if (quickSale) quickSale.onclick = e => { e.preventDefault(); sale(); };
     const sales = $('.sales-page');
     if (sales) {
@@ -377,7 +377,7 @@
   $('.ss-nav-drawer').addEventListener('close',() => highlight(selected));
   window.addEventListener('pageshow',() => highlight(selected));
   const wallet = $('.ios-wallet');
-  if (wallet) {
+  if (wallet && !$('#portal-workspace')) {
     const date = $('.admin-hero p');
     const dates = $('.heading');
     const toggle = button(date.textContent + '  \u2304', () => {
