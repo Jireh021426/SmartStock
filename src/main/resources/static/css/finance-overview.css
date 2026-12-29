@@ -64,9 +64,8 @@
 
 :root body:has(main.erp-finance) {
     background:#f4f7fb;
-    .ss-shell a.ss-nav-alert[data-unread]:not([data-unread=""])::before {background:#f43f5e}
-    ::-webkit-scrollbar {width:6px;height:6px}
-    ::-webkit-scrollbar-thumb {background:#cbd5e1;border-radius:6px}
+    main.erp-finance ::-webkit-scrollbar {width:6px;height:6px}
+    main.erp-finance ::-webkit-scrollbar-thumb {background:#cbd5e1;border-radius:6px}
 }
 :root body main.erp-finance[data-ss-finance] {
     max-width:1600px;margin-inline:auto;padding:24px;box-sizing:border-box;
@@ -113,20 +112,6 @@
         #allocation-form > label:has([name=remittanceId],[name=date]) {grid-column:span 3}
         #allocation-form > label:has([name=reference]) {grid-column:span 4}
         #allocation-form > label.erp-wide {grid-column:span 8}
-    }
-}
-@media(min-width:1100px){
-    :root body:has(main.erp-finance) {
-        padding-top:64px !important;
-        > header.ss-shell .smart-topbar {height:64px !important;min-height:64px !important;background:#ffffffd9 !important;backdrop-filter:blur(12px)}
-        &:not(.ss-sidebar-collapsed) {
-            padding-left:256px !important;
-            > header.ss-shell .smart-topbar {left:256px !important}
-            .ss-shell #ss-sidebar {width:256px !important;background:white !important;border-right:1px solid #e2e8f0}
-            .ss-sidebar-heading {height:64px}
-            .ss-nav-group:has(a.active) > a {border-left:2px solid #dbeafe}
-            #ss-sidebar a.active {color:#1e40af !important;background:#eff6ff !important}
-        }
     }
 }
 @media(min-width:1024px) and (max-width:1400px){
