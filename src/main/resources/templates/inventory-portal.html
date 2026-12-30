@@ -13,13 +13,13 @@
 
     <link rel="stylesheet" th:href="@{/css/design-system.css(v=20261211)}">
     <link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/history-portal.css(v=2)}">
-<link rel="stylesheet" th:href="@{/css/inventory-portal.css(v=2)}">
+<link rel="stylesheet" th:href="@{/css/inventory-portal.css(v=3)}">
 <main class="inventory-history" id="inventory-workspace">
   <div class="ss-list-heading">
-      <h1 th:text="${title}"></h1>
-      <p class="ledger-description" hidden th:if="${incoming}">Incoming stock from suppliers and production, excluding internal transfers.</p>
-      <p class="ledger-description" hidden th:if="${remaining}">Current on-hand stock by product and location, valued at cost.</p>
-      <p class="ledger-description" hidden th:unless="${incoming or remaining}">Sales and stall credit deliveries. Internal transfers appear in Stock History.</p>
+    <h1 th:text="${title}"></h1>
+    <p class="ledger-description" th:if="${incoming}">Incoming stock from suppliers and production, excluding internal transfers.</p>
+    <p class="ledger-description" th:if="${remaining}">Current on-hand stock by product and location, valued at cost.</p>
+    <p class="ledger-description" th:unless="${incoming or remaining}">Sales and stall credit deliveries. Internal transfers appear in Stock History.</p>
     <a class="btn btn-primary" th:if="${incoming}" th:href="@{/inventory/new}">+ Record Stock In</a>
     <a class="btn btn-primary" th:if="${remaining}" th:href="@{/inventory/new(type='STOCK_OUT')}">+ Record Stock Loss</a>
     <details th:unless="${remaining or incoming}">
@@ -57,9 +57,13 @@
       </table>
     </div>
     <footer class="ss-list-footer" th:if="${last > 0}">
-      <a class="page-button" th:if="${page > 0}" th:href="|?page=${page - 1}|">Previous</a>
       <span th:text="|Page ${page + 1} of ${last + 1}|"></span>
-      <a class="page-button" th:if="${page < last}" th:href="|?page=${page + 1}|">Next</a>
+      <nav class="ss-list-pages" aria-label="Inventory pages">
+        <a class="page-button" th:if="${page > 0}" th:href="|?page=${page - 1}|">Previous</a>
+        <a class="page-button" th:each="n : ${#numbers.sequence(page > 0 ? page - 1 : 0, page < last ? page + 1 : last)}"
+           th:href="|?page=${n}|" th:attr="aria-current=${n == page ? 'page' : null}" th:text="${n + 1}"></a>
+        <a class="page-button" th:if="${page < last}" th:href="|?page=${page + 1}|">Next</a>
+      </nav>
     </footer>
   </section>
 </main>

@@ -287,6 +287,21 @@ class InventoryVisibilitySecurityTest {
     // ========================================
 
     @Test
+    @org.springframework.transaction.annotation.Transactional
+    void stockInShowsNumberedPagesAndClampsNegativePage() throws Exception {
+        var product = movements.findById(movementId).orElseThrow().getProduct();
+        for (int i = 0; i < 25; i++) {
+            movements.save(new StockMovement(product, MovementType.STOCK_IN, BigDecimal.ONE, movementReason));
+        }
+        movements.flush();
+        String html = mvc.perform(get("/inventory/stock-in?page=-1").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(html.contains("Page 1 of "));
+        assertTrue(html.contains("href=\"?page=1\""));
+        assertTrue(html.contains(productName));
+    }
+
+    @Test
     void inventoryPortalIsAdminOnly() throws Exception {
         for (String section : List.of("stock-in", "distribution", "remaining")) {
             String url = "/inventory/" + section;

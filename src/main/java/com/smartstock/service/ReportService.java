@@ -453,7 +453,7 @@ public class ReportService {
                     || !amount.matches("[0-9]{1,12}([.][0-9]{1,2})?") || new BigDecimal(amount).signum() <= 0) {
                 throw new IllegalArgumentException("Check expense row " + (i + 1) + " and enter a positive amount with up to two decimals.");
             }
-            batch.add(new Expense(category, new BigDecimal(amount), note.isEmpty() ? "—" : note));
+            batch.add(new Expense(category, new BigDecimal(amount), note.isEmpty() ? "â€”" : note));
         }
         expenses.saveAll(batch);
         return batch.size();
