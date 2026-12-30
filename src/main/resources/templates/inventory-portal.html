@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title th:text="|${title} &middot; SmartStock|"></title>
+<link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header th:replace="~{fragments/navigation :: siteHeader}"></header>
+<link rel="stylesheet" th:href="@{/css/inventory-portal.css}">
+<main id="inventory-workspace">
+  <div class="flow-head">
+    <div>
+      <h1 th:text="${title}"></h1>
+      <p th:if="${incoming}">Incoming stock from suppliers and production, excluding internal transfers.</p>
+      <p th:if="${remaining}">Current on-hand stock by product and location, valued at cost.</p>
+      <p th:unless="${incoming or remaining}">Sales and stall credit deliveries. Internal transfers appear in Stock History.</p>
+    </div>
+    <a class="flow-primary" th:if="${incoming}" th:href="@{/inventory/new}">+ Record Stock In</a>
+    <a class="flow-primary" th:if="${remaining}" th:href="@{/inventory/new(type='STOCK_OUT')}">+ Record Stock Loss</a>
+    <details th:unless="${remaining or incoming}">
+      <summary class="flow-primary">+ Record Distribution</summary>
+      <nav><a th:href="@{/sales/new}">New Sale</a><a th:href="@{/own-stalls}">Own Stall Delivery</a><a th:href="@{/other-stalls}">Other Stall Delivery</a><a th:href="@{/transfers}">Internal Transfer</a></nav>
+    </details>
+  </div>
+  <div class="flow-stats">
+    <div><span th:text="${remaining ? 'Remaining (kg)' : incoming ? 'Stock In (kg)' : 'Distributed (kg)'}"></span><strong th:text="${#numbers.formatDecimal(stats[1],1,'COMMA',3,'POINT')}"></strong></div>
+    <div>Locations<strong th:text="${stats[2]}"></strong></div>
+    <div><span th:text="${remaining ? 'Product and location pairs' : 'Movement entries'}"></span><strong th:text="${stats[0]}"></strong></div>
+  </div>
+  <section>
+    <h2 th:text="${remaining ? 'Remaining Stock' : incoming ? 'Stock-In Records' : 'Distribution Records'}"></h2>
+    <div class="flow-table">
+      <table>
+        <thead><tr>
+          <th:block th:unless="${remaining}"><th>Business Date</th><th>Movement ID</th><th>Details</th><th th:if="${incoming}">Supplier</th></th:block>
+          <th>Product</th><th>Location</th><th class="num">Weight (kg)</th><th class="num" th:if="${remaining or incoming}">Cost (PHP)</th>
+        </tr></thead>
+        <tbody>
+          <tr th:if="${rows.isEmpty()}"><td th:colspan="${remaining ? 4 : incoming ? 8 : 6}">No records yet.</td></tr>
+          <tr th:each="r : ${rows}">
+            <th:block th:unless="${remaining}">
+              <td th:text="${r[0] ?: #temporals.format(r[1], 'yyyy-MM-dd')}"></td>
+              <td th:text="${r[2]}"></td><td th:text="${r[3]}"></td>
+              <td th:if="${incoming}" th:text="${r[7] ?: '-'}"></td>
+            </th:block>
+            <td th:text="${remaining ? r[0] : r[4]}"></td>
+            <td th:text="${(remaining ? r[1] : r[5]) ?: '-'}"></td>
+            <td class="num" th:text="${#numbers.formatDecimal(remaining ? r[2] : r[6],1,'COMMA',3,'POINT')}"></td>
+            <td class="num" th:if="${remaining or incoming}" th:with="cost=${remaining ? r[3] : r[8]}" th:text="${cost == null ? '-' : #numbers.formatDecimal(cost,1,'COMMA',2,'POINT')}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <footer th:if="${last > 0}">
+      <a th:if="${page > 0}" th:href="|?page=${page - 1}|">Previous</a>
+      <span th:text="|Page ${page + 1} of ${last + 1}|"></span>
+      <a th:if="${page < last}" th:href="|?page=${page + 1}|">Next</a>
+    </footer>
+  </section>
+</main>
+</body>
+</html>

@@ -46,7 +46,7 @@
     .ss-shell .ss-sidebar-heading .ss-wordmark {
         font: 700 26px/1 var(--portal-display) !important;
         letter-spacing: -.025em;
-        color: var(--portal-teal) !important;
+        color: var(--portal-ink) !important;
     }
     .ss-shell .ss-sidebar-heading .ss-wordmark span { color: var(--portal-ink) !important; }
     .ss-sidebar-heading .ss-wordmark::after {

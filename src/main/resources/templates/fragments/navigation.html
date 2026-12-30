@@ -113,6 +113,10 @@
             <details class="ss-nav-group" open>
                 <summary><svg class="ss-nav-icon" aria-hidden="true"><use href="#i-box"/></svg><span>Inventory</span></summary>
 
+                <a th:if="${nav.admin}" th:href="@{/inventory/stock-in}"><span>Stock In</span></a>
+                <a th:if="${nav.admin}" th:href="@{/inventory/distribution}"><span>Distribution</span></a>
+                <a th:if="${nav.admin}" th:href="@{/inventory/remaining}"><span>Remaining</span></a>
+                <th:block th:unless="${nav.admin}">
                 <a th:href="@{/products}">
                     <span>Products</span>
                 </a>
@@ -120,11 +124,6 @@
                 <a th:if="${nav.admin or nav.manager or nav.auditor or nav.sender or nav.receiver}"
                    th:href="@{/inventory}">
                     <span>Stock History</span>
-                </a>
-
-                <a th:if="${nav.admin}"
-                   th:href="@{/inventory/new}">
-                    <span>Stock In/Out</span>
                 </a>
 
                 <a th:if="${nav.canViewLocations}"
@@ -138,6 +137,7 @@
                 </a>
 
                 <a th:if="${nav.canViewAudits}" th:href="@{/inventory-loss}"><span>Inventory Adjustments</span></a>
+                </th:block>
                 <a th:if="${nav.canViewAudits}"
                    th:href="@{/audits}">
                     <span>Audits</span>
@@ -192,6 +192,32 @@
 
             <details class="ss-nav-group" th:if="${nav.admin}" open>
                 <summary><svg class="ss-nav-icon" aria-hidden="true"><use href="#i-briefcase"/></svg><span>Admin</span></summary>
+                <a th:href="@{/products}">
+                    <span>Products</span>
+                </a>
+
+                <a th:if="${nav.admin or nav.manager or nav.auditor or nav.sender or nav.receiver}"
+                   th:href="@{/inventory}">
+                    <span>Stock History</span>
+                </a>
+
+                <a th:if="${nav.admin}"
+                   th:href="@{/inventory/new}">
+                    <span>Record movement</span>
+                </a>
+
+                <a th:if="${nav.canViewLocations}"
+                   th:href="@{/locations}">
+                    <span>Locations</span>
+                </a>
+
+                <a th:if="${nav.canViewTransfers}"
+                   th:href="@{/transfers}">
+                    <span>Transfers</span>
+                </a>
+
+                <a th:if="${nav.canViewAudits}" th:href="@{/inventory-loss}"><span>Adjustment History</span></a>
+
 
                 <a th:if="${nav.admin}"
                    th:href="@{/suppliers}">
@@ -235,8 +261,8 @@
     <script th:src="@{/js/pagination-unified.js}" defer></script>
 
     <link rel="stylesheet" th:href="@{/css/simple-light.css(v='20261211-shared-ui-2')}">
-    <link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/portal-shell.css(v=6)}">
-    <script th:src="@{/js/simple-light.js(v='portal-7')}" defer></script>
+    <link rel="stylesheet" media="screen and (min-width: 1100px)" th:href="@{/css/portal-shell.css(v=7)}">
+    <script th:src="@{/js/simple-light.js(v='portal-8')}" defer></script>
     <link rel="stylesheet" th:href="@{/css/operations-ui.css(v=1)}">
 
     <link rel="stylesheet" th:href="@{/css/profile-reference.css(v=20261212)}">

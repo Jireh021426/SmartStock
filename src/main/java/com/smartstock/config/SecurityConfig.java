@@ -224,6 +224,9 @@ public class SecurityConfig {
                 .requestMatchers(
                         HttpMethod.GET,
                         "/inventory/new",
+                        "/inventory/stock-in",
+                        "/inventory/distribution",
+                        "/inventory/remaining",
                         "/inventory/purchase-suggestion",
                         "/inventory/location-stock"
                 ).hasRole("ADMIN")

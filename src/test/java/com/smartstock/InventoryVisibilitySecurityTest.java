@@ -287,6 +287,17 @@ class InventoryVisibilitySecurityTest {
     // ========================================
 
     @Test
+    void inventoryPortalIsAdminOnly() throws Exception {
+        for (String section : List.of("stock-in", "distribution", "remaining")) {
+            String url = "/inventory/" + section;
+            mvc.perform(get(url).with(user("admin").roles("ADMIN")))
+                    .andExpect(status().isOk());
+            mvc.perform(get(url).with(user("cashier").roles("CASHIER")))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
     void senderCannotSeeFinancialHtml() throws Exception {
 
         assertRestrictedHtml(htmlAs("SENDER"));
